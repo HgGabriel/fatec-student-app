@@ -1,0 +1,127 @@
+const request = require('supertest');
+const mongoose = require('mongoose');
+const app = require('../../server');
+const Course = require('../../models/Course');
+
+describe('Course API Tests', () => {
+  beforeAll(async () => {
+    // Conectar ao banco de dados de teste
+    if (mongoose.connection.readyState === 0) {
+      await mongoose.connect(process.env.MONGODB_URI);
+    }
+  });
+
+  afterAll(async () => {
+    // Limpar e fechar conexão
+    await Course.deleteMany({});
+    await mongoose.connection.close();
+  });
+
+  beforeEach(async () => {
+    // Limpar cursos antes de cada teste
+    await Course.deleteMany({});
+  });
+
+  describe('GET /api/courses', () => {
+    it('deve retornar todos os cursos', async () => {
+      // Criar alguns cursos de teste
+      await Course.create([
+        {
+          nome: 'Análise e Desenvolvimento de Sistemas',
+          codigo: 'ADS001',
+          duracao: 6,
+          descricao: 'Curso de tecnologia',
+          materias: []
+        },
+        {
+          nome: 'Gestão Empresarial',
+          codigo: 'GE001',
+          duracao: 4,
+          descricao: 'Curso de gestão',
+          materias: []
+        }
+      ]);
+
+      const response = await request(app)
+        .get('/api/courses')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(2);
+      expect(response.body[0].nome).toBeTruthy();
+      expect(response.body[0].codigo).toBeTruthy();
+    });
+
+    it('deve retornar array vazio quando não há cursos', async () => {
+      const response = await request(app)
+        .get('/api/courses')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(0);
+    });
+  });
+
+  describe('POST /api/courses', () => {
+    it('deve criar um novo curso com sucesso', async () => {
+      const courseData = {
+        nome: 'Análise e Desenvolvimento de Sistemas',
+        codigo: 'ADS001',
+        duracao: 6,
+        descricao: 'Curso de tecnologia focado em desenvolvimento de software',
+        materias: []
+      };
+
+      const response = await request(app)
+        .post('/api/courses')
+        .send(courseData)
+        .expect(201);
+
+      expect(response.body.message).toBe('Curso criado com sucesso.');
+
+      // Verificar se o curso foi salvo no banco
+      const course = await Course.findOne({ codigo: 'ADS001' });
+      expect(course).toBeTruthy();
+      expect(course.nome).toBe(courseData.nome);
+    });
+
+    it('deve retornar erro 400 quando campos obrigatórios estão faltando', async () => {
+      const incompleteCourseData = {
+        nome: 'Curso Incompleto',
+        codigo: 'INC001'
+        // Faltando duracao, descricao e materias
+      };
+
+      const response = await request(app)
+        .post('/api/courses')
+        .send(incompleteCourseData)
+        .expect(400);
+
+      expect(response.body.message).toBe('Todos os campos são obrigatórios.');
+    });
+
+    it('deve retornar erro 400 quando o curso já existe', async () => {
+      const courseData = {
+        nome: 'Gestão Empresarial',
+        codigo: 'GE001',
+        duracao: 4,
+        descricao: 'Curso de gestão e administração',
+        materias: []
+      };
+
+      // Criar o curso pela primeira vez
+      await request(app)
+        .post('/api/courses')
+        .send(courseData)
+        .expect(201);
+
+      // Tentar criar o mesmo curso novamente
+      const response = await request(app)
+        .post('/api/courses')
+        .send(courseData)
+        .expect(400);
+
+      expect(response.body.message).toBe('Curso já existe.');
+    });
+  });
+});
