@@ -228,15 +228,33 @@ exports.updateStudent = async (req, res) => {
   const updates = req.body;
 
   try {
-    const student = await User.findByIdAndUpdate(id, updates, {
-      new: true,
-    }).select("-senha -cpf");
+    const student = await User.findById(id);
 
     if (!student) {
       return res.status(404).json({ message: "Aluno não encontrado." });
     }
 
-    res.json(student);
+    // Atualiza os campos fornecidos
+    Object.keys(updates).forEach((key) => {
+      // Ignora senha se for vazia, nula ou undefined para evitar hash de string vazia
+      if (
+        key === "senha" &&
+        (updates[key] === "" ||
+          updates[key] === null ||
+          updates[key] === undefined)
+      ) {
+        return;
+      }
+      student[key] = updates[key];
+    });
+
+    // O middleware pre('save') vai lidar com o hash da senha se ela foi modificada
+    await student.save();
+
+    // Retorna o aluno atualizado sem campos sensíveis
+    const studentResponse = await User.findById(id).select("-senha -cpf");
+
+    res.json(studentResponse);
   } catch (err) {
     console.error("Erro ao atualizar aluno:", err.message);
     res.status(500).send("Erro no servidor");
