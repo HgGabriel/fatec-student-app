@@ -1,0 +1,175 @@
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { router, Stack } from 'expo-router';
+import { View, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
+import { useState } from 'react';
+import { login } from '@/lib/api';
+import { storeToken } from '@/lib/auth';
+
+import MaskInput from 'react-native-mask-input';
+
+export default function LoginScreen() {
+  const [cpf, setCpf] = useState('');
+  const [senha, setSenha] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    console.log('🔐 [LOGIN] Iniciando processo de login...');
+    
+    // Validação básica
+    if (!cpf || !senha) {
+      console.warn('⚠️ [LOGIN] CPF ou senha vazios');
+      Alert.alert('Erro', 'Preencha CPF e senha');
+      return;
+    }
+
+    // Remove formatação do CPF (mantém apenas números)
+    const cpfLimpo = cpf.replace(/\D/g, '');
+    console.log('📤 [LOGIN] CPF (limpo):', cpfLimpo);
+
+    if (cpfLimpo.length !== 11) {
+      console.warn('⚠️ [LOGIN] CPF inválido (não tem 11 dígitos)');
+      Alert.alert('Erro', 'CPF deve ter 11 dígitos');
+      return;
+    }
+
+    setLoading(true);
+    console.log('⏳ [LOGIN] Enviando requisição para API...');
+
+    try {
+      // Chama a API de login
+      const response = await login(cpfLimpo, senha);
+      console.log('✅ [LOGIN] Resposta recebida:', response);
+
+      // Verifica se recebeu o token
+      if (!response.token) {
+        console.error('❌ [LOGIN] Resposta não contém token!');
+        throw new Error('Token não recebido do servidor');
+      }
+
+      console.log('🔑 [LOGIN] Token recebido:', response.token.substring(0, 20) + '...');
+
+      // Armazena o token
+      await storeToken(response.token);
+      console.log('💾 [LOGIN] Token armazenado com sucesso');
+
+      // Redireciona para o dashboard
+      console.log('🎉 [LOGIN] Login bem-sucedido! Redirecionando...');
+      router.replace('/dashboard');
+    } catch (error: any) {
+      console.error('❌ [LOGIN] Erro durante o login:', error);
+      
+      let errorMessage = 'Erro ao fazer login. Tente novamente.';
+      
+      if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      if (error.status === 401) {
+        errorMessage = 'CPF ou senha inválidos';
+      } else if (error.status === 0) {
+        errorMessage = 'Erro de conexão. Verifique sua internet e se o servidor está rodando.';
+      }
+
+      console.error('❌ [LOGIN] Mensagem de erro:', errorMessage);
+      Alert.alert('Erro no Login', errorMessage);
+    } finally {
+      setLoading(false);
+      console.log('🏁 [LOGIN] Processo finalizado');
+    }
+  };
+
+  const handleMicrosoftLogin = () => {
+    // Aqui você integraria com Azure AD / Microsoft Identity
+    alert('Login com Microsoft em desenvolvimento');
+  };
+
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Login', headerShown: false }} />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        className="flex-1 bg-background"
+      >
+        <View className="flex-1 items-center justify-center gap-6 p-6">
+          {/* Logo ou Título */}
+          <View className="items-center gap-2">
+            <Text className="text-4xl font-bold text-primary">FATEC</Text>
+            <Text className="text-lg text-muted-foreground">
+              Sistema Acadêmico
+            </Text>
+          </View>
+
+          {/* Formulário */}
+          <View className="w-full max-w-sm gap-4">
+            {/* CPF com máscara */}
+            <View className="gap-2">
+              <Label nativeID="cpf">CPF</Label>
+              <MaskInput
+                value={cpf}
+                onChangeText={setCpf}
+                keyboardType="numeric"
+                placeholder="000.000.000-00"
+                className="h-12 rounded-md border border-input bg-background px-3 text-foreground"
+                style={{ fontSize: 16 }}
+              />
+            </View>
+
+            {/* Senha */}
+            <View className="gap-2">
+              <Label nativeID="senha">Senha</Label>
+              <Input
+                placeholder="••••••••"
+                secureTextEntry
+                value={senha}
+                onChangeText={setSenha}
+                className="h-12"
+              />
+            </View>
+
+            {/* Botão Entrar */}
+            <Button 
+              onPress={handleLogin} 
+              className="w-full h-12 mt-4"
+              disabled={loading}
+            >
+              {loading ? (
+                <View className="flex-row items-center gap-2">
+                  <ActivityIndicator color="white" />
+                  <Text className="text-lg font-medium text-white">Entrando...</Text>
+                </View>
+              ) : (
+                <Text className="text-lg font-medium">Entrar</Text>
+              )}
+            </Button>
+
+            {/* Separador */}
+            <View className="flex-row items-center gap-2 my-2">
+              <View className="flex-1 h-px bg-border" />
+              <Text className="text-muted-foreground">ou</Text>
+              <View className="flex-1 h-px bg-border" />
+            </View>
+
+            {/* Login com Microsoft */}
+            <Button
+              variant="outline"
+              onPress={handleMicrosoftLogin}
+              className="w-full h-12 flex-row items-center justify-center gap-2 border-primary"
+            >
+              <Text className="text-primary font-medium">
+                Entrar com Microsoft
+              </Text>
+            </Button>
+          </View>
+
+          {/* Rodapé */}
+          <Text className="text-xs text-muted-foreground mt-8">
+            © {new Date().getFullYear()} FATEC - Todos os direitos reservados
+          </Text>
+        </View>
+      </KeyboardAvoidingView>
+    </>
+  );
+}
