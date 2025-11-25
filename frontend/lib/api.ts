@@ -1,0 +1,223 @@
+import axios, { AxiosInstance, AxiosError } from 'axios';
+import { Student, Activity } from '@/types/student';
+
+// API Configuration
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
+const API_TIMEOUT = 10000; // 10 seconds
+
+// API Error Interface
+export interface ApiError {
+  message: string;
+  status: number;
+  data?: any;
+}
+
+// Login Response Interface
+export interface LoginResponse {
+  token: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+// Create Activity DTO
+export interface CreateActivityDto {
+  title: string;
+  type: 'exam' | 'assignment' | 'presentation';
+  date: string;
+  subject: string;
+  description?: string;
+}
+
+// Create axios instance with base configuration
+const apiClient: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: API_TIMEOUT,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor to add auth token
+apiClient.interceptors.request.use(
+  (config) => {
+    // Token will be set via setAuthToken function
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Response interceptor for global error handling
+apiClient.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  (error: AxiosError) => {
+    const apiError: ApiError = {
+      message: 'An error occurred',
+      status: 0,
+    };
+
+    if (error.response) {
+      // Server responded with error status
+      apiError.status = error.response.status;
+      apiError.data = error.response.data;
+      
+      switch (error.response.status) {
+        case 401:
+          apiError.message = 'Authentication required. Please login again.';
+          break;
+        case 403:
+          apiError.message = 'You do not have permission to access this resource.';
+          break;
+        case 404:
+          apiError.message = 'Resource not found.';
+          break;
+        case 500:
+          apiError.message = 'Internal server error. Please try again later.';
+          break;
+        default:
+          apiError.message = (error.response.data as any)?.message || 'An error occurred';
+      }
+    } else if (error.request) {
+      // Request made but no response received
+      apiError.message = 'Network error. Please check your connection.';
+      apiError.status = 0;
+    } else {
+      // Error in request setup
+      apiError.message = error.message || 'An error occurred';
+    }
+
+    return Promise.reject(apiError);
+  }
+);
+
+/**
+ * Set authentication token for API requests
+ * @param token JWT token or null to remove
+ */
+export const setAuthToken = (token: string | null): void => {
+  if (token) {
+    apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+  } else {
+    delete apiClient.defaults.headers.common['Authorization'];
+  }
+};
+
+/**
+ * Login user with CPF and password
+ * @param cpf User CPF
+ * @param senha User password
+ * @returns Login response with token and user data
+ */
+export const login = async (cpf: string, senha: string): Promise<LoginResponse> => {
+  try {
+    console.log('🌐 [API] Enviando requisição de login para:', `${API_BASE_URL}/api/auth/login`);
+    console.log('📤 [API] Dados:', { cpf, senha });
+    
+    const response = await apiClient.post<LoginResponse>('/api/auth/login', {
+      cpf,
+      senha,
+    });
+    
+    console.log('📡 [API] Resposta recebida:', response.status, response.statusText);
+    console.log('📥 [API] Dados da resposta:', response.data);
+    
+    // Automatically set token after successful login
+    if (response.data.token) {
+      setAuthToken(response.data.token);
+      console.log('🔑 [API] Token configurado no axios');
+    }
+    
+    return response.data;
+  } catch (error) {
+    console.error('❌ [API] Erro na requisição de login:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch complete student data
+ * @returns Student object with all academic information
+ */
+export const fetchStudentData = async (): Promise<Student> => {
+  try {
+    console.log('🌐 [API] Buscando dados do estudante...');
+    console.log('🔑 [API] Token no header:', apiClient.defaults.headers.common['Authorization'] ? 'Presente' : 'Ausente');
+    
+    const response = await apiClient.get<Student>('/api/student');
+    
+    console.log('📡 [API] Resposta recebida:', response.status);
+    console.log('📥 [API] Dados do estudante:', response.data);
+    
+    return response.data;
+  } catch (error: any) {
+    console.error('❌ [API] Erro ao buscar dados do estudante:', error);
+    console.error('❌ [API] Status:', error.response?.status);
+    console.error('❌ [API] Mensagem:', error.response?.data);
+    throw error;
+  }
+};
+
+/**
+ * Fetch student activities
+ * @returns Array of activities
+ */
+export const fetchActivities = async (): Promise<Activity[]> => {
+  try {
+    const response = await apiClient.get<Activity[]>('/api/activities');
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Create a new activity
+ * @param activity Activity data
+ * @returns Created activity
+ */
+export const createActivity = async (activity: CreateActivityDto): Promise<Activity> => {
+  try {
+    const response = await apiClient.post<Activity>('/api/activities', activity);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Update an existing activity
+ * @param id Activity ID
+ * @param activity Updated activity data
+ * @returns Updated activity
+ */
+export const updateActivity = async (
+  id: string,
+  activity: Partial<CreateActivityDto>
+): Promise<Activity> => {
+  try {
+    const response = await apiClient.put<Activity>(`/api/activities/${id}`, activity);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Delete an activity
+ * @param id Activity ID
+ */
+export const deleteActivity = async (id: string): Promise<void> => {
+  try {
+    await apiClient.delete(`/api/activities/${id}`);
+  } catch (error) {
+    throw error;
+  }
+};
+
+export default apiClient;
