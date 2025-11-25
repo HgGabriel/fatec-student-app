@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* TEMA CLARO (Light Mode) - FATEC */
+  :root {
+    --background: 0 0% 98%; /* cinza bem claro, quase branco (#fafafa) */
+    --foreground: 0 0% 20%; /* nosso preto suave (#212121) */
+    
+    --card: 0 0% 100%; /* branco */
+    --card-foreground: 0 0% 13%; /* preto suave */
+    
+    --popover: 0 0% 100%; /* branco */
+    --popover-foreground: 0 0% 13%; /* preto suave */
+    
+    --primary: 357 80% 47%; /* Vermelho FATEC (#d71921) */
+    --primary-foreground: 0 0% 100%; /* branco (para texto sobre o vermelho) */
+    
+    --secondary: 0 0% 96.1%; /* cinza claro */
+    --secondary-foreground: 0 0% 13%; /* preto suave */
+    
+    --muted: 0 0% 96.1%; /* cinza claro */
+    --muted-foreground: 0 0% 45.1%; /* cinza médio (para texto apagado) */
+    
+    --accent: 0 0% 96.1%; /* cinza claro (para hovers) */
+    --accent-foreground: 0 0% 13%; /* preto suave */
+    
+    --destructive: 357 80% 47%; /* Vermelho FATEC (#d71921) */
+    --destructive-foreground: 0 0% 100%; /* branco (para texto sobre o vermelho) */
+    
+    --border: 0 0% 89.8%; /* borda cinza claro */
+    --input: 0 0% 89.8%; /* borda cinza claro */
+    --ring: 357 80% 47%; /* Vermelho FATEC (para anel de foco) */
+    
+    --radius: 0.5rem; /* 8px (nosso padrão) */
+
+    /* Paleta de gráficos baseada no vermelho FATEC */
+    --chart-1: 357 80% 47%; /* Vermelho Principal */
+    --chart-2: 357 70% 57%; /* Vermelho mais claro */
+    --chart-3: 357 60% 67%; /* Vermelho bem claro */
+    --chart-4: 357 80% 37%; /* Vermelho mais escuro */
+    --chart-5: 357 80% 27%; /* Vermelho bem escuro */
+  }
+
+  /* TEMA ESCURO (Dark Mode) - FATEC */
+  .dark:root {
+    --background: 0 0% 8%; /* Nosso fundo escuro (#1a1a1a) */
+    --foreground: 0 0% 94%; /* Nosso texto "quase branco" (#f0f0f0) */
+    
+    --card: 0 0% 16%; /* Nosso fundo de card (#2a2a2a) */
+    --card-foreground: 0 0% 94%; /* texto "quase branco" */
+    
+    --popover: 0 0% 16%; /* fundo de card */
+    --popover-foreground: 0 0% 94%; /* texto "quase branco" */
+    
+    --primary: 357 80% 47%; /* Vermelho FATEC (#d71921) */
+    --primary-foreground: 0 0% 100%; /* branco (para texto sobre o vermelho) */
+    
+    --secondary: 0 0% 13%; /* Nosso preto da sidebar (#212121) */
+    --secondary-foreground: 0 0% 94%; /* texto "quase branco" */
+    
+    --muted: 0 0% 13%; /* preto da sidebar */
+    --muted-foreground: 0 0% 60%; /* cinza médio (para texto apagado) */
+    
+    --accent: 0 0% 27%; /* Nossa borda escura (#444444) - para hovers */
+    --accent-foreground: 0 0% 94%; /* texto "quase branco" */
+    
+    --destructive: 357 80% 47%; /* Vermelho FATEC (#d71921) */
+    --destructive-foreground: 0 0% 100%; /* branco (para texto sobre o vermelho) */
+    
+    --border: 0 0% 27%; /* Nossa borda escura (#444444) */
+    --input: 0 0% 27%; /* Nossa borda escura */
+    --ring: 357 80% 47%; /* Vermelho FATEC (para anel de foco) */
+    
+    --radius: 0.5rem; /* 8px (nosso padrão) */
+
+    /* Paleta de gráficos (igual ao light mode, funciona bem) */
+    --chart-1: 357 80% 47%;
+    --chart-2: 357 70% 57%;
+    --chart-3: 357 60% 67%;
+    --chart-4: 357 80% 37%;
+    --chart-5: 357 80% 27%;
+  }
+}
