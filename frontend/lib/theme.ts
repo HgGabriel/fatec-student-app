@@ -37,7 +37,7 @@ export const THEME = {
     // O Vermelho SP para anéis de foco, melhorando a acessibilidade
     ring: spRed,
 
-    radius: '0.125rem',
+    radius: '0.01rem',
     chart1: 'hsl(12 76% 61%)',
     chart2: 'hsl(173 58% 39%)',
     chart3: 'hsl(197 37% 24%)',
@@ -78,7 +78,7 @@ export const THEME = {
     // O Vermelho SP para anéis de foco
     ring: spRed,
     
-    radius: '0.625rem',
+    radius: '0.01rem',
     chart1: 'hsl(220 70% 50%)',
     chart2: 'hsl(160 60% 45%)',
     chart3: 'hsl(30 80% 55%)',

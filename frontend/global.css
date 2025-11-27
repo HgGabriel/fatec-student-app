@@ -33,7 +33,7 @@
     --input: 0 0% 89.8%; /* borda cinza claro */
     --ring: 357 80% 47%; /* Vermelho FATEC (para anel de foco) */
     
-    --radius: 0.5rem; /* 8px (nosso padrão) */
+    --radius: 0.01rem; /* 8px (nosso padrão) */
 
     /* Paleta de gráficos baseada no vermelho FATEC */
     --chart-1: 357 80% 47%; /* Vermelho Principal */
@@ -73,7 +73,7 @@
     --input: 0 0% 27%; /* Nossa borda escura */
     --ring: 357 80% 47%; /* Vermelho FATEC (para anel de foco) */
     
-    --radius: 0.5rem; /* 8px (nosso padrão) */
+    --radius: 0.01rem; /* 8px (nosso padrão) */
 
     /* Paleta de gráficos (igual ao light mode, funciona bem) */
     --chart-1: 357 80% 47%;

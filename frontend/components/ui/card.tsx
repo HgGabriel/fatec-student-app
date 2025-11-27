@@ -7,7 +7,7 @@ function Card({ className, ...props }: ViewProps & React.RefAttributes<View>) {
     <TextClassContext.Provider value="text-card-foreground">
       <View
         className={cn(
-          'bg-card border-l-4 border-l-primary', // Destaque lateral Material
+          'border-l-4 border-l-primary bg-card', // Destaque lateral Material
           'border-t border-t-border/50',
           'p-5',
           // Elevation Material Design (Android/iOS)
@@ -19,7 +19,7 @@ function Card({ className, ...props }: ViewProps & React.RefAttributes<View>) {
           // Sombra extra para profundidade
           'shadow-black/20',
           // Sem arredondamento
-          'rounded-none',
+          '-none',
           // Hover sutil (web)
           'transition-all duration-150',
           'hover:elevation-8 hover:shadow-xl hover:shadow-black/30',
@@ -33,7 +33,7 @@ function Card({ className, ...props }: ViewProps & React.RefAttributes<View>) {
 
 // Header com padding interno ajustado
 function CardHeader({ className, ...props }: ViewProps & React.RefAttributes<View>) {
-  return <View className={cn('pb-3 -ml-1', className)} {...props} />; // -ml para alinhar com borda
+  return <View className={cn('-ml-1 pb-3', className)} {...props} />; // -ml para alinhar com borda
 }
 
 // Título com peso Material (500–700)
@@ -45,11 +45,7 @@ function CardTitle({
     <Text
       role="heading"
       aria-level={3}
-      className={cn(
-        'text-lg font-semibold text-foreground',
-        'tracking-normal',
-        className
-      )}
+      className={cn('text-lg font-semibold text-foreground', 'tracking-normal', className)}
       {...props}
     />
   );
@@ -60,13 +56,7 @@ function CardDescription({
   ...props
 }: React.ComponentProps<typeof Text> & React.RefAttributes<Text>) {
   return (
-    <Text
-      className={cn(
-        'text-sm text-muted-foreground leading-relaxed',
-        className
-      )}
-      {...props}
-    />
+    <Text className={cn('text-sm leading-relaxed text-muted-foreground', className)} {...props} />
   );
 }
 
@@ -79,7 +69,7 @@ function CardFooter({ className, ...props }: ViewProps & React.RefAttributes<Vie
     <View
       className={cn(
         'flex flex-row items-center justify-between',
-        'pt-4 mt-auto border-t border-border/40',
+        'mt-auto border-t border-border/40 pt-4',
         className
       )}
       {...props}

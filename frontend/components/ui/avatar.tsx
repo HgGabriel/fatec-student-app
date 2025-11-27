@@ -7,7 +7,7 @@ function Avatar({
 }: AvatarPrimitive.RootProps & React.RefAttributes<AvatarPrimitive.RootRef>) {
   return (
     <AvatarPrimitive.Root
-      className={cn('relative flex size-8 shrink-0 overflow-hidden rounded-full', className)}
+      className={cn('-full relative flex size-8 shrink-0 overflow-hidden', className)}
       {...props}
     />
   );
@@ -27,7 +27,7 @@ function AvatarFallback({
   return (
     <AvatarPrimitive.Fallback
       className={cn(
-        'bg-muted flex size-full flex-row items-center justify-center rounded-full',
+        '-full flex size-full flex-row items-center justify-center bg-muted',
         className
       )}
       {...props}
