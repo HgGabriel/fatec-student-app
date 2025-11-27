@@ -1,125 +1,66 @@
-import { ScrollView, View, Text, ActivityIndicator } from 'react-native';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { AlertTriangle, ShieldAlert } from 'lucide-react-native';
+import {
+  View,
+  Text,
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  TouchableOpacity,
+} from 'react-native';
+import { AlertTriangle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
+import { GradeCard } from '@/components/grades/GradeCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 
-// A função de cálculo pode ficar fora do componente para otimização
-const calculateAverage = (grades: { P1: number | null; P2: number | null; T: number | null; P3: number | null }) => {
-  const validGrades = Object.values(grades).filter((g): g is number => g !== null);
-  if (validGrades.length === 0) return 0;
-  return validGrades.reduce((a, b) => a + b, 0) / validGrades.length;
-};
+import { useCallback } from 'react';
 
 export default function NotasScreen() {
   const { student, loading, error, refetch } = useStudent();
 
-  // Loading state
-  if (loading) {
+  const onRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  if (loading && !student) {
     return (
-      <View className="flex-1 bg-background items-center justify-center">
-        <ActivityIndicator size="large" color="#0284c7" />
-        <Text className="text-muted-foreground mt-4">Carregando notas...</Text>
+      <View className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator size="large" color="#d71921" />
       </View>
     );
   }
 
-  // Error state
-  if (error) {
+  if (error && !student) {
     return (
-      <View className="flex-1 bg-background items-center justify-center p-6">
-        <AlertTriangle className="w-12 h-12 text-destructive mb-4" />
-        <Text className="text-xl font-semibold text-foreground mb-2">Erro ao carregar notas</Text>
-        <Text className="text-muted-foreground text-center mb-6">
-          {error.message}
+      <View className="flex-1 items-center justify-center bg-background p-6">
+        <AlertTriangle className="mb-4 text-destructive" size={48} color="#ef4444" />
+        <Text className="mb-2 text-xl font-bold text-foreground">Erro ao carregar notas</Text>
+        <Text className="mb-6 text-center text-muted-foreground">
+          {error.message || 'Não foi possível carregar as notas.'}
         </Text>
-        <Button onPress={refetch}>
-          <Text className="text-white font-semibold">Tentar Novamente</Text>
-        </Button>
-      </View>
-    );
-  }
-
-  // No data state
-  if (!student || !student.subjects || student.subjects.length === 0) {
-    return (
-      <View className="flex-1 bg-background items-center justify-center p-6">
-        <Text className="text-xl font-semibold text-foreground mb-2">Nenhuma nota encontrada</Text>
-        <Text className="text-muted-foreground text-center">
-          Não há notas disponíveis no momento.
-        </Text>
+        <TouchableOpacity onPress={refetch} className="-xl bg-primary px-6 py-3">
+          <Text className="font-bold text-white">Tentar Novamente</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
   return (
-    <ScrollView className="flex-1 bg-background">
-      <View className="p-6 gap-4 space-y-6">
-        {/* Cabeçalho da Página */}
-        <View className="mb-2">
-          <Text className="text-3xl font-bold text-foreground">Notas</Text>
-          <Text className="text-lg text-muted-foreground">
-            Visualize seu desempenho por disciplina
-          </Text>
-        </View>
-
-        {/* Lista de Cards de Notas */}
-        {student.subjects.map((subject) => {
-          const average = calculateAverage(subject.grades);
-          const status = average >= 6 ? 'approved' : average >= 5 ? 'recovery' : 'failed';
-
-          return (
-            <Card key={subject.subject.code}>
-              <CardHeader>
-                <View className="flex-row items-start justify-between">
-                  <View className="flex-1 pr-2">
-                    <CardTitle className="leading-tight">{subject.subject.name}</CardTitle>
-                    <Text className="text-sm text-muted-foreground mt-1">
-                      {subject.professor}
-                    </Text>
-                  </View>
-                  <Badge
-                    variant={
-                      status === 'approved' ? 'default' : status === 'recovery' ? 'secondary' : 'destructive'
-                    }
-                  >
-                    <Text className="text-white font-bold">
-                      Média: {average > 0 ? average.toFixed(1) : '-'}
-                    </Text>
-                  </Badge>
-                </View>
-              </CardHeader>
-              <CardContent>
-                {/* Grid 2x2 para as notas */}
-                <View className="flex-row flex-wrap justify-between">
-                  {Object.entries(subject.grades).map(([key, value]) => {
-                    const gradeColor = value === null ? 'text-muted-foreground' : value >= 6 ? 'text-green-600 dark:text-green-500' : value >= 5 ? 'text-yellow-600 dark:text-yellow-500' : 'text-red-600 dark:text-red-500';
-                    return (
-                      <View key={key} className="w-[48%] bg-muted/50 p-3 rounded-lg mb-3">
-                        <Text className="text-sm text-muted-foreground">{key}</Text>
-                        <Text className={`text-2xl font-bold ${gradeColor}`}>
-                          {value !== null ? value.toFixed(1) : '-'}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-
-                {/* Mensagem de Status Condicional */}
-                {status !== 'approved' && (
-                  <View className={`flex-row items-center p-3 rounded-lg mt-2 ${status === 'recovery' ? 'bg-yellow-500/10' : 'bg-red-500/10'}`}>
-                    {status === 'recovery' ? <ShieldAlert className="w-5 h-5 text-yellow-600" /> : <AlertTriangle className="w-5 h-5 text-red-600" />}
-                    <Text className={`ml-2 text-sm font-medium ${status === 'recovery' ? 'text-yellow-800 dark:text-yellow-500' : 'text-red-800 dark:text-red-500'}`}>
-                      {status === 'recovery' ? 'Atenção: Você está em recuperação.' : 'Média insuficiente. Procure ajuda.'}
-                    </Text>
-                  </View>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </View>
-    </ScrollView>
+    <View className="flex-1 bg-background">
+      <FlatList
+        data={student?.subjects || []}
+        keyExtractor={(item) => item.subject.code}
+        renderItem={({ item }) => <GradeCard subjectData={item} />}
+        contentContainerStyle={{ padding: 24, paddingBottom: 100 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
+        }
+        ListHeaderComponent={<PageHeader title="Notas" subtitle="Desempenho por disciplina" />}
+        ListEmptyComponent={
+          <View className="items-center justify-center py-10">
+            <Text className="text-lg text-muted-foreground">Nenhuma disciplina encontrada.</Text>
+          </View>
+        }
+      />
+    </View>
   );
 }
