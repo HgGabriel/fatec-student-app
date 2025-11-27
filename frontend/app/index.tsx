@@ -112,7 +112,7 @@ export default function LoginScreen() {
                 onChangeText={setCpf}
                 keyboardType="numeric"
                 placeholder="000.000.000-00"
-                className="h-12 rounded-md border border-input bg-background px-3 text-foreground"
+                className="h-12 border border-input bg-background px-3 text-foreground"
                 style={{ fontSize: 16 }}
               />
             </View>
