@@ -40,6 +40,24 @@ const apiClient: AxiosInstance = axios.create({
   },
 });
 
+// Check for Mixed Content issues on Web
+if (
+  typeof window !== 'undefined' &&
+  window.location &&
+  window.location.protocol === 'https:' &&
+  API_BASE_URL.startsWith('http:')
+) {
+  console.warn(
+    '⚠️ MIXED CONTENT WARNING: You are accessing the app via HTTPS but the API is HTTP.'
+  );
+  console.warn(
+    '👉 Solution: Access the web app via http://localhost:8081 instead of the tunnel URL.'
+  );
+  alert(
+    '⚠️ AVISO DE CONFIGURAÇÃO:\n\nVocê está acessando via HTTPS (Túnel) mas a API é HTTP.\n\nIsso bloqueia o login.\n\n👉 Para testar na Web, acesse: http://localhost:8081'
+  );
+}
+
 // Request interceptor to add auth token
 apiClient.interceptors.request.use(
   (config) => {
@@ -66,7 +84,7 @@ apiClient.interceptors.response.use(
       // Server responded with error status
       apiError.status = error.response.status;
       apiError.data = error.response.data;
-      
+
       switch (error.response.status) {
         case 401:
           apiError.message = 'Authentication required. Please login again.';
@@ -118,21 +136,21 @@ export const login = async (cpf: string, senha: string): Promise<LoginResponse> 
   try {
     console.log('🌐 [API] Enviando requisição de login para:', `${API_BASE_URL}/api/auth/login`);
     console.log('📤 [API] Dados:', { cpf, senha });
-    
+
     const response = await apiClient.post<LoginResponse>('/api/auth/login', {
       cpf,
       senha,
     });
-    
+
     console.log('📡 [API] Resposta recebida:', response.status, response.statusText);
     console.log('📥 [API] Dados da resposta:', response.data);
-    
+
     // Automatically set token after successful login
     if (response.data.token) {
       setAuthToken(response.data.token);
       console.log('🔑 [API] Token configurado no axios');
     }
-    
+
     return response.data;
   } catch (error) {
     console.error('❌ [API] Erro na requisição de login:', error);
@@ -147,13 +165,16 @@ export const login = async (cpf: string, senha: string): Promise<LoginResponse> 
 export const fetchStudentData = async (): Promise<Student> => {
   try {
     console.log('🌐 [API] Buscando dados do estudante...');
-    console.log('🔑 [API] Token no header:', apiClient.defaults.headers.common['Authorization'] ? 'Presente' : 'Ausente');
-    
+    console.log(
+      '🔑 [API] Token no header:',
+      apiClient.defaults.headers.common['Authorization'] ? 'Presente' : 'Ausente'
+    );
+
     const response = await apiClient.get<Student>('/api/student');
-    
+
     console.log('📡 [API] Resposta recebida:', response.status);
     console.log('📥 [API] Dados do estudante:', response.data);
-    
+
     return response.data;
   } catch (error: any) {
     console.error('❌ [API] Erro ao buscar dados do estudante:', error);
