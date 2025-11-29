@@ -1062,6 +1062,3 @@ Para dúvidas ou problemas:
 - **Endpoints da API**: 20+
 - **Cobertura de Testes**: Backend com testes de integração
 
----
-
-**Desenvolvido com ❤️ para os estudantes da FATEC**
