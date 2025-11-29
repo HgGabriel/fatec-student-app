@@ -61,13 +61,13 @@ export function StatsRow({ student }: StatsRowProps) {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 24, gap: 12 }}>
+        contentContainerStyle={{ gap: 12, paddingVertical: 12}}>
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
             <View
               key={stat.id}
-              className={`-3xl w-36 border p-4 ${stat.bg} ${stat.border} aspect-square justify-between`}>
+              className={`-3xl w-36 border p-4 ${stat.bg} ${stat.border} aspect-square shadow-[2px_2px_4px_2px_rgba(0,0,0,0.9)] justify-between`}>
               <View className="flex-row items-start justify-between">
                 <View className="rounded-full bg-white p-2 shadow-sm">
                   <Icon size={20} className={stat.color} color="currentColor" />

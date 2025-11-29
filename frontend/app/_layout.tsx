@@ -1,4 +1,5 @@
 import '@/global.css';
+import React from 'react';
 
 import { NAV_THEME } from '@/lib/theme';
 import { ThemeProvider } from '@react-navigation/native';
@@ -7,22 +8,18 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 
-export {
-
-  ErrorBoundary,
-} from 'expo-router';
+export { ErrorBoundary } from 'expo-router';
 
 export default function RootLayout() {
   const { colorScheme, setColorScheme } = useColorScheme();
 
-  // Define o tema padrão como claro na primeira renderização
-  if (colorScheme === undefined) {
+  React.useEffect(() => {
     setColorScheme('light');
-  }
+  }, []);
 
   return (
     <ThemeProvider value={NAV_THEME['light']}>
-      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style="dark" />
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(app)" options={{ headerShown: false }} />

@@ -7,7 +7,9 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
-import { AlertCircle } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AlertCircle, LogOut } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { useStudent } from '@/hooks/useStudent';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { CourseProgress } from '@/components/profile/CourseProgress';
@@ -104,7 +106,7 @@ export default function PerfilScreen() {
 
       // Use the environment variable or fallback to localhost (for emulator)
       // If testing on physical device, replace localhost with your machine's IP
-      const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
+      const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
       await axios.post(`${API_URL}/api/upload/avatar`, formData, {
         headers: {
@@ -149,7 +151,7 @@ export default function PerfilScreen() {
   if (!student) return null;
 
   return (
-    <View className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       {uploading && (
         <View className="absolute z-50 h-full w-full items-center justify-center bg-black/50">
           <ActivityIndicator size="large" color="#d71921" />
@@ -164,16 +166,24 @@ export default function PerfilScreen() {
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
         }>
         <ProfileHeader student={student} onEditPhoto={handleEditPhoto} />
-
         <InstitutionalInfo student={student} />
-
         <AcademicSummary
           totalSubjects={student.totalSubjects}
           averageGrade={student.averageGrade}
           attendanceRate={student.attendanceRate}
         />
         <CourseProgress progress={student.courseProgress} />
+        <TouchableOpacity
+          onPress={() => {
+            // Implement logout logic here (clear token, etc)
+            // For now just navigate to login
+            router.replace('/');
+          }}
+          className="mb-8 mt-6 flex-row items-center justify-center rounded-xl bg-destructive/10 p-4">
+          <LogOut size={20} color="#ef4444" />
+          <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
+        </TouchableOpacity>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }

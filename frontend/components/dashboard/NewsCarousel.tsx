@@ -1,4 +1,5 @@
 import { View, Text, ScrollView, Image, TouchableOpacity, Dimensions } from 'react-native';
+import { useState, useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
@@ -38,6 +39,28 @@ const NEWS_ITEMS = [
 ];
 
 export function NewsCarousel() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const scrollRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const nextIndex = (activeIndex + 1) % NEWS_ITEMS.length;
+      scrollRef.current?.scrollTo({
+        x: nextIndex * (CARD_WIDTH + 16),
+        animated: true,
+      });
+      setActiveIndex(nextIndex);
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [activeIndex]);
+
+  const onMomentumScrollEnd = (event: any) => {
+    const contentOffsetX = event.nativeEvent.contentOffset.x;
+    const currentIndex = Math.round(contentOffsetX / (CARD_WIDTH + 16));
+    setActiveIndex(currentIndex);
+  };
+
   return (
     <View className="mb-6">
       <View className="mb-3 flex-row items-center justify-between px-6">
@@ -48,16 +71,18 @@ export function NewsCarousel() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 24, gap: 16 }}
+        contentContainerStyle={{ gap: 16 }}
         decelerationRate="fast"
-        snapToInterval={CARD_WIDTH + 16}>
+        snapToInterval={CARD_WIDTH + 16}
+        onMomentumScrollEnd={onMomentumScrollEnd}>
         {NEWS_ITEMS.map((item) => (
           <View
             key={item.id}
             style={{ width: CARD_WIDTH }}
-            className="-3xl relative h-48 overflow-hidden border border-border/50 bg-card shadow-sm">
+            className="relative h-48 overflow-hidden rounded-3xl border-[2px] border-[#000000] bg-card shadow-sm">
             {/* Background Image with Overlay */}
             <Image
               source={{ uri: item.image }}
@@ -69,7 +94,7 @@ export function NewsCarousel() {
             {/* Content */}
             <View className="flex-1 justify-between p-5">
               <View className="flex-row items-start justify-between">
-                <View className={`${item.color} -full px-3 py-1`}>
+                <View className={`${item.color} rounded-full px-3 py-1`}>
                   <Text className="text-xs font-bold text-white">{item.date}</Text>
                 </View>
               </View>
@@ -82,7 +107,7 @@ export function NewsCarousel() {
                   {item.title}
                 </Text>
 
-                <TouchableOpacity className="-xl flex-row items-center self-start bg-white/20 px-4 py-2 backdrop-blur-md">
+                <TouchableOpacity className="flex-row items-center self-start rounded-xl bg-white/20 px-4 py-2 backdrop-blur-md">
                   <Text className="mr-2 font-semibold text-white">Leia mais</Text>
                   <ArrowRight size={16} color="#fff" />
                 </TouchableOpacity>
@@ -91,6 +116,18 @@ export function NewsCarousel() {
           </View>
         ))}
       </ScrollView>
+
+      {/* Indicators */}
+      <View className="mt-4 flex-row justify-center gap-2">
+        {NEWS_ITEMS.map((_, index) => (
+          <View
+            key={index}
+            className={`h-2 rounded-full ${
+              index === activeIndex ? 'w-6 bg-primary' : 'w-2 bg-zinc-300 dark:bg-zinc-700'
+            }`}
+          />
+        ))}
+      </View>
     </View>
   );
 }

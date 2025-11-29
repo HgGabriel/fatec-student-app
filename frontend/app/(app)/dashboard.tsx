@@ -6,14 +6,18 @@ import {
   TouchableOpacity,
   RefreshControl,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useStudent } from '@/hooks/useStudent';
 import { useActivities } from '@/hooks/useActivities';
 import { NewsCarousel } from '@/components/dashboard/NewsCarousel';
 import { StatsRow } from '@/components/dashboard/StatsRow';
 import { Timeline } from '@/components/dashboard/Timeline';
+import { HeaderRight } from '@/components/HeaderRight';
+import { CalendarWidget } from '@/components/dashboard/CalendarWidget';
 
 import { useCallback } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function DashboardScreen() {
   const {
@@ -64,33 +68,43 @@ export default function DashboardScreen() {
   const firstName = student.name.split(' ')[0];
 
   return (
-    <View className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScrollView
-        className="flex-1"
+        className="flex-1 px-4 pt-2"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
         }>
         {/* Header */}
-        <View className="flex-row items-center justify-between px-6 pb-6 pt-4">
-          <View>
-            <Text className="text-base text-muted-foreground">Bem-vindo de volta,</Text>
-            <Text className="text-3xl font-bold tracking-tight text-foreground">{firstName}</Text>
-          </View>
-        </View>
+        <Card className="mb-4">
+          <CardContent className="p-4">
+            <View className="flex-row items-center justify-between">
+              <View>
+                <Text className="text-base text-muted-foreground">Bem-vindo de volta,</Text>
+                <Text className="mt-1 text-3xl font-bold tracking-tight text-foreground">
+                  {firstName}
+                </Text>
+              </View>
+              <HeaderRight />
+            </View>
+          </CardContent>
+        </Card>
+
 
         {/* News Carousel */}
         <NewsCarousel />
 
         {/* Stats Row */}
         <StatsRow student={student} />
+        {/* Calendar Widget */}
+        <CalendarWidget />
 
         {/* Timeline */}
         <Timeline activities={activities} />
 
         {/* Bottom Spacing */}
-        <View className="h-24" />
+        <View className="h-6" />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }

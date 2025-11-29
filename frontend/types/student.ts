@@ -43,3 +43,17 @@ export interface Activity {
   date: string;
   type: 'exam' | 'assignment' | 'presentation';
 }
+
+// Chat types
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
+export interface ChatState {
+  messages: ChatMessage[];
+  isLoading: boolean;
+  error: string | null;
+}

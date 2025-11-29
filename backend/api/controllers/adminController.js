@@ -19,7 +19,7 @@
  */
 
 const User = require("../models/User");
-const bcrypt = require('bcryptjs');
+const bcrypt = require("bcryptjs");
 
 exports.createAdmin = async (req, res) => {
   const { nome, cpf, senha, email } = req.body;
@@ -29,15 +29,19 @@ exports.createAdmin = async (req, res) => {
       .status(400)
       .json({ message: "Todos os campos são obrigatórios." });
   }
+
+  // Remove caracteres não numéricos do CPF
+  const cpfLimpo = cpf.replace(/\D/g, "");
+
   try {
-    let admin = await User.findOne({ cpf });
+    let admin = await User.findOne({ cpf: cpfLimpo });
     if (admin) {
       return res.status(400).json({ message: "Administrador já existe." });
     }
     admin = new User({
       nome,
       email,
-      cpf,
+      cpf: cpfLimpo,
       senha,
       role: "admin",
     });
@@ -60,12 +64,11 @@ exports.deleteAdmin = async (req, res) => {
       console.log(cpf);
       return res.status(404).json({ message: "Administrador não encontrado." });
     }
-    
+
     await User.findByIdAndDelete(admin._id);
     res.status(200).json({ message: "Administrador excluído com sucesso." });
-  }
-  catch (err) {
+  } catch (err) {
     console.error("Erro ao excluir administrador:", err.message);
     res.status(500).send("Erro no servidor");
   }
-}
+};

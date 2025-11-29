@@ -46,7 +46,7 @@ export default function DisciplinasScreen() {
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <FlatList
         data={student?.subjects || []}
         keyExtractor={(item) => item.subject.code}
@@ -58,7 +58,7 @@ export default function DisciplinasScreen() {
             }
           />
         )}
-        contentContainerStyle={{ padding: 24, paddingBottom: 100 }}
+        contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
@@ -72,6 +72,6 @@ export default function DisciplinasScreen() {
           </View>
         }
       />
-    </View>
+    </SafeAreaView>
   );
 }

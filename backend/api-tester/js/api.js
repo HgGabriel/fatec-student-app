@@ -2,7 +2,7 @@
 
 import { getToken, clearToken } from "./auth.js";
 
-const API_BASE_URL = "http://localhost:3000/api";
+const API_BASE_URL = "https://appfatec-479607.rj.r.appspot.com/api";
 
 console.log("🌐 [API] URL base da API configurada:", API_BASE_URL);
 

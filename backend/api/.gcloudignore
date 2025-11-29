@@ -1,0 +1,43 @@
+# Git
+.git/
+.gitignore
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+*.log
+
+# Environment files (NÃO fazer deploy destes!)
+.env
+.env.*
+.env.local
+.env.production
+
+# Tests
+tests/
+test-*.js
+jest.config.js
+*.test.js
+__tests__/
+
+# Development tools
+nodemon.json
+.vscode/
+.idea/
+
+# Documentation
+README.md
+*.md
+
+# Docker (não necessário para App Engine Standard)
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# API Tester (ferramenta de desenvolvimento)
+api-tester/
+
+# Outros
+.DS_Store
+Thumbs.db

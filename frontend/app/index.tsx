@@ -3,8 +3,15 @@ import { Text } from '@/components/ui/text';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { router, Stack } from 'expo-router';
-import { View, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
-import { useState } from 'react';
+import {
+  View,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+  ActivityIndicator,
+  Image,
+} from 'react-native';
+import React, { useState } from 'react';
 import { login } from '@/lib/api';
 import { storeToken } from '@/lib/auth';
 
@@ -17,7 +24,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     console.log('🔐 [LOGIN] Iniciando processo de login...');
-    
+
     // Validação básica
     if (!cpf || !senha) {
       console.warn('⚠️ [LOGIN] CPF ou senha vazios');
@@ -60,13 +67,13 @@ export default function LoginScreen() {
       router.replace('/dashboard');
     } catch (error: any) {
       console.error('❌ [LOGIN] Erro durante o login:', error);
-      
+
       let errorMessage = 'Erro ao fazer login. Tente novamente.';
-      
+
       if (error.message) {
         errorMessage = error.message;
       }
-      
+
       if (error.status === 401) {
         errorMessage = 'CPF ou senha inválidos';
       } else if (error.status === 0) {
@@ -91,15 +98,12 @@ export default function LoginScreen() {
       <Stack.Screen options={{ title: 'Login', headerShown: false }} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1 bg-background"
-      >
+        className="flex-1 bg-background">
         <View className="flex-1 items-center justify-center gap-6 p-6">
           {/* Logo ou Título */}
           <View className="items-center gap-2">
             <Text className="text-4xl font-bold text-primary">FATEC</Text>
-            <Text className="text-lg text-muted-foreground">
-              Sistema Acadêmico
-            </Text>
+            <Text className="text-lg text-muted-foreground">Sistema Acadêmico</Text>
           </View>
 
           {/* Formulário */}
@@ -109,7 +113,23 @@ export default function LoginScreen() {
               <Label nativeID="cpf">CPF</Label>
               <MaskInput
                 value={cpf}
-                onChangeText={setCpf}
+                onChangeText={(masked, unmasked) => setCpf(masked)}
+                mask={[
+                  /\d/,
+                  /\d/,
+                  /\d/,
+                  '.',
+                  /\d/,
+                  /\d/,
+                  /\d/,
+                  '.',
+                  /\d/,
+                  /\d/,
+                  /\d/,
+                  '-',
+                  /\d/,
+                  /\d/,
+                ]}
                 keyboardType="numeric"
                 placeholder="000.000.000-00"
                 className="h-12 border border-input bg-background px-3 text-foreground"
@@ -130,11 +150,7 @@ export default function LoginScreen() {
             </View>
 
             {/* Botão Entrar */}
-            <Button 
-              onPress={handleLogin} 
-              className="w-full h-12 mt-4"
-              disabled={loading}
-            >
+            <Button onPress={handleLogin} className="mt-4 h-12 w-full" disabled={loading}>
               {loading ? (
                 <View className="flex-row items-center gap-2">
                   <ActivityIndicator color="white" />
@@ -146,26 +162,24 @@ export default function LoginScreen() {
             </Button>
 
             {/* Separador */}
-            <View className="flex-row items-center gap-2 my-2">
-              <View className="flex-1 h-px bg-border" />
+            <View className="my-2 flex-row items-center gap-2">
+              <View className="h-px flex-1 bg-border" />
               <Text className="text-muted-foreground">ou</Text>
-              <View className="flex-1 h-px bg-border" />
+              <View className="h-px flex-1 bg-border" />
             </View>
 
             {/* Login com Microsoft */}
             <Button
               variant="outline"
               onPress={handleMicrosoftLogin}
-              className="w-full h-12 flex-row items-center justify-center gap-2 border-primary"
-            >
-              <Text className="text-primary font-medium">
-                Entrar com Microsoft
-              </Text>
+              className="h-12 w-full flex-row items-center justify-center gap-2 border-[#5E5E5E]">
+              <Image source={require('@/assets/images/ms-login-logo.png')} className="h-6 w-6" />
+              <Text className="font-segoe font-bold text-[#5E5E5E]">Entrar com Microsoft</Text>
             </Button>
           </View>
 
           {/* Rodapé */}
-          <Text className="text-xs text-muted-foreground mt-8">
+          <Text className="mt-8 text-xs text-muted-foreground">
             © {new Date().getFullYear()} FATEC - Todos os direitos reservados
           </Text>
         </View>

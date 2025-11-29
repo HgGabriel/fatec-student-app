@@ -197,9 +197,12 @@ exports.createStudent = async (req, res) => {
       .json({ message: "Todos os campos são obrigatórios." });
   }
 
+  // Remove caracteres não numéricos do CPF
+  const cpfLimpo = cpf.replace(/\D/g, "");
+
   try {
     // Verifica se o aluno já existe
-    let student = await User.findOne({ cpf });
+    let student = await User.findOne({ cpf: cpfLimpo });
     if (student) {
       return res.status(400).json({ message: "Aluno já existe." });
     }
@@ -208,7 +211,7 @@ exports.createStudent = async (req, res) => {
     student = new User({
       nome,
       email,
-      cpf,
+      cpf: cpfLimpo,
       senha,
       ra,
       role: "aluno",
@@ -245,7 +248,13 @@ exports.updateStudent = async (req, res) => {
       ) {
         return;
       }
-      student[key] = updates[key];
+
+      // Se for CPF, remove caracteres não numéricos
+      if (key === "cpf") {
+        student[key] = updates[key].replace(/\D/g, "");
+      } else {
+        student[key] = updates[key];
+      }
     });
 
     // O middleware pre('save') vai lidar com o hash da senha se ela foi modificada

@@ -66,6 +66,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
       </DrawerContentScrollView>
 
       <View className="space-y-2 border-t border-border p-4">
+        {/* Theme toggle temporarily removed
         <Pressable
           onPress={toggleColorScheme}
           className="flex-row items-center gap-3 p-2 hover:bg-accent">
@@ -74,6 +75,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
             {isDark ? 'Modo Claro' : 'Modo Escuro'}
           </Text>
         </Pressable>
+        */}
 
         <Pressable
           onPress={handleLogout}

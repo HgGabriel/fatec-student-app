@@ -6,6 +6,7 @@ import {
   RefreshControl,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertTriangle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
 import { GradeCard } from '@/components/grades/GradeCard';
@@ -44,12 +45,12 @@ export default function NotasScreen() {
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <FlatList
         data={student?.subjects || []}
         keyExtractor={(item) => item.subject.code}
         renderItem={({ item }) => <GradeCard subjectData={item} />}
-        contentContainerStyle={{ padding: 24, paddingBottom: 100 }}
+        contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
@@ -61,6 +62,6 @@ export default function NotasScreen() {
           </View>
         }
       />
-    </View>
+    </SafeAreaView>
   );
 }

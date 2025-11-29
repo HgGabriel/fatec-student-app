@@ -1,4 +1,4 @@
-# SIGA FATEC - Sistema Integrado de Gestão Acadêmica
+# AppFatec - Sistema de Gestão Acadêmica Mobile
 
 ## 📋 Índice
 
@@ -8,30 +8,38 @@
 - [Pré-requisitos](#pré-requisitos)
 - [Instalação e Configuração](#instalação-e-configuração)
 - [Como Executar](#como-executar)
+- [Deploy em Produção](#deploy-em-produção)
 - [Como Testar](#como-testar)
 - [Estrutura do Projeto](#estrutura-do-projeto)
 - [Funcionalidades Implementadas](#funcionalidades-implementadas)
 - [Integração Backend-Frontend](#integração-backend-frontend)
+- [Serviços Externos e Integrações](#serviços-externos-e-integrações)
 - [Documentação Adicional](#documentação-adicional)
+- [Segurança](#segurança)
+- [Próximas Funcionalidades](#próximas-funcionalidades)
+- [Status do Projeto](#status-do-projeto)
 
 ---
 
 ## 🎯 Sobre o Projeto
 
-O **SIGA FATEC** é um sistema completo de gestão acadêmica composto por:
+O **AppFatec** é um sistema completo de gestão acadêmica desenvolvido para alunos da FATEC, composto por:
 
 - **Aplicativo Mobile** (`frontend`): Aplicativo React Native com Expo para estudantes acessarem suas informações acadêmicas
-- **Backend API** (`backend`): API RESTful Node.js/Express com MongoDB para gerenciar dados acadêmicos
+- **Backend API** (`backend`): API RESTful Node.js/Express com MongoDB para gerenciar dados acadêmicos e integração com serviços externos
 
 ### Objetivo
 
 Fornecer aos estudantes da FATEC uma experiência mobile moderna e intuitiva para:
 
-- Consultar notas e médias
-- Acompanhar frequência e faltas
-- Visualizar disciplinas e professores
-- Gerenciar atividades acadêmicas (provas, trabalhos)
-- Acessar informações do perfil e progresso do curso
+- Consultar notas parciais (P1, P2, Trabalhos) e médias por disciplina
+- Acompanhar frequência e faltas em tempo real
+- Visualizar disciplinas, professores e detalhes de cada matéria
+- Gerenciar calendário de atividades acadêmicas (provas, trabalhos, seminários)
+- Acessar assistente de IA integrado (Gemini AI) para suporte acadêmico personalizado
+- Visualizar perfil acadêmico com progresso do curso e estatísticas
+- Upload e gerenciamento de foto de perfil com armazenamento em nuvem (Cloudflare R2)
+- Acompanhar notícias e avisos acadêmicos através de carrossel interativo
 
 ### Problema Resolvido
 
@@ -51,28 +59,34 @@ O SIGA FATEC Mobile resolve esses problemas com uma interface nativa, rápida e 
 ### Visão Geral
 
 ```
-┌─────────────────────────────────────┐
-│   fatec-react-native (Mobile App)   │
-│   - React Native + Expo             │
-│   - TypeScript                      │
-│   - NativeWind (Tailwind CSS)       │
-└─────────────┬───────────────────────┘
+┌─────────────────────────────────────────┐
+│   AppFatec Mobile (React Native + Expo) │
+│   - TypeScript                          │
+│   - NativeWind (Tailwind CSS)           │
+│   - React Native Reanimated (Animações) │
+└─────────────┬───────────────────────────┘
               │ HTTPS/REST
               │ JWT Authentication
-┌─────────────▼───────────────────────┐
-│   backend (Node.js API)             │
-│   - Express.js                      │
-│   - JWT Authentication              │
-│   - MongoDB (Mongoose)              │
-└─────────────┬───────────────────────┘
-              │
-┌─────────────▼───────────────────────┐
-│   MongoDB Database                  │
-│   - Users (Students)                │
-│   - Courses                         │
-│   - Subjects                        │
-│   - Activities                      │
-└─────────────────────────────────────┘
+┌─────────────▼───────────────────────────┐
+│   Backend API (Node.js + Express)       │
+│   - JWT Authentication                  │
+│   - MongoDB (Mongoose ODM)              │
+│   - Multer (Upload de arquivos)         │
+└──────┬──────────────┬───────────────────┘
+       │              │
+       │              └─────────────────────────┐
+       │                                        │
+┌──────▼──────────────────┐    ┌──────────────▼──────────────┐
+│   MongoDB Atlas         │    │   Serviços Externos         │
+│   - Users (Students)    │    │   ┌──────────────────────┐  │
+│   - Courses             │    │   │  Google Gemini AI    │  │
+│   - Subjects            │    │   │  (Chat Assistant)    │  │
+│   - Activities          │    │   └──────────────────────┘  │
+└─────────────────────────┘    │   ┌──────────────────────┐  │
+                               │   │  Cloudflare R2       │  │
+                               │   │  (Profile Photos)    │  │
+                               │   └──────────────────────┘  │
+                               └─────────────────────────────┘
 ```
 
 ### Arquitetura em Camadas
@@ -94,30 +108,41 @@ O SIGA FATEC Mobile resolve esses problemas com uma interface nativa, rápida e 
 
 ## 🚀 Tecnologias Utilizadas
 
-### Frontend (fatec-react-native)
+### Frontend (AppFatec Mobile)
 
-| Tecnologia              | Versão | Propósito                        |
-| ----------------------- | ------ | -------------------------------- |
-| React Native            | 0.81.4 | Framework mobile multiplataforma |
-| Expo                    | 54.0.0 | Plataforma de desenvolvimento    |
-| TypeScript              | 5.9.2  | Tipagem estática                 |
-| NativeWind              | 4.2.1  | Tailwind CSS para React Native   |
-| Expo Router             | 6.0.12 | Navegação baseada em arquivos    |
-| Axios                   | 1.13.2 | Cliente HTTP para API            |
-| React Native Reanimated | 4.1.1  | Animações de alta performance    |
-| AsyncStorage            | 2.2.0  | Armazenamento local              |
+| Tecnologia              | Versão  | Propósito                               |
+| ----------------------- | ------- | --------------------------------------- |
+| React Native            | 0.81.4  | Framework mobile multiplataforma        |
+| Expo                    | 54.0.0  | Plataforma de desenvolvimento mobile    |
+| TypeScript              | 5.9.2   | Tipagem estática                        |
+| NativeWind              | 4.2.1   | Tailwind CSS para React Native          |
+| Expo Router             | 6.0.12  | Navegação baseada em arquivos           |
+| Axios                   | 1.13.2  | Cliente HTTP para comunicação com API   |
+| React Native Reanimated | 4.1.1   | Animações de alta performance           |
+| Moti                    | 0.30.0  | Biblioteca de animações declarativas    |
+| AsyncStorage            | 2.2.0   | Armazenamento local persistente         |
+| Lucide React Native     | 0.545.0 | Biblioteca de ícones                    |
+| Expo Image Picker       | 17.0.8  | Seleção de imagens da câmera/galeria    |
+| React Native Markdown   | 7.0.2   | Renderização de Markdown (chat com IA)  |
+| React Native Mask Input | 1.2.3   | Máscaras de input (CPF, telefone)       |
+| React Navigation Drawer | 7.5.9   | Navegação lateral (drawer)              |
+| Expo Linear Gradient    | 15.0.7  | Gradientes lineares                     |
+| @rn-primitives/\*       | 1.2.0   | Componentes UI primitivos (shadcn-like) |
 
-### Backend (siga-backend)
+### Backend (API Node.js)
 
-| Tecnologia | Propósito               |
-| ---------- | ----------------------- |
-| Node.js    | Runtime JavaScript      |
-| Express.js | Framework web           |
-| MongoDB    | Banco de dados NoSQL    |
-| Mongoose   | ODM para MongoDB        |
-| JWT        | Autenticação via tokens |
-| Bcrypt     | Hash de senhas          |
-| Docker     | Containerização         |
+| Tecnologia | Versão  | Propósito                                 |
+| ---------- | ------- | ----------------------------------------- |
+| Node.js    | 20.x    | Runtime JavaScript                        |
+| Express.js | 4.18.2  | Framework web para API REST               |
+| MongoDB    | Cloud   | Banco de dados NoSQL (MongoDB Atlas)      |
+| Mongoose   | 7.0.3   | ODM (Object Data Modeling) para MongoDB   |
+| JWT        | 9.0.0   | Autenticação via tokens                   |
+| Bcrypt.js  | 2.4.3   | Hash de senhas                            |
+| Multer     | 1.4.5   | Middleware para upload de arquivos        |
+| AWS SDK S3 | 3.940.0 | Cliente S3 (integração com Cloudflare R2) |
+| CORS       | 2.8.5   | Controle de requisições cross-origin      |
+| Dotenv     | 16.0.3  | Gerenciamento de variáveis de ambiente    |
 
 ---
 
@@ -281,6 +306,102 @@ npm run web
 
 ---
 
+## 🚀 Deploy em Produção
+
+### Backend - Google App Engine
+
+O backend está configurado para deploy no **Google Cloud App Engine** (Standard Environment).
+
+**Pré-requisitos**:
+
+- Conta no Google Cloud Platform
+- Google Cloud SDK instalado e autenticado
+- Projeto criado no GCP
+
+**Configurar variáveis de ambiente**:
+
+Edite o arquivo `backend/api/app.yaml` com suas variáveis:
+
+```yaml
+env_variables:
+  MONGODB_URI: "sua_mongodb_uri"
+  JWT_SECRET: "seu_jwt_secret"
+  R2_ACCOUNT_ID: "seu_account_id"
+  # ... outras variáveis
+```
+
+**Deploy**:
+
+```bash
+cd backend/api
+npm run deploy
+# ou
+gcloud app deploy app.yaml --quiet
+```
+
+**URL de produção**: O backend ficará disponível em `https://[PROJECT_ID].appspot.com`
+
+**Atualizar frontend**:
+
+Após o deploy, atualize o `.env` do frontend com a URL do backend em produção:
+
+```env
+EXPO_PUBLIC_API_URL=https://seu-projeto.appspot.com
+```
+
+### Frontend - Build Android (APK)
+
+O aplicativo pode ser buildado para Android usando **Expo Application Services (EAS)**.
+
+**Pré-requisitos**:
+
+- Conta no Expo
+- EAS CLI instalado: `npm install -g eas-cli`
+
+**Login no EAS**:
+
+```bash
+eas login
+```
+
+**Configurar build**:
+
+O arquivo `eas.json` já está configurado:
+
+```json
+{
+  "build": {
+    "preview": {
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  }
+}
+```
+
+**Build APK (para testes)**:
+
+```bash
+cd frontend
+eas build --platform android --profile preview
+```
+
+**Build AAB (para Google Play Store)**:
+
+```bash
+eas build --platform android --profile production
+```
+
+O build será feito na nuvem e o download do APK/AAB estará disponível no painel do EAS.
+
+---
+
 ## 🧪 Como Testar
 
 ### Testes do Backend
@@ -418,71 +539,294 @@ backend/
 
 ### Frontend (Mobile)
 
-✅ **Autenticação**
+#### 🔐 Autenticação
 
-- Login com CPF e senha
-- Armazenamento seguro de token JWT
-- Validação de campos
+- Login com CPF (com máscara) e senha
+- Validação de campos em tempo real
+- Armazenamento seguro de token JWT no AsyncStorage
+- Proteção de rotas autenticadas
+- Tratamento de erros com mensagens amigáveis
 
-✅ **Dashboard**
+#### 📊 Dashboard (Tela Inicial)
 
-- Visão geral do desempenho acadêmico
-- Média geral e taxa de frequência
-- Próximas atividades
-- Estatísticas do curso
+- **Cabeçalho Estilizado**: Gradiente institucional FATEC com saudação personalizada
+- **Cartões de Estatísticas**:
+  - Média geral do aluno
+  - Taxa de frequência
+  - Total de faltas
+  - Progresso do curso (%)
+- **Timeline de Atividades**: Próximas 5 atividades com ícones e cores por tipo
+- **Carrossel de Notícias**: Auto-scroll de notícias acadêmicas com indicador de posição
+- **Widget de Calendário**: Prévia do mês atual com atividades destacadas
+- Pull-to-refresh para atualizar dados
 
-✅ **Disciplinas**
+#### 📚 Disciplinas
 
-- Lista de todas as disciplinas matriculadas
-- Detalhes: professor, código, notas, frequência
-- Cards expansíveis com animações
+- **Lista de Disciplinas**: Cartões com nome, código, professor
+- **Detalhes da Disciplina**: Tela completa ao clicar com:
+  - Informações básicas (nome, código, professor, CH)
+  - Seção de **Ementa**: Descrição expandível da disciplina
+  - Seção de **Horários**: Lista de dias/horários das aulas
+  - Seção de **Materiais**: Links para materiais didáticos
+  - Seção de **Notas**: Visualização customizada de P1, P2, Trabalhos, P3
+  - Seção de **Frequência**: Gráfico visual de presença/faltas
+- Navegação fluida entre lista e detalhes
 
-✅ **Notas**
+#### 📝 Notas
 
-- Visualização de notas por disciplina
-- Notas de P1, P2, Trabalhos e P3
-- Cálculo de média por disciplina
+- **Lista de Notas por Disciplina**: Cards com notas parciais
+- Visualização de:
+  - P1 (Prova 1)
+  - P2 (Prova 2)
+  - T (Trabalhos)
+  - P3 (Prova Substitutiva/Final)
+- Cálculo automático de média por disciplina
+- Indicadores visuais de status (aprovado/reprovado/em andamento)
+- Cabeçalho estilizado com descrição da tela
 
-✅ **Presença**
+#### 👥 Presença/Frequência
 
-- Taxa de frequência por disciplina
-- Total de aulas e faltas
-- Indicadores visuais de status
+- **Lista de Frequência por Disciplina**
+- Cards com:
+  - Taxa de frequência (%)
+  - Total de aulas
+  - Total de faltas
+  - Barra de progresso visual
+- Indicador de situação (Ok/Alerta/Crítico)
+- Cabeçalho estilizado com descrição
 
-✅ **Perfil**
+#### 👤 Perfil
 
-- Informações do estudante
-- Foto de perfil
-- Progresso do curso
-- Dados acadêmicos
+- **Foto de Perfil**:
+  - Visualização da foto de perfil (avatar)
+  - Upload via câmera ou galeria
+  - Integração com Cloudflare R2 para armazenamento
+  - Loading state durante upload
+- **Informações Institucionais**:
+  - Nome completo
+  - RA (Registro Acadêmico)
+  - Email institucional
+  - Curso
+- **Resumo Acadêmico**:
+  - Total de disciplinas
+  - Média geral
+  - Taxa de frequência
+- **Progresso do Curso**: Barra de progresso visual (%)
+- Botão de logout
+- Pull-to-refresh
+
+#### 📅 Calendário de Atividades
+
+- **Calendário Mensal** estilizado
+- **Lista de Atividades Agrupadas**:
+  - Atividades de hoje
+  - Atividades desta semana
+  - Atividades deste mês
+  - Atividades futuras
+- **Types de Atividades**:
+  - Provas (ícone de arquivo)
+  - Trabalhos (ícone de clipboard)
+  - Seminários (ícone de microfone)
+- Accordion expansível para cada grupo
+- Ícones e cores personalizados por tipo
+- Informações: título, disciplina, data, horário
+
+#### 🤖 Chat com IA (Gemini AI)
+
+- **Assistente Virtual Acadêmico**
+- Integração com Google Gemini 2.0 Flash Lite
+- **Funcionalidades**:
+  - Chat em tempo real
+  - Contexto personalizado do aluno (nome, curso, disciplinas, notas, frequência)
+  - Respostas focadas em suporte acadêmico
+  - Renderização de Markdown nas respostas
+  - Histórico de mensagens (não persistido - limpa ao fechar)
+  - Estados de loading durante processamento
+  - Tratamento de erros com mensagens amigáveis
+- **Restrições da IA**:
+  - Responde apenas sobre tópicos acadêmicos
+  - Usa dados do perfil do aluno para personalização
+  - Redireciona perguntas off-topic para contexto acadêmico
+
+#### 🎨 Interface & UX
+
+- **Tema Institucional FATEC**:
+  - Cores primárias: Vermelho (#d71921) e tons de cinza
+  - Design "Clean Material You + Academic Minimalism"
+  - Gradientes sutis em headers
+- **Navegação**:
+  - Drawer lateral customizado com informações do aluno
+  - Bottom bar com 5 itens principais
+  - Navegação por arquivo (Expo Router)
+- **Componentes Reutilizáveis**:
+  - PageHeader: Cabeçalho estilizado para cada tela
+  - Cards diversos (GradeCard, AttendanceCard, ActivityCard, etc.)
+  - Accordions, Avatars, Badges, Progress bars
+- **Animações**:
+  - Transições suaves (Reanimated)
+  - Micro-animações (Moti)
+  - Loading states
+  - Pull-to-refresh
+- **Ícones**: Lucide React Native (biblioteca moderna)
+- **SafeArea**: Suporte para notches e bordas arredondadas
+
+---
 
 ### Backend (API)
 
-✅ **Autenticação**
+#### 🔐 Autenticação
+
+**Endpoint**: `/api/auth`
 
 - `POST /api/auth/login` - Login de usuário
-- JWT com expiração configurável
-- Middleware de autenticação
+  - Body: `{ cpf, senha }`
+  - Retorna: Token JWT + dados básicos do usuário
+  - Validação de CPF e senha
+  - Hash bcrypt para senhas
+  - Token com expiração configurável
 
-✅ **Estudantes**
+#### 👨‍🎓 Estudantes
+
+**Endpoint**: `/api/student`
 
 - `GET /api/student` - Dados completos do estudante autenticado
-- Cálculo automático de médias e frequência
-- Mapeamento de campos para formato do frontend
 
-✅ **Atividades**
+  - Headers: `Authorization: Bearer <token>`
+  - Retorna: Perfil completo com:
+    - Informações pessoais (nome, RA, email, foto)
+    - Curso e progresso
+    - Disciplinas matriculadas
+    - Notas de todas as disciplinas (P1, P2, T, P3)
+    - Frequência por disciplina
+    - Média geral calculada
+    - Taxa de frequência geral
+    - Total de faltas
+  - Cálculos automáticos de agregação
+  - Mapeamento de campos para formato frontend
 
-- `GET /api/activities` - Lista de atividades do estudante
+- `GET /api/student/all` - Listar todos os estudantes (admin)
+- `POST /api/student` - Criar novo estudante (admin)
+- `PUT /api/student/:id` - Atualizar estudante (admin)
+- `DELETE /api/student/:id` - Deletar estudante (admin)
+
+#### 📋 Atividades
+
+**Endpoint**: `/api/activities`
+
+- `GET /api/activities` - Lista de atividades do estudante autenticado
+
+  - Headers: `Authorization: Bearer <token>`
+  - Retorna array de atividades com:
+    - Título
+    - Disciplina
+    - Data e horário
+    - Tipo (exam, assignment, seminar)
+    - Status
+
 - `POST /api/activities` - Criar nova atividade
+
+  - Body: `{ title, subject, date, time, type }`
+  - Associada automaticamente ao usuário autenticado
+
 - `PUT /api/activities/:id` - Atualizar atividade
+
+  - Body: Campos a atualizar
+  - Apenas o criador pode atualizar
+
 - `DELETE /api/activities/:id` - Deletar atividade
+  - Apenas o criador pode deletar
 
-✅ **Cursos e Disciplinas**
+#### 📸 Upload de Arquivos
 
-- `GET /api/courses` - Listar cursos
-- `POST /api/courses` - Criar curso (admin)
-- `GET /api/subjects` - Listar disciplinas
-- `POST /api/subjects` - Criar disciplina (admin)
+**Endpoint**: `/api/upload`
+
+- `POST /api/upload/avatar` - Upload de foto de perfil
+  - Headers: `Authorization: Bearer <token>`
+  - Body: FormData com campo `photo` (multipart/form-data)
+  - Validações:
+    - Tamanho máximo: 5MB
+    - Formatos aceitos: image/\*
+  - Processo:
+    - Upload para Cloudflare R2 (S3-compatible)
+    - Geração de URL pública
+    - Atualização do campo `fotoPerfil` no usuário
+    - Remoção da foto antiga (se existir)
+  - Retorna: URL da nova foto
+
+**Endpoint**: `/api/profile` (legacy - mantido para compatibilidade)
+
+- `POST /api/profile/photo` - Upload de foto (método alternativo)
+- `GET /api/profile/photo` - Obter foto de perfil
+- `DELETE /api/profile/photo` - Deletar foto de perfil
+
+#### 📚 Cursos
+
+**Endpoint**: `/api/courses`
+
+- `GET /api/courses` - Listar todos os cursos
+  - Retorna: Array de cursos com nome, código, duração
+- `POST /api/courses` - Criar novo curso (admin)
+  - Body: `{ nome, codigo, duracao, descricao }`
+
+#### 📖 Disciplinas
+
+**Endpoint**: `/api/subjects`
+
+- `GET /api/subjects` - Listar todas as disciplinas
+  - Retorna: Array de disciplinas com nome, código, CH
+- `POST /api/subjects` - Criar nova disciplina (admin)
+  - Body: `{ nome, codigo, cargaHoraria, curso }`
+
+#### 👨‍💼 Administração
+
+**Endpoint**: `/api/admin`
+
+- `POST /api/admin` - Criar conta de administrador
+  - Body: `{ cpf, senha, nome, email }`
+  - Cria usuário com role "admin"
+- `DELETE /api/admin` - Deletar conta de administrador
+  - Requer autenticação
+
+#### 🛡️ Middlewares
+
+- **auth.js**: Validação de token JWT
+
+  - Verifica token no header Authorization
+  - Extrai userId do token
+  - Anexa ao `req.userId` para uso nas rotas
+
+- **studentCheck.js**: Verifica se o usuário é estudante
+
+  - Valida role === "aluno"
+
+- **errorHandler.js**: Tratamento centralizado de erros
+  - Captura erros de validação do Mongoose
+  - Formata respostas de erro
+  - Logging de erros
+
+#### 📊 Modelos de Dados (MongoDB)
+
+**User** (Estudantes, Professores, Admins):
+
+- Campos: cpf, senha, nome, email, ra, curso, fotoPerfil, role
+- Arrays embedded: materias (com notas e presença)
+- Validações: CPF válido, email único, senha hasheada
+- Métodos: comparePassword()
+
+**Course**:
+
+- Campos: nome, codigo, duracao, descricao
+
+**Subject** (Disciplinas):
+
+- Campos: nome, codigo, cargaHoraria, curso (ref), ementa, professor
+
+**Activity**:
+
+- Campos: titulo, disciplina, data, hora, tipo, usuario (ref)
+- Types: exam, assignment, seminar
+
+---
 
 ---
 
@@ -544,6 +888,91 @@ backend/
 
 ---
 
+## 🌐 Serviços Externos e Integrações
+
+### Google Gemini AI
+
+O aplicativo integra o **Google Gemini 2.0 Flash Lite** para fornecer um assistente virtual acadêmico personalizado.
+
+**Configuração**:
+
+```env
+EXPO_PUBLIC_GEMINI_API_KEY=sua_api_key
+EXPO_PUBLIC_GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite-preview-02-05:generateContent
+```
+
+**Características**:
+
+- Contexto personalizado com dados do aluno (nome, curso, disciplinas, notas, frequência)
+- Respostas focadas em suporte acadêmico
+- Renderização de Markdown para formatação rica
+- Timeout configurável (30 segundos)
+- Tratamento robusto de erros (timeout, network, rate limit)
+- Histórico de conversação (não persistido)
+
+**Prompt System**:
+
+- Restriciona respostas a tópicos acadêmicos
+- Utiliza dados do perfil do aluno para personalização
+- Redireciona perguntas off-topic para contexto educacional
+
+**Rate Limits**:
+
+- Implementa tratamento de erro 429 (Rate Limit)
+- Mensagens de erro amigáveis para o usuário
+
+### Cloudflare R2
+
+Armazenamento de objetos S3-compatível usado para **fotos de perfil** dos usuários.
+
+**Configuração do Backend**:
+
+```env
+R2_ACCOUNT_ID=seu_account_id
+R2_ACCESS_KEY_ID=sua_access_key
+R2_SECRET_ACCESS_KEY=sua_secret_key
+R2_BUCKET_NAME=academic-avatars
+R2_PUBLIC_URL=https://pub-xyz.r2.dev
+```
+
+**Características**:
+
+- Upload via API S3-compatible com AWS SDK
+- URLs públicas para acesso direto às imagens
+- Validação de tipo de arquivo (apenas imagens)
+- Limite de tamanho: 5MB
+- Remoção automática de fotos antigas ao fazer novo upload
+- Integração com Multer para processamento de multipart/form-data
+
+**Processo de Upload**:
+
+1. Frontend envia foto via FormData (POST /api/upload/avatar)
+2. Multer processa o arquivo em memória
+3. Backend valida tipo e tamanho
+4. Arquivo é enviado para Cloudflare R2
+5. URL pública é gerada
+6. Campo `fotoPerfil` do usuário é atualizado no MongoDB
+7. Foto antiga é removida do R2 (cleanup)
+
+### MongoDB Atlas
+
+Banco de dados na nuvem hospedado no MongoDB Atlas.
+
+**Configuração**:
+
+```env
+MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/database
+```
+
+**Características**:
+
+- Cluster compartilhado (Free Tier)
+- Conexão criptografada via TLS/SSL
+- Índices otimizados para queries frequentes
+- Modelos com validações nativas do Mongoose
+
+---
+
 ## 📚 Documentação Adicional
 
 ### READMEs Específicos
@@ -577,13 +1006,18 @@ backend/
 
 ## 🚧 Próximas Funcionalidades
 
-- [ ] Notificações push para novas notas e atividades
-- [ ] Sincronização offline com AsyncStorage
-- [ ] Gráficos de desempenho acadêmico
-- [ ] Calendário integrado de atividades
-- [ ] Chat entre alunos e professores
-- [ ] Download de documentos acadêmicos
-- [ ] Autenticação biométrica (Face ID, Touch ID)
+### Planejadas
+
+- [ ] **Notificações Push**: Alertas para novas notas, atividades próximas e avisos importantes
+- [ ] **Sincronização Offline**: Cache local com AsyncStorage para uso sem internet
+- [ ] **Histórico de Mensagens do Chat**: Persistência de conversas com IA
+- [ ] **Sistema de Mensagens**: Comunicação direta entre alunos e professores
+- [ ] **Download de Documentos**: Baixar histórico escolar, certificados e materiais de aula
+- [ ] **Autenticação Biométrica**: Face ID / Touch ID para login mais rápido
+- [ ] **Integração com SIGA Oficial**: Sincronização automática com sistema SIGA da FATEC
+- [ ] **Modo Dark**: Tema escuro nativo para economia de bateria
+- [ ] **Compartilhamento**: Compartilhar horários e eventos do calendário
+- [ ] **Geração de APK/IPA**: Build para distribuição nas lojas (Google Play / App Store)
 
 ---
 
@@ -609,6 +1043,24 @@ Para dúvidas ou problemas:
 
 - Abra uma issue no repositório
 - Verifique os READMEs específicos de cada módulo
+
+---
+
+## 📊 Status do Projeto
+
+**Versão**: 1.0.0  
+**Status**: ✅ Em Produção
+
+**Backend**: Deployed no Google App Engine  
+**Frontend**: Build Android disponível via EAS
+
+### Estatísticas
+
+- **Total de Telas**: 9 (Login, Dashboard, Disciplinas, Detalhes, Notas, Frequência, Perfil, Calendário, Chat IA)
+- **Total de Componentes Reutilizáveis**: 40+
+- **Integração com Serviços Externos**: 3 (Gemini AI, Cloudflare R2, MongoDB Atlas)
+- **Endpoints da API**: 20+
+- **Cobertura de Testes**: Backend com testes de integração
 
 ---
 

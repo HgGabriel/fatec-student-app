@@ -1,12 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, View, Text, Pressable } from 'react-native';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from '@/components/ui/card';
+import { ScrollView, View, Text, Pressable, SafeAreaView } from 'react-native';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   Accordion,
   AccordionContent,
@@ -27,7 +21,13 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Activity } from '@/types/student';
 import { useActivities } from '@/hooks/useActivities';
-import { FilePenLine, ClipboardList, Mic, Calendar as CalendarIcon, Clock } from 'lucide-react-native';
+import {
+  FilePenLine,
+  ClipboardList,
+  Mic,
+  Calendar as CalendarIcon,
+  Clock,
+} from 'lucide-react-native';
 
 // --- Funções Auxiliares ---
 
@@ -51,7 +51,7 @@ const groupActivities = (activities: Activity[]) => {
     Hoje: [],
     Amanhã: [],
     'Esta Semana': [],
-    'Próximos': [],
+    Próximos: [],
     Concluídos: [],
   };
 
@@ -65,7 +65,11 @@ const groupActivities = (activities: Activity[]) => {
   activities
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .forEach((activity) => {
-      const activityDate = new Date(new Date(activity.date).getFullYear(), new Date(activity.date).getMonth(), new Date(activity.date).getDate());
+      const activityDate = new Date(
+        new Date(activity.date).getFullYear(),
+        new Date(activity.date).getMonth(),
+        new Date(activity.date).getDate()
+      );
 
       if (activityDate < today) {
         groups.Concluídos.push(activity);
@@ -94,7 +98,7 @@ export default function CalendarioScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 bg-background items-center justify-center">
+      <View className="flex-1 items-center justify-center bg-background">
         <Text className="text-lg text-muted-foreground">Carregando atividades...</Text>
       </View>
     );
@@ -102,16 +106,16 @@ export default function CalendarioScreen() {
 
   if (error) {
     return (
-      <View className="flex-1 bg-background items-center justify-center p-6">
-        <Text className="text-lg text-destructive mb-4">Erro ao carregar atividades</Text>
+      <View className="flex-1 items-center justify-center bg-background p-6">
+        <Text className="mb-4 text-lg text-destructive">Erro ao carregar atividades</Text>
         <Text className="text-sm text-muted-foreground">{error.message}</Text>
       </View>
     );
   }
 
   return (
-    <>
-      <ScrollView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background">
+      <ScrollView className="flex-1">
         <View className="p-6">
           {/* Cabeçalho da Página */}
           <View className="mb-6">
@@ -122,7 +126,10 @@ export default function CalendarioScreen() {
           </View>
 
           {/* Acordeão com os grupos de atividades */}
-          <Accordion type="multiple" defaultValue={['Hoje', 'Amanhã', 'Esta Semana']} className="w-full">
+          <Accordion
+            type="multiple"
+            defaultValue={['Hoje', 'Amanhã', 'Esta Semana']}
+            className="w-full">
             {groupedActivities.map(({ title, data }) => (
               <AccordionItem key={title} value={title}>
                 <AccordionTrigger>
@@ -137,7 +144,10 @@ export default function CalendarioScreen() {
                       const activityDate = new Date(activity.date);
 
                       return (
-                        <Pressable key={activity.id} onPress={() => setSelectedActivity(activity)} className="flex-row items-start pb-8">
+                        <Pressable
+                          key={activity.id}
+                          onPress={() => setSelectedActivity(activity)}
+                          className="flex-row items-start pb-8">
                           {/* Ponto na linha do tempo */}
                           <View className="z-10 mt-1">
                             <Avatar alt={''}>
@@ -157,7 +167,10 @@ export default function CalendarioScreen() {
                                 <View className="flex-row items-center gap-2">
                                   <Clock color="#999999" size={16} />
                                   <Text className="text-sm text-muted-foreground">
-                                    {activityDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}
+                                    {activityDate.toLocaleDateString('pt-BR', {
+                                      day: '2-digit',
+                                      month: 'long',
+                                    })}
                                   </Text>
                                 </View>
                               </CardContent>
@@ -183,10 +196,21 @@ export default function CalendarioScreen() {
           </DialogHeader>
           <View className="my-4">
             <Text className="text-base text-muted-foreground">
-              <Text className="font-bold text-foreground">Data:</Text> {selectedActivity && new Date(selectedActivity.date).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
+              <Text className="font-bold text-foreground">Data:</Text>{' '}
+              {selectedActivity &&
+                new Date(selectedActivity.date).toLocaleDateString('pt-BR', {
+                  weekday: 'long',
+                  day: '2-digit',
+                  month: 'long',
+                  year: 'numeric',
+                })}
             </Text>
-            <Badge variant={selectedActivity?.type === 'exam' ? 'destructive' : 'default'} className="mt-2 self-start">
-              <Text className="text-white font-bold">{selectedActivity?.type === 'exam' ? 'Prova' : 'Trabalho'}</Text>
+            <Badge
+              variant={selectedActivity?.type === 'exam' ? 'destructive' : 'default'}
+              className="mt-2 self-start">
+              <Text className="font-bold text-white">
+                {selectedActivity?.type === 'exam' ? 'Prova' : 'Trabalho'}
+              </Text>
             </Badge>
           </View>
           <DialogFooter>
@@ -198,6 +222,6 @@ export default function CalendarioScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </SafeAreaView>
   );
 }
