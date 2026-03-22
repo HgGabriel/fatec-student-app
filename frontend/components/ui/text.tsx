@@ -29,9 +29,9 @@ const textVariants = cva(
         blockquote: 'mt-4 border-l-2 pl-3 italic sm:mt-6 sm:pl-6',
         code: cn('relative bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold'),
         lead: 'text-xl text-muted-foreground',
-        large: 'text-lg font-semibold',
-        small: 'text-sm font-medium leading-none',
-        muted: 'text-sm text-muted-foreground',
+        large: 'text-xl font-bold tracking-tight',
+        small: 'text-xs font-semibold uppercase tracking-wider text-muted-foreground/90',
+        muted: 'text-sm font-normal text-muted-foreground/80',
       },
     },
     defaultVariants: {

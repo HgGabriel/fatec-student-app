@@ -56,35 +56,32 @@ export function StatsRow({ student }: StatsRowProps) {
   ];
 
   return (
-    <View className="mb-8">
-      <Text className="mb-3 px-6 text-lg font-bold text-foreground">Visão Geral</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 12, paddingVertical: 12}}>
+    <View className="mb-8 px-6">
+      <Text className="mb-4 text-xl font-bold tracking-tight text-foreground">Visão Geral</Text>
+      <View className="flex-row flex-wrap justify-between gap-y-4 md:grid md:grid-cols-4 md:gap-4 md:flex-none">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
             <View
               key={stat.id}
-              className={`-3xl w-36 border p-4 ${stat.bg} ${stat.border} aspect-square shadow-[2px_2px_4px_2px_rgba(0,0,0,0.9)] justify-between`}>
+              className={`w-[48%] md:w-auto rounded-3xl border p-4 ${stat.bg} ${stat.border} justify-between shadow-sm sm:aspect-square`}>
               <View className="flex-row items-start justify-between">
                 <View className="rounded-full bg-white p-2 shadow-sm">
                   <Icon size={20} className={stat.color} color="currentColor" />
                 </View>
               </View>
 
-              <View>
+              <View className="mt-4">
                 <Text className={`text-3xl font-bold tracking-tight ${stat.color} mb-1`}>
                   {stat.value}
                 </Text>
                 <Text className="text-sm font-semibold text-foreground/80">{stat.label}</Text>
-                <Text className="mt-0.5 text-xs text-muted-foreground">{stat.subtext}</Text>
+                <Text className="mt-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">{stat.subtext}</Text>
               </View>
             </View>
           );
         })}
-      </ScrollView>
+      </View>
     </View>
   );
 }

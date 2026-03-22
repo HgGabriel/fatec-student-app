@@ -8,21 +8,21 @@ function Card({ className, ...props }: ViewProps & React.RefAttributes<View>) {
       <View
         className={cn(
           'border-l-4 border-l-primary bg-card', // Destaque lateral Material
-          'border-t border-t-border/50',
+          'border border-border/40',
           'p-5',
-          // Elevation Material Design (Android/iOS)
+          // Subtle shadow instead of heavy elevation
           Platform.select({
-            android: 'elevation-6',
-            ios: 'shadow-color-[#000] shadow-offset-[0_3] shadow-opacity-0.16 shadow-radius-6',
-            default: 'shadow-lg',
+            android: 'elevation-1',
+            ios: 'shadow-color-[#000] shadow-offset-[0_1] shadow-opacity-0.05 shadow-radius-2',
+            default: 'shadow-sm',
           }),
-          // Sombra extra para profundidade
-          'shadow-black/20',
+          // Minimal extra shadow
+          'shadow-black/5',
           // Sem arredondamento
           '-none',
           // Hover sutil (web)
           'transition-all duration-150',
-          'hover:elevation-8 hover:shadow-xl hover:shadow-black/30',
+          'hover:shadow-md hover:shadow-black/10',
           className
         )}
         {...props}

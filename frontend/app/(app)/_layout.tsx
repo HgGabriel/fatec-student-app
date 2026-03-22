@@ -1,24 +1,30 @@
 import { Tabs } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles } from 'lucide-react-native';
-import { View, Platform } from 'react-native';
+import { View, Platform, useWindowDimensions } from 'react-native';
+import { Sidebar } from '@/components/Sidebar';
 
 export default function AppLayout() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: '#d71921',
-        tabBarInactiveTintColor: isDark ? '#a1a1aa' : '#737373',
-        tabBarStyle: {
-          backgroundColor: isDark ? '#1a1a1a' : '#ffffff',
-          borderTopColor: isDark ? '#262626' : '#e5e5e5',
-          // Let Expo handle height and padding for safe areas
-          paddingTop: 8,
-        },
+    <View className="flex-1 flex-row bg-background">
+      {isDesktop && <Sidebar />}
+      <View className="flex-1">
+        <Tabs
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: '#d71921',
+            tabBarInactiveTintColor: isDark ? '#a1a1aa' : '#737373',
+            tabBarStyle: isDesktop ? { display: 'none' } : {
+              backgroundColor: isDark ? '#1a1a1a' : '#ffffff',
+              borderTopColor: isDark ? '#262626' : '#e5e5e5',
+              paddingTop: 8,
+            },
+
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '500',
@@ -104,5 +110,7 @@ export default function AppLayout() {
         }}
       />
     </Tabs>
+      </View>
+    </View>
   );
 }

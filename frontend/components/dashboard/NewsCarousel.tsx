@@ -1,9 +1,13 @@
-import { View, Text, ScrollView, Image, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { useState, useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = width - 48; // Full width minus padding
+// Clamp width on desktop so it doesn't stretch infinitely
+const MAX_CONTAINER_WIDTH = 1280; // 7xl max-width
+const containerWidth = Math.min(width, MAX_CONTAINER_WIDTH);
+const CARD_WIDTH = containerWidth - 48; // Padding offset
 
 const NEWS_ITEMS = [
   {
@@ -86,8 +90,9 @@ export function NewsCarousel() {
             {/* Background Image with Overlay */}
             <Image
               source={{ uri: item.image }}
-              className="absolute h-full w-full"
-              resizeMode="cover"
+              style={{ position: 'absolute', width: '100%', height: '100%' }}
+              contentFit="cover"
+              transition={200}
             />
             <View className="absolute h-full w-full bg-black/40" />
 

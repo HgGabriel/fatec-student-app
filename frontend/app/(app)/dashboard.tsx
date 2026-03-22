@@ -71,39 +71,44 @@ export default function DashboardScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScrollView
         className="flex-1 px-4 pt-2"
+        contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
         }>
-        {/* Header */}
-        <Card className="mb-4">
-          <CardContent className="p-4">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-base text-muted-foreground">Bem-vindo de volta,</Text>
-                <Text className="mt-1 text-3xl font-bold tracking-tight text-foreground">
-                  {firstName}
-                </Text>
+        <View className="mx-auto w-full max-w-7xl">
+          {/* Header */}
+          <Card className="mb-4 shadow-sm border border-border/40">
+            <CardContent className="p-4">
+              <View className="flex-row items-center justify-between">
+                <View>
+                  <Text className="text-base font-normal text-muted-foreground/80">Bem-vindo de volta,</Text>
+                  <Text className="mt-1 text-3xl font-bold tracking-tight text-foreground">
+                    {firstName}
+                  </Text>
+                </View>
+                <HeaderRight />
               </View>
-              <HeaderRight />
+            </CardContent>
+          </Card>
+
+
+          {/* News Carousel */}
+          <NewsCarousel />
+
+          <View className="flex-row flex-wrap md:flex-nowrap md:gap-6 mt-2">
+            <View className="w-full md:w-2/3">
+              {/* Stats Row */}
+              <StatsRow student={student} />
+              {/* Timeline */}
+              <Timeline activities={activities} />
             </View>
-          </CardContent>
-        </Card>
-
-
-        {/* News Carousel */}
-        <NewsCarousel />
-
-        {/* Stats Row */}
-        <StatsRow student={student} />
-        {/* Calendar Widget */}
-        <CalendarWidget />
-
-        {/* Timeline */}
-        <Timeline activities={activities} />
-
-        {/* Bottom Spacing */}
-        <View className="h-6" />
+            <View className="w-full md:w-1/3">
+              {/* Calendar Widget */}
+              <CalendarWidget />
+            </View>
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
