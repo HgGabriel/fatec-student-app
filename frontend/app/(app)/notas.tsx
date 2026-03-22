@@ -2,10 +2,10 @@ import {
   View,
   Text,
   ActivityIndicator,
-  FlatList,
   RefreshControl,
-  TouchableOpacity,
+  Pressable,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertTriangle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
@@ -37,19 +37,20 @@ export default function NotasScreen() {
         <Text className="mb-6 text-center text-muted-foreground">
           {error.message || 'Não foi possível carregar as notas.'}
         </Text>
-        <TouchableOpacity onPress={refetch} className="-xl bg-primary px-6 py-3">
+        <Pressable onPress={refetch} className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-3 active:opacity-70">
           <Text className="font-bold text-white">Tentar Novamente</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <FlatList
+      <FlashList
         data={student?.subjects || []}
+        estimatedItemSize={150}
         keyExtractor={(item) => item.subject.code}
-        renderItem={({ item }) => <GradeCard subjectData={item} />}
+        renderItem={({ item }: { item: any }) => <GradeCard subjectData={item} />}
         contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
         refreshControl={

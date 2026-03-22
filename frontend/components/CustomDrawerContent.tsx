@@ -3,7 +3,8 @@ import {
   DrawerItemList,
   DrawerContentComponentProps,
 } from '@react-navigation/drawer';
-import { View, Text, Image, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { LogOut, User, Moon, Sun } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
@@ -23,7 +24,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
       <DrawerContentScrollView {...props}>
         <Pressable
           onPress={() => router.push('/perfil')}
-          className="mb-2 border-b border-border p-4">
+          className="mb-2 min-h-[44px] border-b border-border p-4">
           {loading ? (
             <View className="flex-row items-center gap-4">
               <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-primary bg-muted">
@@ -79,9 +80,9 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
 
         <Pressable
           onPress={handleLogout}
-          className="flex-row items-center gap-3 p-2 hover:bg-destructive/10">
+          className="flex-row items-center gap-3 rounded-md p-3 min-h-[44px] hover:bg-destructive/10">
           <LogOut color="#d71921" size={20} />
-          <Text className="font-medium text-destructive">Sair</Text>
+          <Text className="text-base font-medium text-destructive">Sair</Text>
         </Pressable>
       </View>
     </View>
