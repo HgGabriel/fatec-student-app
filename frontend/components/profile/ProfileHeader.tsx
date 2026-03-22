@@ -1,4 +1,5 @@
-import { View, Text, Image, TouchableOpacity } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { Camera } from 'lucide-react-native';
 import { Student } from '@/types/student';
 
@@ -12,13 +13,13 @@ export function ProfileHeader({ student, onEditPhoto }: ProfileHeaderProps) {
     <View className="mb-6 items-center">
       {/* Avatar Container with Glow/Border */}
       <View className="relative mb-4">
-        <View className="h-32 w-32 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-gray-100 shadow-lg">
+        <View className="h-32 w-32 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-gray-100 shadow-sm">
           {/* Placeholder or Actual Image */}
           {student.profilePhoto ? (
             <Image
               source={{ uri: student.profilePhoto }}
               className="h-full w-full"
-              resizeMode="cover"
+              contentFit="cover"
             />
           ) : (
             <View className="h-full w-full items-center justify-center bg-gray-200">
@@ -28,11 +29,12 @@ export function ProfileHeader({ student, onEditPhoto }: ProfileHeaderProps) {
         </View>
 
         {/* Edit Badge */}
-        <TouchableOpacity
+        <Pressable
           onPress={onEditPhoto}
-          className="absolute bottom-0 right-0 rounded-full border-4 border-white bg-[#d71921] p-2 shadow-sm">
-          <Camera size={16} color="white" />
-        </TouchableOpacity>
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          className="absolute bottom-0 right-0 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-4 border-white bg-[#d71921] p-2 shadow-sm">
+          <Camera size={20} color="white" />
+        </Pressable>
       </View>
 
       {/* Name & Role */}

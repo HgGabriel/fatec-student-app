@@ -8,7 +8,7 @@ interface InstitutionalInfoProps {
 
 export function InstitutionalInfo({ student }: InstitutionalInfoProps) {
   return (
-    <View className="mb-6 border border-border/50 bg-card p-5 shadow-sm">
+    <View className="mb-6 rounded-2xl border border-border/40 bg-card p-5 shadow-sm">
       <Text className="mb-4 text-lg font-bold text-foreground">Informações Institucionais</Text>
 
       <View className="gap-4">

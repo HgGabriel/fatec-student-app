@@ -13,7 +13,7 @@ export function AcademicSummary({
   attendanceRate,
 }: AcademicSummaryProps) {
   return (
-    <View className="mb-6 border border-border/50 bg-card p-5 shadow-sm">
+    <View className="mb-6 rounded-2xl border border-border/40 bg-card p-5 shadow-sm">
       <Text className="mb-4 text-center text-lg font-bold text-foreground">Resumo Acadêmico</Text>
 
       <View className="flex-row justify-between gap-3">

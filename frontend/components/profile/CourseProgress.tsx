@@ -14,7 +14,7 @@ export function CourseProgress({ progress }: CourseProgressProps) {
   const strokeDashoffset = circumference - (progress / 100) * circumference;
 
   return (
-    <View className="mb-6 items-center border border-border/50 bg-card p-6 shadow-sm">
+    <View className="mb-6 items-center rounded-2xl border border-border/40 bg-card p-6 shadow-sm">
       <Text className="mb-4 text-lg font-bold text-foreground">Progresso do Curso</Text>
 
       <View className="relative items-center justify-center" style={{ width: size, height: size }}>
