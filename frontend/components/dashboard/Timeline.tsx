@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Pressable } from 'react-native';
 import {
   Clock,
   FileText,
@@ -14,12 +14,12 @@ interface TimelineProps {
   activities: Activity[];
 }
 
-export function Timeline({ activities }: TimelineProps) {
+export const Timeline = React.memo(function Timeline({ activities }: TimelineProps) {
   const [expanded, setExpanded] = useState(false);
 
   if (!activities || activities.length === 0) {
     return (
-      <View className="-3xl mx-6 items-center border border-border/50 bg-muted/30 px-6 py-8">
+      <View className="mx-6 items-center rounded-2xl border border-border/40 bg-muted/30 px-6 py-8">
         <Text className="text-muted-foreground">Nenhuma atividade próxima.</Text>
       </View>
     );
@@ -83,14 +83,14 @@ export function Timeline({ activities }: TimelineProps) {
               {/* Timeline Dot */}
               <View className="z-10 mr-4 items-center">
                 <View
-                  className={`-full flex h-10 w-10 items-center justify-center border-4 border-background ${bgColor}`}>
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border-4 border-background ${bgColor}`}>
                   {icon}
                 </View>
               </View>
 
               {/* Content Card */}
               <View
-                className="-2xl flex-1 border border-border/60 bg-card p-4 shadow-sm"
+                className="flex-1 rounded-2xl border border-border/40 bg-card p-4 shadow-sm"
                 style={{ opacity: isFaded ? 0.45 : 1 }}>
                 <View className="mb-2 flex-row items-start justify-between">
                   <View className="mr-2 flex-1">
@@ -99,7 +99,7 @@ export function Timeline({ activities }: TimelineProps) {
                     </Text>
                     <Text className="mt-1 text-sm text-muted-foreground">{activity.subject}</Text>
                   </View>
-                  <View className={`-lg px-2 py-1 ${bgColor.replace('100', '50')}`}>
+                  <View className={`rounded-lg px-2 py-1 ${bgColor.replace('100', '50')}`}>
                     <Text className={`text-xs font-bold ${textColor}`}>
                       {day} {month}
                     </Text>
@@ -117,9 +117,10 @@ export function Timeline({ activities }: TimelineProps) {
       </View>
 
       {showButton && (
-        <TouchableOpacity
+        <Pressable
           onPress={() => setExpanded(!expanded)}
-          className="mt-6 flex-row items-center justify-center">
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          className="mt-6 min-h-[44px] flex-row items-center justify-center p-2">
           <Text className="mr-1 text-sm font-bold text-primary">
             {expanded ? 'Mostrar menos' : 'Mostrar mais'}
           </Text>
@@ -128,8 +129,8 @@ export function Timeline({ activities }: TimelineProps) {
           ) : (
             <ChevronDown size={16} className="text-primary" color="#d71921" />
           )}
-        </TouchableOpacity>
+        </Pressable>
       )}
     </View>
   );
-}
+});

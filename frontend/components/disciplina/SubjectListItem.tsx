@@ -1,4 +1,5 @@
-import { View, Text, TouchableOpacity } from 'react-native';
+import React from 'react';
+import { View, Text, Pressable } from 'react-native';
 import { BookOpen, ChevronRight } from 'lucide-react-native';
 import { SubjectData } from '@/types/student';
 
@@ -7,12 +8,12 @@ interface SubjectListItemProps {
   onPress: () => void;
 }
 
-export function SubjectListItem({ subject, onPress }: SubjectListItemProps) {
+export const SubjectListItem = React.memo(function SubjectListItem({ subject, onPress }: SubjectListItemProps) {
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.7}
-      className="mb-3 flex-row items-center rounded-2xl border border-border/50 bg-card p-4 shadow-sm">
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      className="mb-3 min-h-[56px] flex-row items-center rounded-2xl border border-border/40 bg-card p-4 shadow-sm">
       <View className="mr-4 h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
         <BookOpen size={24} color="#d71921" />
       </View>
@@ -25,6 +26,6 @@ export function SubjectListItem({ subject, onPress }: SubjectListItemProps) {
       </View>
 
       <ChevronRight size={20} className="text-muted-foreground" color="#9ca3af" />
-    </TouchableOpacity>
+    </Pressable>
   );
-}
+});

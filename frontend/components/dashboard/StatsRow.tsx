@@ -1,3 +1,4 @@
+import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { BookOpen, TrendingUp, Users, Award } from 'lucide-react-native';
 
@@ -11,7 +12,7 @@ interface StatsRowProps {
   };
 }
 
-export function StatsRow({ student }: StatsRowProps) {
+export const StatsRow = React.memo(function StatsRow({ student }: StatsRowProps) {
   const stats = [
     {
       id: 'progress',
@@ -56,7 +57,7 @@ export function StatsRow({ student }: StatsRowProps) {
   ];
 
   return (
-    <View className="mb-8 px-6">
+    <View className="mb-8 w-full max-w-7xl mx-auto px-6">
       <Text className="mb-4 text-xl font-bold tracking-tight text-foreground">Visão Geral</Text>
       <View className="flex-row flex-wrap justify-between gap-y-4 md:grid md:grid-cols-4 md:gap-4 md:flex-none">
         {stats.map((stat) => {
@@ -84,4 +85,4 @@ export function StatsRow({ student }: StatsRowProps) {
       </View>
     </View>
   );
-}
+});

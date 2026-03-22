@@ -1,8 +1,7 @@
-import { View, Text } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { GraduationCap, FileText, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { SubjectData } from '@/types/student';
 import { useState } from 'react';
-import { TouchableOpacity } from 'react-native';
 
 interface GradeCardProps {
   subjectData: SubjectData;
@@ -39,7 +38,7 @@ export function GradeCard({ subjectData }: GradeCardProps) {
       <View className="mb-4 flex-row items-center last:mb-0">
         {/* Icon */}
         <View
-          className={`-lg mr-3 h-8 w-8 items-center justify-center ${value >= 6 ? 'bg-emerald-100' : 'bg-red-100'}`}>
+          className={`mr-3 h-8 w-8 items-center justify-center rounded-lg ${value >= 6 ? 'bg-emerald-100' : 'bg-red-100'}`}>
           <FileText size={16} color={value >= 6 ? '#10b981' : '#ef4444'} />
         </View>
 
@@ -48,7 +47,7 @@ export function GradeCard({ subjectData }: GradeCardProps) {
           <Text className="mb-1.5 font-bold text-foreground">{label}</Text>
           <View className="h-2 overflow-hidden rounded-full bg-muted">
             <View
-              className={`-full h-full ${progressColor}`}
+              className={`h-full rounded-full ${progressColor}`}
               style={{ width: `${(value / 10) * 100}%` }}
             />
           </View>
@@ -63,15 +62,16 @@ export function GradeCard({ subjectData }: GradeCardProps) {
   };
 
   return (
-    <View className="-3xl mb-4 flex-row overflow-hidden border border-border/50 bg-card shadow-sm">
+    <View className="mb-4 flex-row overflow-hidden rounded-2xl border border-border/40 bg-card shadow-sm">
       {/* Status Stripe */}
       <View className={`h-full w-[5px] ${isPassing ? 'bg-emerald-500' : 'bg-red-500'}`} />
 
       <View className="flex-1 p-5">
         {/* Header */}
-        <TouchableOpacity
+        <Pressable
           onPress={() => setExpanded(!expanded)}
-          className="mb-2 flex-row items-start justify-between">
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          className="mb-2 min-h-[44px] flex-row items-start justify-between">
           <View className="mr-2 flex-1">
             <View className="mb-1 flex-row items-center gap-2">
               <View className="bg-primary/10 p-1.5">
@@ -85,10 +85,10 @@ export function GradeCard({ subjectData }: GradeCardProps) {
           </View>
 
           {/* Average Badge */}
-          <View className={`-xl px-3 py-1.5 ${averageColor} shadow-lg ${averageShadow}`}>
+          <View className={`px-3 py-1.5 rounded-xl border border-white/20 shadow-sm ${averageColor} ${averageShadow}`}>
             <Text className="text-xs font-bold text-white">Média: {currentAverage.toFixed(1)}</Text>
           </View>
-        </TouchableOpacity>
+        </Pressable>
 
         {/* Expandable Content */}
         {expanded && (
@@ -101,15 +101,16 @@ export function GradeCard({ subjectData }: GradeCardProps) {
         )}
 
         {/* Expand/Collapse Indicator */}
-        <TouchableOpacity
+        <Pressable
           onPress={() => setExpanded(!expanded)}
-          className="-mb-2 mt-2 items-center pt-2">
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          className="-mb-2 mt-2 min-h-[44px] items-center pt-2">
           {expanded ? (
             <ChevronUp size={20} className="text-muted-foreground/50" />
           ) : (
             <ChevronDown size={20} className="text-muted-foreground/50" />
           )}
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </View>
   );

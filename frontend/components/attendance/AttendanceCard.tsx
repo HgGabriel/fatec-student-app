@@ -29,7 +29,7 @@ export function AttendanceCard({ subjectData }: AttendanceCardProps) {
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
   return (
-    <View className="mb-4 flex-row overflow-hidden border border-border/50 bg-card shadow-sm">
+    <View className="mb-4 flex-row overflow-hidden rounded-2xl border border-border/40 bg-card shadow-sm">
       {/* Status Stripe */}
       <View className={`h-full w-[5px] ${isWarning ? 'bg-red-500' : 'bg-green-500'}`} />
 

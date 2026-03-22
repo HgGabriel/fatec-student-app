@@ -1,7 +1,8 @@
+import React from 'react';
 import { View, Text } from 'react-native';
 import { Clock, Calendar } from 'lucide-react-native';
 
-export function ScheduleCard() {
+export const ScheduleCard = React.memo(function ScheduleCard() {
   // Mocked schedule data
   const schedule = [
     { day: 'Segunda-feira', time: '19:00 - 22:30', room: 'Lab 5' },
@@ -9,7 +10,7 @@ export function ScheduleCard() {
   ];
 
   return (
-    <View className="mb-6 border border-border/50 bg-card p-5 shadow-sm">
+    <View className="mb-6 rounded-2xl border border-border/40 bg-card p-5 shadow-sm">
       <View className="mb-4 flex-row items-center gap-2">
         <Calendar size={20} color="#d71921" />
         <Text className="text-lg font-bold text-foreground">Horário das Aulas</Text>
@@ -41,4 +42,4 @@ export function ScheduleCard() {
       </View>
     </View>
   );
-}
+});
