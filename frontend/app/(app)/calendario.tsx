@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { ScrollView, View, Text, Pressable, SafeAreaView } from 'react-native';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
@@ -89,12 +89,57 @@ const groupActivities = (activities: Activity[]) => {
     .map(([title, data]) => ({ title, data }));
 };
 
+// --- Componente de Item Memoizado ---
+const ActivityItem = React.memo(({ activity, onPress }: { activity: Activity, onPress: () => void }) => {
+  const { Icon, color } = getActivityVisuals(activity.type);
+  const activityDate = new Date(activity.date);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      className="flex-row items-start pb-8 min-h-[44px]">
+      {/* Ponto na linha do tempo */}
+      <View className="z-10 mt-1">
+        <Avatar alt={''}>
+          <AvatarFallback className={color}>
+            <Icon color="#ffffff" size={20} />
+          </AvatarFallback>
+        </Avatar>
+      </View>
+      {/* Card da Atividade */}
+      <View className="ml-4 flex-1">
+        <Card className="border border-border/40 shadow-sm">
+          <CardHeader>
+            <CardTitle className="leading-tight">{activity.title}</CardTitle>
+            <CardDescription>{activity.subject}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <View className="flex-row items-center gap-2">
+              <Clock color="#999999" size={16} />
+              <Text className="text-sm text-muted-foreground">
+                {activityDate.toLocaleDateString('pt-BR', {
+                  day: '2-digit',
+                  month: 'long',
+                })}
+              </Text>
+            </View>
+          </CardContent>
+        </Card>
+      </View>
+    </Pressable>
+  );
+});
+
 // --- Componente da Tela ---
 
 export default function CalendarioScreen() {
   const { activities, loading, error } = useActivities();
   const groupedActivities = groupActivities(activities);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+
+  const handlePressActivity = useCallback((activity: Activity) => {
+    setSelectedActivity(activity);
+  }, []);
 
   if (loading) {
     return (
@@ -116,7 +161,7 @@ export default function CalendarioScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView className="flex-1">
-        <View className="p-6">
+        <View className="w-full max-w-7xl mx-auto p-6">
           {/* Cabeçalho da Página */}
           <View className="mb-6">
             <Text className="text-3xl font-bold text-foreground">Calendário Acadêmico</Text>
@@ -139,46 +184,13 @@ export default function CalendarioScreen() {
                   <View className="pl-4">
                     {/* Linha do tempo vertical */}
                     <View className="absolute left-9 top-0 h-full w-px bg-border" />
-                    {data.map((activity) => {
-                      const { Icon, color } = getActivityVisuals(activity.type);
-                      const activityDate = new Date(activity.date);
-
-                      return (
-                        <Pressable
-                          key={activity.id}
-                          onPress={() => setSelectedActivity(activity)}
-                          className="flex-row items-start pb-8">
-                          {/* Ponto na linha do tempo */}
-                          <View className="z-10 mt-1">
-                            <Avatar alt={''}>
-                              <AvatarFallback className={color}>
-                                <Icon color="#ffffff" size={20} />
-                              </AvatarFallback>
-                            </Avatar>
-                          </View>
-                          {/* Card da Atividade */}
-                          <View className="ml-4 flex-1">
-                            <Card className="shadow-md dark:shadow-primary/20">
-                              <CardHeader>
-                                <CardTitle className="leading-tight">{activity.title}</CardTitle>
-                                <CardDescription>{activity.subject}</CardDescription>
-                              </CardHeader>
-                              <CardContent>
-                                <View className="flex-row items-center gap-2">
-                                  <Clock color="#999999" size={16} />
-                                  <Text className="text-sm text-muted-foreground">
-                                    {activityDate.toLocaleDateString('pt-BR', {
-                                      day: '2-digit',
-                                      month: 'long',
-                                    })}
-                                  </Text>
-                                </View>
-                              </CardContent>
-                            </Card>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
+                    {data.map((activity) => (
+                      <ActivityItem 
+                        key={activity.id} 
+                        activity={activity} 
+                        onPress={() => handlePressActivity(activity)} 
+                      />
+                    ))}
                   </View>
                 </AccordionContent>
               </AccordionItem>
@@ -207,7 +219,7 @@ export default function CalendarioScreen() {
             </Text>
             <Badge
               variant={selectedActivity?.type === 'exam' ? 'destructive' : 'default'}
-              className="mt-2 self-start">
+              className="mt-2 self-start rounded-md">
               <Text className="font-bold text-white">
                 {selectedActivity?.type === 'exam' ? 'Prova' : 'Trabalho'}
               </Text>
@@ -215,7 +227,7 @@ export default function CalendarioScreen() {
           </View>
           <DialogFooter>
             <DialogClose asChild>
-              <Button>
+              <Button className="min-h-[44px]">
                 <Text>Fechar</Text>
               </Button>
             </DialogClose>

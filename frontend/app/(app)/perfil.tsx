@@ -4,7 +4,7 @@ import {
   ActivityIndicator,
   ScrollView,
   RefreshControl,
-  TouchableOpacity,
+  Pressable,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -141,9 +141,9 @@ export default function PerfilScreen() {
         <Text className="mb-6 text-center text-muted-foreground">
           {error.message || 'Não foi possível carregar seus dados.'}
         </Text>
-        <TouchableOpacity onPress={refetch} className="rounded-xl bg-primary px-6 py-3">
+        <Pressable onPress={refetch} className="min-h-[44px] rounded-xl bg-primary px-6 py-3 justify-center items-center">
           <Text className="font-bold text-white">Tentar Novamente</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     );
   }
@@ -160,29 +160,42 @@ export default function PerfilScreen() {
       )}
 
       <ScrollView
-        contentContainerStyle={{ padding: 24, paddingBottom: 100 }}
+        contentContainerClassName="pb-24"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
         }>
-        <ProfileHeader student={student} onEditPhoto={handleEditPhoto} />
-        <InstitutionalInfo student={student} />
-        <AcademicSummary
-          totalSubjects={student.totalSubjects}
-          averageGrade={student.averageGrade}
-          attendanceRate={student.attendanceRate}
-        />
-        <CourseProgress progress={student.courseProgress} />
-        <TouchableOpacity
-          onPress={() => {
-            // Implement logout logic here (clear token, etc)
-            // For now just navigate to login
-            router.replace('/');
-          }}
-          className="mb-8 mt-6 flex-row items-center justify-center rounded-xl bg-destructive/10 p-4">
-          <LogOut size={20} color="#ef4444" />
-          <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
-        </TouchableOpacity>
+        
+        <View className="w-full max-w-7xl mx-auto px-6 py-6">
+          <ProfileHeader student={student} onEditPhoto={handleEditPhoto} />
+          
+          <View className="flex-row flex-wrap gap-6 mt-6">
+            <View className="w-full md:flex-1 min-w-[300px]">
+              <InstitutionalInfo student={student} />
+            </View>
+            <View className="w-full md:flex-1 min-w-[300px]">
+              <AcademicSummary
+                totalSubjects={student.totalSubjects}
+                averageGrade={student.averageGrade}
+                attendanceRate={student.attendanceRate}
+              />
+            </View>
+            <View className="w-full md:flex-1 min-w-[300px]">
+              <CourseProgress progress={student.courseProgress} />
+            </View>
+          </View>
+
+          <Pressable
+            onPress={() => {
+              // Implement logout logic here (clear token, etc)
+              // For now just navigate to login
+              router.replace('/');
+            }}
+            className="mb-8 mt-8 flex-row items-center justify-center rounded-xl bg-destructive/10 p-4 min-h-[44px] w-full md:w-auto md:self-start md:px-8">
+            <LogOut size={20} color="#ef4444" />
+            <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

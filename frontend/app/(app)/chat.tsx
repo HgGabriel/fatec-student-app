@@ -1,9 +1,8 @@
 import {
   View,
   Text,
-  ScrollView,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   FlatList,
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -162,24 +161,16 @@ export default function ChatScreen() {
   };
 
   const renderEmptyState = () => (
-    <View className="flex-1 items-center justify-center gap-4 space-y-4 px-6 py-12">
-      <View className="h-24 w-24 items-center justify-center rounded-full bg-primary/10">
-        <Sparkles size={48} color="#d71921" />
+    <View className="flex-1 items-center justify-center gap-4 px-6 py-12">
+      <View className="h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+        <Sparkles size={32} color="#d71921" />
       </View>
       <Text className="text-center text-xl font-bold text-foreground">
-        Como posso ajudar você hoje?
+        Assistente Acadêmico
       </Text>
       <Text className="max-w-xs text-center text-muted-foreground">
-        Pergunte sobre suas notas, horários, faltas ou tire dúvidas sobre as disciplinas.
+        Pergunte sobre notas, faltas, cronograma ou dúvidas institucionais. Direto ao ponto.
       </Text>
-      {student && (
-        <View className="mt-4 rounded-lg bg-gray-50 p-4">
-          <Text className="text-sm text-muted-foreground">💡 Exemplos de perguntas:</Text>
-          <Text className="mt-2 text-sm text-foreground">• "Quais são minhas disciplinas?"</Text>
-          <Text className="text-sm text-foreground">• "Como está minha frequência?"</Text>
-          <Text className="text-sm text-foreground">• "Em qual matéria preciso melhorar?"</Text>
-        </View>
-      )}
     </View>
   );
 
@@ -229,7 +220,7 @@ export default function ChatScreen() {
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
-        <View className="flex-1 px-4 pt-2">
+        <View className="w-full max-w-3xl mx-auto flex-1 px-4 pt-2">
           <PageHeader title="IA Fatec" subtitle="Seu assistente acadêmico inteligente" />
 
           {/* Error banner */}
@@ -268,10 +259,10 @@ export default function ChatScreen() {
                 multiline
                 maxLength={500}
               />
-              <TouchableOpacity
+              <Pressable
                 onPress={handleSendMessage}
                 disabled={!inputText.trim() || isLoading}
-                className={`h-12 w-12 items-center justify-center rounded-full ${
+                className={`min-h-[44px] min-w-[44px] h-12 w-12 items-center justify-center rounded-full ${
                   inputText.trim() && !isLoading ? 'bg-primary' : 'bg-gray-200'
                 }`}>
                 {isLoading ? (
@@ -279,7 +270,7 @@ export default function ChatScreen() {
                 ) : (
                   <Send size={20} color={inputText.trim() ? '#fff' : '#9ca3af'} />
                 )}
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
         </View>
