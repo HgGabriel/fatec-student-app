@@ -61,7 +61,7 @@ function DialogContent({
       <DialogOverlay>
         <DialogPrimitive.Content
           className={cn(
-            '-lg z-50 mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 border border-border bg-background p-6 shadow-lg shadow-black/5 sm:max-w-lg',
+            'z-50 mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 rounded-lg border border-border bg-background p-6 shadow-lg shadow-black/5 sm:max-w-lg',
             Platform.select({
               web: 'duration-200 animate-in fade-in-0 zoom-in-95',
             }),
@@ -76,7 +76,7 @@ function DialogContent({
                 web: 'ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 data-[state=open]:bg-accent',
               })
             )}
-            hitSlop={12}>
+            hitSlop={24}>
             <Icon
               as={X}
               className={cn('size-4 shrink-0 text-accent-foreground web:pointer-events-none')}
