@@ -17,7 +17,7 @@ function TabsList({
   return (
     <TabsPrimitive.List
       className={cn(
-        '-lg flex h-9 flex-row items-center justify-center bg-muted p-[3px]',
+        'rounded-lg flex h-11 flex-row items-center justify-center bg-muted p-[3px] sm:h-9',
         Platform.select({ web: 'inline-flex w-fit', native: 'mr-auto' }),
         className
       )}
@@ -39,7 +39,7 @@ function TabsTrigger({
       )}>
       <TabsPrimitive.Trigger
         className={cn(
-          '-md flex h-[calc(100%-1px)] flex-row items-center justify-center gap-1.5 border border-transparent px-2 py-1 shadow-none shadow-black/5',
+          'rounded-md flex h-[calc(100%-1px)] flex-row items-center justify-center gap-1.5 border border-transparent px-2 py-1 shadow-none shadow-black/5',
           Platform.select({
             web: 'inline-flex cursor-default whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
           }),

@@ -5,7 +5,7 @@ function Skeleton({
   className,
   ...props
 }: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return <View className={cn('-md animate-pulse bg-accent', className)} {...props} />;
+  return <View className={cn('rounded-md animate-pulse bg-accent', className)} {...props} />;
 }
 
 export { Skeleton };

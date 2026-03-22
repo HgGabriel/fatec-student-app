@@ -29,7 +29,7 @@ function HoverCardContent({
                 align={align}
                 sideOffset={sideOffset}
                 className={cn(
-                  'outline-hidden z-50 w-64 border border-border bg-popover p-4 shadow-md shadow-black/5',
+                  'rounded-md outline-hidden z-50 w-64 border border-border/40 bg-popover p-4 shadow-sm shadow-black/5',
                   Platform.select({
                     web: cn(
                       'origin-(--radix-hover-card-content-transform-origin) cursor-default animate-in fade-in-0 zoom-in-95 [&>*]:cursor-auto',

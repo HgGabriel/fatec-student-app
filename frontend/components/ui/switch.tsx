@@ -9,7 +9,7 @@ function Switch({
   return (
     <SwitchPrimitives.Root
       className={cn(
-        '-full flex h-[1.15rem] w-8 shrink-0 flex-row items-center border border-transparent shadow-sm shadow-black/5',
+        'rounded-full flex h-[1.15rem] w-8 shrink-0 flex-row items-center border border-transparent shadow-sm shadow-black/5',
         Platform.select({
           web: 'peer inline-flex outline-none transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed',
         }),
@@ -20,7 +20,7 @@ function Switch({
       {...props}>
       <SwitchPrimitives.Thumb
         className={cn(
-          '-full size-4 bg-background transition-transform',
+          'rounded-full size-4 bg-background transition-transform',
           Platform.select({
             web: 'pointer-events-none block ring-0',
           }),

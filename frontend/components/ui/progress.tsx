@@ -20,7 +20,7 @@ function Progress({
   }) {
   return (
     <ProgressPrimitive.Root
-      className={cn('-full relative h-2 w-full overflow-hidden bg-primary/20', className)}
+      className={cn('rounded-full relative h-2 w-full overflow-hidden bg-primary/20', className)}
       {...props}>
       <Indicator value={value} className={indicatorClassName} />
     </ProgressPrimitive.Root>
