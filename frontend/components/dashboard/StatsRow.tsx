@@ -12,7 +12,7 @@ interface StatsRowProps {
   };
 }
 
-export const StatsRow = React.memo(function StatsRow({ student }: StatsRowProps) {
+export function StatsRow({ student }: StatsRowProps) {
   const stats = [
     {
       id: 'progress',
@@ -85,4 +85,4 @@ export const StatsRow = React.memo(function StatsRow({ student }: StatsRowProps)
       </View>
     </View>
   );
-});
+}

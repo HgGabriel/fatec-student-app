@@ -14,7 +14,7 @@ interface TimelineProps {
   activities: Activity[];
 }
 
-export const Timeline = React.memo(function Timeline({ activities }: TimelineProps) {
+export function Timeline({ activities }: TimelineProps) {
   const [expanded, setExpanded] = useState(false);
 
   if (!activities || activities.length === 0) {
@@ -133,4 +133,4 @@ export const Timeline = React.memo(function Timeline({ activities }: TimelinePro
       )}
     </View>
   );
-});
+}
