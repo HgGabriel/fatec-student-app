@@ -1,9 +1,10 @@
-import { View, Text, TouchableOpacity } from 'react-native';
+import { memo } from 'react';
+import { View, Text, Pressable } from 'react-native';
 import { Calendar as CalendarIcon, ChevronRight, Clock } from 'lucide-react-native';
 import { Card, CardContent } from '@/components/ui/card';
 import { router } from 'expo-router';
 
-export function CalendarWidget() {
+export const CalendarWidget = memo(function CalendarWidget() {
   // Mock data for now
   const events = [
     {
@@ -30,12 +31,12 @@ export function CalendarWidget() {
             <CalendarIcon size={20} color="#d71921" />
             <Text className="text-lg font-bold text-foreground">Próximos Eventos</Text>
           </View>
-          <TouchableOpacity
+          <Pressable
             onPress={() => router.push('/calendario')}
-            className="flex-row items-center">
+            className="flex-row items-center justify-center rounded-md p-2 min-h-[44px] active:opacity-70">
             <Text className="mr-1 text-sm font-medium text-primary">Ver todos</Text>
             <ChevronRight size={16} color="#d71921" />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <View className="space-y-3">
@@ -60,4 +61,4 @@ export function CalendarWidget() {
       </CardContent>
     </Card>
   );
-}
+});
