@@ -5,11 +5,12 @@ node_modules/
 android/
 .expo/
 frontend/.expo/
+.agent/
 
-*.md
 *.txt
 *.log
 *.xml
 *.json
 *.py
+
 

@@ -8,14 +8,17 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { useColorScheme } from 'nativewind';
 import Markdown from 'react-native-markdown-display';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Sparkles, Send, AlertCircle } from 'lucide-react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useRef, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStudent } from '@/hooks/useStudent';
 import { ChatMessage } from '@/types/student';
-import { sendMessageToGemini, generateMessageId, GeminiError } from '@/lib/gemini';
+import { sendMessageToGeminiStream, generateMessageId, GeminiError } from '@/lib/gemini';
+import { THEME } from '@/lib/theme';
 
 export default function ChatScreen() {
   const { student, loading: studentLoading, error: studentError } = useStudent();
@@ -24,45 +27,57 @@ export default function ChatScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const flatListRef = useRef<FlatList>(null);
+  const insets = useSafeAreaInsets();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
 
-  // Scroll to bottom when messages change
-  useEffect(() => {
-    if (messages.length > 0) {
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 100);
-    }
-  }, [messages]);
+  // React Native inline styles and third-party libraries (Lucide, Markdown, ActivityIndicator) 
+  // might not support space-separated HSL strings or CSS variables native to NativeWind. 
+  // We use direct hex values matched to the theme context.
+  const inlineColors = {
+    primary: '#d71921',
+    foreground: isDark ? '#fafafa' : '#212121', // whiteish on dark, dark on light
+    primaryForeground: '#ffffff',
+    mutedForeground: isDark ? '#a1a1aa' : '#9ca3af',
+  };
 
-  // Auto-limit messages to 50 for performance
+  // Load messages from memory
   useEffect(() => {
-    if (messages.length > 50) {
-      console.log('🧹 [Chat] Auto-cleaning messages, keeping last 40');
-      setMessages((prev) => prev.slice(-40));
-    }
-  }, [messages]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      console.log('🧹 [Chat] Component unmounted, clearing messages');
-      setMessages([]);
-      setError(null);
+    const loadMessages = async () => {
+      try {
+        const stored = await AsyncStorage.getItem('@chat_messages');
+        if (stored) {
+          setMessages(JSON.parse(stored));
+        }
+      } catch (e) {
+        console.error('Failed to load messages', e);
+      }
     };
+    loadMessages();
   }, []);
 
-  const handleSendMessage = async () => {
-    if (!inputText.trim() || !student || isLoading) return;
+  // Save messages to memory
+  useEffect(() => {
+    if (messages.length > 0) {
+      AsyncStorage.setItem('@chat_messages', JSON.stringify(messages)).catch((e) =>
+        console.error('Failed to save messages', e)
+      );
+    }
+  }, [messages]);
+
+  const handleSendMessage = async (textToSubmit?: string) => {
+    const finalContent = typeof textToSubmit === 'string' ? textToSubmit.trim() : inputText.trim();
+    if (!finalContent || !student || isLoading) return;
 
     const userMessage: ChatMessage = {
       id: generateMessageId(),
       role: 'user',
-      content: inputText.trim(),
+      content: finalContent,
       timestamp: new Date(),
     };
 
-    // Add user message immediately
-    setMessages((prev) => [...prev, userMessage]);
+    // Add user message immediately (inverted)
+    setMessages((prev) => [userMessage, ...prev]);
     setInputText('');
     setError(null);
     setIsLoading(true);
@@ -70,18 +85,31 @@ export default function ChatScreen() {
     try {
       console.log('💬 [Chat] Sending message to Gemini...');
 
-      // Send to Gemini with student context and history
-      const response = await sendMessageToGemini(userMessage.content, student, messages);
+      // Create an empty assistant message first
+      const assistantMessageId = generateMessageId();
+      setMessages((prev) => [
+        {
+          id: assistantMessageId,
+          role: 'assistant',
+          content: '',
+          timestamp: new Date(),
+        },
+        ...prev,
+      ]);
 
-      // Add assistant response
-      const assistantMessage: ChatMessage = {
-        id: generateMessageId(),
-        role: 'assistant',
-        content: response,
-        timestamp: new Date(),
-      };
+      // Stream the response from Gemini
+      const stream = sendMessageToGeminiStream(userMessage.content, student, messages);
+      let fullResponse = '';
 
-      setMessages((prev) => [...prev, assistantMessage]);
+      for await (const chunk of stream) {
+        fullResponse += chunk;
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === assistantMessageId ? { ...msg, content: fullResponse } : msg
+          )
+        );
+      }
+
       console.log('✅ [Chat] Response received and displayed');
     } catch (err) {
       console.error('❌ [Chat] Error:', err);
@@ -95,9 +123,18 @@ export default function ChatScreen() {
         content: `❌ ${geminiError.message || 'Erro ao processar sua mensagem. Tente novamente.'}`,
         timestamp: new Date(),
       };
-      setMessages((prev) => [...prev, errorMessage]);
+      setMessages((prev) => [errorMessage, ...prev]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: any) => {
+    if (Platform.OS === 'web') {
+      if (e.nativeEvent.key === 'Enter' && !e.nativeEvent.shiftKey) {
+        e.preventDefault();
+        handleSendMessage();
+      }
     }
   };
 
@@ -106,7 +143,7 @@ export default function ChatScreen() {
 
     const markdownStyles = {
       body: {
-        color: isUser ? '#FFFFFF' : '#212121',
+        color: isUser ? inlineColors.primaryForeground : inlineColors.foreground,
         fontSize: 16,
         fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
       },
@@ -117,14 +154,14 @@ export default function ChatScreen() {
       },
       strong: {
         fontWeight: 'bold',
-        color: isUser ? '#FFFFFF' : '#212121',
+        color: isUser ? inlineColors.primaryForeground : inlineColors.foreground,
       },
       em: {
         fontStyle: 'italic',
-        color: isUser ? '#FFFFFF' : '#212121',
+        color: isUser ? inlineColors.primaryForeground : inlineColors.foreground,
       },
       link: {
-        color: isUser ? '#FFFFFF' : '#d71921',
+        color: isUser ? inlineColors.primaryForeground : inlineColors.primary,
         textDecorationLine: 'underline',
       },
       list_item: {
@@ -145,11 +182,11 @@ export default function ChatScreen() {
       <View className={`mb-4 flex-row ${isUser ? 'justify-end' : 'justify-start'}`}>
         <View
           className={`max-w-[80%] rounded-2xl px-4 py-3 ${
-            isUser ? 'rounded-tr-sm bg-primary' : 'rounded-tl-sm bg-gray-100'
+            isUser ? 'rounded-tr-sm bg-primary' : 'rounded-tl-sm bg-secondary'
           }`}
           style={{ maxWidth: '80%' }}>
           <Markdown style={markdownStyles as any}>{item.content}</Markdown>
-          <Text className={`mt-1 text-xs ${isUser ? 'text-white/70' : 'text-muted-foreground'}`}>
+          <Text className={`mt-1 text-xs ${isUser ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
             {new Date(item.timestamp).toLocaleTimeString('pt-BR', {
               hour: '2-digit',
               minute: '2-digit',
@@ -160,10 +197,27 @@ export default function ChatScreen() {
     );
   };
 
+  const promptChips = [
+    "Resuma os Avisos Oficiais",
+    "Quantas faltas posso ter?",
+    "Analise meu Cronograma nesta semana"
+  ];
+
   const renderEmptyState = () => (
-    <View className="flex-1 items-center justify-center gap-4 px-6 py-12">
+    <View className="flex-1 items-center justify-center gap-4 px-6 py-12" style={{ transform: [{ scaleY: -1 }] }}>
+      <View className="flex-row flex-wrap justify-center gap-2 mb-6">
+        {promptChips.map((chip, index) => (
+          <Pressable 
+            key={index}
+            onPress={() => handleSendMessage(chip)}
+            className="rounded-full border border-border bg-secondary/50 px-4 py-2"
+          >
+            <Text className="text-sm font-medium text-foreground text-center">{chip}</Text>
+          </Pressable>
+        ))}
+      </View>
       <View className="h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-        <Sparkles size={32} color="#d71921" />
+        <Sparkles size={32} color={inlineColors.primary} />
       </View>
       <Text className="text-center text-xl font-bold text-foreground">
         Assistente Acadêmico
@@ -176,9 +230,9 @@ export default function ChatScreen() {
 
   const renderLoadingIndicator = () => (
     <View className="mb-4 flex-row justify-start">
-      <View className="max-w-[80%] rounded-2xl rounded-tl-sm bg-gray-100 px-4 py-3">
+      <View className="max-w-[80%] rounded-2xl rounded-tl-sm bg-secondary px-4 py-3">
         <View className="flex-row items-center space-x-2">
-          <ActivityIndicator size="small" color="#d71921" />
+          <ActivityIndicator size="small" color={inlineColors.primary} />
           <Text className="ml-2 text-muted-foreground">Pensando...</Text>
         </View>
       </View>
@@ -237,41 +291,47 @@ export default function ChatScreen() {
             renderItem={renderMessage}
             keyExtractor={(item) => item.id}
             ListEmptyComponent={renderEmptyState}
-            ListFooterComponent={isLoading ? renderLoadingIndicator : null}
+            ListHeaderComponent={isLoading ? renderLoadingIndicator : null}
             contentContainerStyle={{
               flexGrow: 1,
               paddingVertical: 8,
             }}
             showsVerticalScrollIndicator={false}
+            inverted={true}
+            keyboardShouldPersistTaps="handled"
           />
 
           {/* Input area */}
-          <View className="border-t border-gray-200 pb-6 pt-3">
-            <View className="flex-row items-center gap-2 space-x-2">
-              <TextInput
-                className="flex-1 rounded-full bg-gray-100 px-4 py-3 text-base text-foreground"
-                placeholder="Digite sua mensagem..."
-                placeholderTextColor="#9ca3af"
-                value={inputText}
-                onChangeText={setInputText}
-                onSubmitEditing={handleSendMessage}
-                editable={!isLoading}
-                multiline
-                maxLength={500}
-              />
-              <Pressable
-                onPress={handleSendMessage}
-                disabled={!inputText.trim() || isLoading}
-                className={`min-h-[44px] min-w-[44px] h-12 w-12 items-center justify-center rounded-full ${
-                  inputText.trim() && !isLoading ? 'bg-primary' : 'bg-gray-200'
-                }`}>
-                {isLoading ? (
-                  <ActivityIndicator size="small" color="#fff" />
-                ) : (
-                  <Send size={20} color={inputText.trim() ? '#fff' : '#9ca3af'} />
-                )}
-              </Pressable>
-            </View>
+          <View 
+            className="border-t border-border pt-3 px-2 flex-row items-end gap-2"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+            <TextInput
+              className="flex-1 rounded-3xl bg-secondary px-4 py-3 text-base text-foreground min-h-[44px] max-h-[120px]"
+              placeholder="Digite sua mensagem..."
+              placeholderTextColor={inlineColors.mutedForeground}
+              value={inputText}
+              onChangeText={setInputText}
+              onKeyPress={handleKeyPress}
+              editable={!isLoading}
+              multiline
+              maxLength={500}
+              style={{ textAlignVertical: 'top' }}
+            />
+            <Pressable
+              onPress={() => handleSendMessage()}
+              disabled={!inputText.trim() || isLoading}
+              accessibilityRole="button"
+              accessibilityLabel="Enviar Mensagem"
+              accessibilityState={{ disabled: isLoading || !inputText.trim() }}
+              className={`min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-full mb-0.5 ${
+                inputText.trim() && !isLoading ? 'bg-primary' : 'bg-secondary'
+              }`}>
+              {isLoading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Send size={20} color={inputText.trim() ? inlineColors.primaryForeground : inlineColors.mutedForeground} />
+              )}
+            </Pressable>
           </View>
         </View>
       </KeyboardAvoidingView>

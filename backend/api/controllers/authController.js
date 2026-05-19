@@ -76,8 +76,6 @@ exports.login = async (req, res) => {
       res.json({ token });
     });
   } catch (err) {
-    console.log("senha:" + senha);
-    console.log("cpf:" + cpf);
     console.error("Erro no login:", err.message);
     res.status(500).send("Erro no servidor");
   }

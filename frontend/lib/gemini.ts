@@ -1,13 +1,9 @@
-import axios, { AxiosError } from 'axios';
 import { Student } from '@/types/student';
+import { GoogleGenAI } from '@google/genai';
 
 // Gemini API Configuration
 const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-const GEMINI_API_URL = process.env.EXPO_PUBLIC_GEMINI_API_URL;
-const GEMINI_TIMEOUT = 30000;
-/**
- * Chat message interface
- */
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -15,45 +11,12 @@ export interface ChatMessage {
   timestamp: Date;
 }
 
-/**
- * Gemini API request structure
- */
-interface GeminiRequest {
-  contents: Array<{
-    role: string;
-    parts: Array<{ text: string }>;
-  }>;
-  generationConfig?: {
-    temperature: number;
-    maxOutputTokens: number;
-  };
-}
-
-/**
- * Gemini API response structure
- */
-interface GeminiResponse {
-  candidates: Array<{
-    content: {
-      parts: Array<{ text: string }>;
-      role: string;
-    };
-    finishReason: string;
-  }>;
-}
-
-/**
- * Gemini API error
- */
 export interface GeminiError {
   message: string;
   code?: string;
   status?: number;
 }
 
-/**
- * Build system prompt with student context
- */
 const buildSystemPrompt = (student: Student): string => {
   const subjectsList = student.subjects
     .map((s) => `- ${s.subject.name} (${s.subject.code}) - Prof. ${s.professor}`)
@@ -90,11 +53,8 @@ NÃO responda sobre:
 - Assuntos pessoais não relacionados aos estudos`;
 };
 
-/**
- * Convert chat history to Gemini format
- */
 const formatChatHistory = (messages: ChatMessage[], systemPrompt: string) => {
-  const contents: GeminiRequest['contents'] = [];
+  const contents: any[] = [];
 
   // Add system prompt as first user message
   contents.push({
@@ -108,7 +68,7 @@ const formatChatHistory = (messages: ChatMessage[], systemPrompt: string) => {
     parts: [{ text: 'Entendido. Estou pronto para ajudar com questões acadêmicas!' }],
   });
 
-  // Add message history (skip the first message if it's a system setup)
+  // Add message history
   messages.forEach((msg) => {
     contents.push({
       role: msg.role === 'user' ? 'user' : 'model',
@@ -120,152 +80,73 @@ const formatChatHistory = (messages: ChatMessage[], systemPrompt: string) => {
 };
 
 /**
- * Send message to Gemini AI
- * @param message User message
- * @param student Student context
- * @param history Previous messages in conversation
- * @returns AI response text
+ * Send message to Gemini AI and stream response
  */
-export const sendMessageToGemini = async (
+const GEMINI_MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-2.5-flash-lite';
+
+export const sendMessageToGeminiStream = async function* (
   message: string,
   student: Student,
   history: ChatMessage[] = []
-): Promise<string> => {
-  console.log('🤖 [Gemini] Connected to api key: ', GEMINI_API_KEY);
-  console.log('🤖 [Gemini] API URL: ', GEMINI_API_URL);
-  console.log('🤖 [Gemini] Sending message to API...');
-  console.log('🤖 [Gemini] Student context:', {
-    name: student.name,
-    course: student.courseName,
-    subjects: student.subjects.length,
+): AsyncGenerator<string, void, unknown> {
+  if (!GEMINI_API_KEY) {
+    throw { message: 'A chave da API do Gemini não está configurada.', code: 'NO_API_KEY', status: 0 } as GeminiError;
+  }
+
+  const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+  const systemPrompt = buildSystemPrompt(student);
+  const contents = formatChatHistory(history, systemPrompt);
+
+  contents.push({
+    role: 'user',
+    parts: [{ text: message }],
   });
 
-  const startTime = Date.now();
+  console.log(`🤖 [Gemini] Iniciando stream com o modelo ${GEMINI_MODEL}...`);
 
-  try {
-    // Build system prompt with student context
-    const systemPrompt = buildSystemPrompt(student);
-
-    // Format chat history
-    const contents = formatChatHistory(history, systemPrompt);
-
-    // Add current user message
-    contents.push({
-      role: 'user',
-      parts: [{ text: message }],
-    });
-
-    // Prepare request payload
-    const requestBody: GeminiRequest = {
-      contents,
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 1024,
-      },
-    };
-
-    console.log('🤖 [Gemini] Request payload prepared, sending...');
-
-    // Make API request
-    const response = await axios.post<GeminiResponse>(
-      `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
-      requestBody,
-      {
-        timeout: GEMINI_TIMEOUT,
-        headers: {
-          'Content-Type': 'application/json',
+  const maxRetries = 3;
+  let attempt = 0;
+  while (attempt < maxRetries) {
+    try {
+      const responseStream = await ai.models.generateContentStream({
+        model: GEMINI_MODEL,
+        contents,
+        config: {
+          temperature: 0.7,
+          maxOutputTokens: 1024,
         },
+      });
+
+      for await (const chunk of responseStream) {
+        if (chunk.text) {
+          yield chunk.text;
+        }
       }
-    );
-
-    const elapsed = Date.now() - startTime;
-    console.log(`🤖 [Gemini] Response received in ${elapsed}ms`);
-
-    // Extract response text
-    const aiResponse = response.data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!aiResponse) {
-      throw new Error('No response text received from Gemini API');
+      // Successful completion, exit loop
+      return;
+    } catch (error: any) {
+      attempt++;
+      const status = error?.status ?? error?.code ?? null;
+      // If rate limited (429) or service unavailable (5xx), apply backoff
+      if (status === 429 || (status >= 500 && status < 600)) {
+        const delay = (error?.retryDelay ? Number(error.retryDelay.replace('s', '')) : Math.pow(2, attempt)) * 1000;
+        console.warn(`❌ [Gemini] Rate limit ou erro de serviço (status ${status}). Tentando novamente em ${delay / 1000}s (tentativa ${attempt}/${maxRetries})`);
+        await new Promise((res) => setTimeout(res, delay));
+        continue;
+      }
+      console.error(`❌ [Gemini] Erro inesperado ao gerar conteúdo:`, error);
+      throw {
+        message: 'Erro ao processar sua mensagem: ' + (error?.message || 'Erro desconhecido'),
+        code: 'API_ERROR',
+        status: status ?? 0,
+      } as GeminiError;
     }
-
-    console.log('🤖 [Gemini] Response length:', aiResponse.length, 'characters');
-
-    return aiResponse;
-  } catch (error) {
-    const elapsed = Date.now() - startTime;
-    console.error(`❌ [Gemini] Error after ${elapsed}ms:`, error);
-
-    // Handle different error types
-    if (axios.isAxiosError(error)) {
-      const axiosError = error as AxiosError;
-
-      if (axiosError.code === 'ECONNABORTED') {
-        throw {
-          message: 'A requisição demorou muito. Tente novamente.',
-          code: 'TIMEOUT',
-          status: 0,
-        } as GeminiError;
-      }
-
-      if (!axiosError.response) {
-        throw {
-          message: 'Erro de conexão. Verifique sua internet.',
-          code: 'NETWORK_ERROR',
-          status: 0,
-        } as GeminiError;
-      }
-
-      const status = axiosError.response.status;
-      const responseData = axiosError.response.data as any;
-
-      switch (status) {
-        case 400:
-          throw {
-            message: 'Requisição inválida. Tente reformular sua pergunta.',
-            code: 'BAD_REQUEST',
-            status,
-          } as GeminiError;
-        case 401:
-        case 403:
-          throw {
-            message: 'Erro de autenticação da API. Contacte o suporte.',
-            code: 'AUTH_ERROR',
-            status,
-          } as GeminiError;
-        case 429:
-          throw {
-            message: 'Limite de requisições atingido. Aguarde um momento.',
-            code: 'RATE_LIMIT',
-            status,
-          } as GeminiError;
-        case 500:
-        case 503:
-          throw {
-            message: 'Serviço temporariamente indisponível. Tente novamente.',
-            code: 'SERVICE_ERROR',
-            status,
-          } as GeminiError;
-        default:
-          throw {
-            message: responseData?.error?.message || 'Erro ao processar sua mensagem.',
-            code: 'UNKNOWN_ERROR',
-            status,
-          } as GeminiError;
-      }
-    }
-
-    // Unknown error
-    throw {
-      message: 'Erro inesperado. Tente novamente.',
-      code: 'UNKNOWN_ERROR',
-      status: 0,
-    } as GeminiError;
   }
+  // Exceeded retries
+  throw { message: 'Limite de tentativas excedido ao chamar Gemini.', code: 'RETRY_EXCEEDED', status: 429 } as GeminiError;
 };
 
-/**
- * Generate a unique message ID
- */
 export const generateMessageId = (): string => {
   return `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 };
+

@@ -1,4 +1,4 @@
-import React, { memo, useState, useCallback, useMemo } from 'react';
+import React, { memo, useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,32 +9,19 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { ArrowRight } from 'lucide-react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import Carousel from 'react-native-reanimated-carousel';
+import { useSharedValue } from 'react-native-reanimated';
+import Carousel, { Pagination } from 'react-native-reanimated-carousel';
 import { BREAKPOINTS } from '@/constants/breakpoints';
 import { NEWS_ITEMS } from '@/mocks/newsItems';
 import type { NewsItem } from '@/mocks/newsItems';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-/**
- * FATEC Red — the single vibrant primary colour allowed by the design guidelines.
- * Used where a NativeWind token cannot be applied (icon colour, animated dot).
- */
 const PRIMARY_COLOR = '#d71921';
-
-// ─── NewsCard (memoized sub-component) ───────────────────────────────────────
 
 interface NewsCardProps {
   item: NewsItem;
-  /** When true, renders the card in "grid" mode (desktop). */
   isDesktop: boolean;
 }
 
-/**
- * Memoized to avoid recreation on every render.
- * Follows `list-performance-item-memo` from the React Native skills guide.
- */
 const NewsCard = memo(function NewsCard({ item, isDesktop }: NewsCardProps) {
   return (
     <Pressable
@@ -42,52 +29,41 @@ const NewsCard = memo(function NewsCard({ item, isDesktop }: NewsCardProps) {
       accessibilityLabel={`${item.subtitle}: ${item.title}`}
       accessibilityHint="Toque para ler mais sobre este destaque"
       style={({ pressed }) => [
-        { flex: 1 },
+        { width: '100%', paddingBottom: 16 },
         pressed && cardStyles.pressed,
       ]}
-      className={`relative overflow-hidden rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-card shadow-sm ${
-        isDesktop ? 'min-w-[300px] h-64' : 'h-56'
-      }`}
+      className="flex-col"
     >
-      {/* Background image — marked as decorative since the card text conveys
-          all the relevant information. */}
-      <Image
-        source={{ uri: item.image }}
-        style={StyleSheet.absoluteFillObject}
-        contentFit="cover"
-        transition={300}
-        accessible={false}
-        accessibilityIgnoresInvertColors
-      />
-
-      {/* Layered overlay: general dimming + extra bottom shadow for text legibility */}
-      <View className="absolute h-full w-full bg-black/30" />
-      <View className="absolute bottom-0 h-3/5 w-full bg-black/40" />
-
-      {/* Card content */}
-      <View className="flex-1 justify-between p-6">
-        {/* Date badge — always primary colour per "Foco Monocromático de Ação" */}
-        <View className="flex-row items-start">
-          <View className="bg-primary rounded-full px-3 py-1 shadow-sm">
-            <Text className="text-xs font-bold text-white">{item.date}</Text>
-          </View>
+      {/* Imagem em Destaque */}
+      <View className="w-full aspect-video md:aspect-auto md:h-60 rounded-[28px] overflow-hidden bg-muted border border-border/40 relative shadow-sm mb-3">
+        <Image
+          source={{ uri: item.image }}
+          style={StyleSheet.absoluteFillObject}
+          contentFit="cover"
+          transition={300}
+          accessible={false}
+          accessibilityIgnoresInvertColors
+        />
+        {/* Badge Flutuante Minimalista */}
+        <View className="absolute top-4 left-4 bg-background/95 px-4 py-1.5 rounded-full border border-border/40 shadow-sm backdrop-blur-md">
+          <Text className="text-xs font-semibold text-foreground tracking-tight">{item.date}</Text>
         </View>
+      </View>
 
-        {/* Title block */}
-        <View>
-          <Text className="mb-1.5 text-xs font-bold uppercase tracking-[0.15em] text-white/90">
+      {/* Tipografia e Informações */}
+      <View className="px-2">
+        <View className="flex-row items-center mb-2">
+          <View className="w-1.5 h-1.5 rounded-full bg-primary mr-2" />
+          <Text className="text-xs font-bold uppercase tracking-widest text-primary">
             {item.subtitle}
           </Text>
-          <Text className="mb-4 text-2xl font-extrabold leading-tight text-white">
-            {item.title}
-          </Text>
-
-          {/* CTA — backdrop-blur-md applies only on Web (CSS backdrop-filter).
-              On native it falls back gracefully to bg-white/20 (documented). */}
-          <View className="flex-row items-center self-start rounded-2xl bg-white/20 px-5 py-2.5 backdrop-blur-md">
-            <Text className="mr-2 font-semibold text-white">Leia mais</Text>
-            <ArrowRight size={16} color={PRIMARY_COLOR} />
-          </View>
+        </View>
+        <Text className="text-xl md:text-2xl font-bold tracking-tight text-foreground leading-snug mb-3" numberOfLines={2}>
+          {item.title}
+        </Text>
+        <View className="flex-row items-center">
+          <Text className="text-sm font-bold text-muted-foreground mr-1.5">Ler matéria</Text>
+          <ArrowRight size={14} className="text-muted-foreground" color="currentColor" />
         </View>
       </View>
     </Pressable>
@@ -95,52 +71,35 @@ const NewsCard = memo(function NewsCard({ item, isDesktop }: NewsCardProps) {
 });
 
 const cardStyles = StyleSheet.create({
-  /** Press feedback — only GPU-composited properties per `animation-gpu-properties`. */
   pressed: {
-    opacity: 0.95,
+    opacity: 0.9,
     transform: [{ scale: 0.98 }],
   },
 });
 
-// ─── PaginationDot (memoized sub-component) ──────────────────────────────────
 
-interface PaginationDotProps {
-  isActive: boolean;
-  activeColor: string;
-  inactiveColor: string;
-}
-
-const PaginationDot = memo(function PaginationDot({ isActive, activeColor, inactiveColor }: PaginationDotProps) {
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      width: withTiming(isActive ? 24 : 8, { duration: 300 }),
-      backgroundColor: withTiming(isActive ? activeColor : inactiveColor, { duration: 300 }),
-    };
-  }, [isActive, activeColor, inactiveColor]);
-
-  return <Animated.View style={[{ height: 8, borderRadius: 4 }, animatedStyle]} />;
-});
-
-// ─── NewsCarousel ─────────────────────────────────────────────────────────────
 
 export function NewsCarousel() {
   const { width: windowWidth } = useWindowDimensions();
   const colorScheme = useColorScheme();
 
   const [layoutWidth, setLayoutWidth] = useState<number | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const carouselRef = useRef<any>(null);
+  const progress = useSharedValue(0);
 
-  // Fall back to windowWidth on first render to avoid an empty carousel flash
+  const onPressPagination = (index: number) => {
+    carouselRef.current?.scrollTo({
+      count: index - progress.value,
+      animated: true,
+    });
+  };
+
   const containerWidth = layoutWidth ?? windowWidth;
   const isDesktop = containerWidth >= BREAKPOINTS.md;
-
-  // ─── Layout measurement ───────────────────────────────────────────────────
 
   const onContainerLayout = useCallback(
     (e: { nativeEvent: { layout: { width: number } } }) => {
       const measuredW = e.nativeEvent.layout.width;
-      // Only update state when the change is substantial (>1px) to avoid
-      // micro-reflows triggering unnecessary re-renders.
       if (measuredW > 0 && Math.abs((layoutWidth ?? 0) - measuredW) > 1) {
         setLayoutWidth(measuredW);
       }
@@ -148,27 +107,26 @@ export function NewsCarousel() {
     [layoutWidth]
   );
 
-  // Layout parameters for Reanimated Carousel
-  // We use windowWidth for default calculations if containerWidth isn't available
-  // Calculate specific widths so gap effects look identical across platforms.
   const carouselWidth = useMemo(() => {
     const widthBase = containerWidth || windowWidth;
-    return isDesktop ? widthBase : widthBase - 48; // Expose the adjacent cards slightly or match the old gap approach
+    return isDesktop ? widthBase : widthBase - 48;
   }, [containerWidth, windowWidth, isDesktop]);
 
-  // ─── Early return ─────────────────────────────────────────────────────────
+  // Calcula a altura ideal do carrossel para mobile baseado na proporção da tela
+  // Usa 16:9 (0.5625) para a imagem + um offset fixo generoso (~115px) para comportar os textos
+  const carouselMobileHeight = useMemo(() => {
+    const imageHeight = carouselWidth * 0.5625;
+    return Math.max(290, Math.floor(imageHeight + 115));
+  }, [carouselWidth]);
 
   if (!NEWS_ITEMS.length) return null;
 
   const dotInactiveColor = colorScheme === 'dark' ? '#3f3f46' : '#d4d4d8';
 
-  // ─── Render ───────────────────────────────────────────────────────────────
-
   return (
-    <View className="mb-8" onLayout={onContainerLayout}>
-      {/* Section header */}
-      <View className="mb-4 flex-row items-center justify-between px-6">
-        <Text className="text-xl font-bold tracking-tight text-foreground">Destaques</Text>
+    <View className="mb-4" onLayout={onContainerLayout}>
+      <View className="mb-6 flex-row items-center justify-between px-6 mx-auto w-full max-w-7xl">
+        <Text className="text-lg font-medium tracking-tight text-foreground">Destaques</Text>
 
         <Pressable
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -184,52 +142,55 @@ export function NewsCarousel() {
       </View>
 
       {isDesktop ? (
-        /**
-         * Desktop grid view.
-         * `max-w-7xl mx-auto` prevents the "Síndrome do Abismo na Direita"
-         * (content stretching on ultra-wide screens) — required by the
-         * "Despoluição Implacável" design guideline.
-         */
         <View className="mx-auto w-full max-w-7xl px-6">
-          <View className="flex-row flex-wrap gap-5">
+          <View className="flex-row flex-wrap gap-8">
             {NEWS_ITEMS.map((item) => (
-              <NewsCard key={item.id} item={item} isDesktop />
+              <View key={item.id} className="w-[calc(50%-16px)] lg:w-[calc(33.333%-22px)]" style={{ flex: 1, minHeight: 380 }}>
+                <NewsCard item={item} isDesktop />
+              </View>
             ))}
           </View>
         </View>
       ) : (
-        /**
-         * Mobile horizontal carousel utilizing react-native-reanimated-carousel.
-         */
         <View className="items-center">
           <Carousel
+            ref={carouselRef}
             loop
-            width={carouselWidth + 24} // We add 24 to the interval loop, the width of the gap.
-            height={224} // h-56
+            width={carouselWidth + 24}
+            height={carouselMobileHeight}
             autoPlay={true}
             autoPlayInterval={5000}
             data={NEWS_ITEMS}
             scrollAnimationDuration={1000}
-            onSnapToItem={(index) => setActiveIndex(index)}
-            // Adjust the width block internally. We render the cards at `carouselWidth` so there is exactly `24px` left empty to function as a visual gap.
+            onProgressChange={(_, absoluteProgress) => {
+              progress.value = absoluteProgress;
+            }}
             renderItem={({ item }) => (
-              <View style={{ width: carouselWidth, marginHorizontal: 12 }}>
+              <View style={{ width: carouselWidth, marginHorizontal: 12, flex: 1 }}>
                 <NewsCard item={item} isDesktop={false} />
               </View>
             )}
           />
 
-          {/* Pagination dots */}
-          <View className="mt-5 flex-row justify-center gap-2">
-            {NEWS_ITEMS.map((item, index) => (
-              <PaginationDot
-                key={`dot-${item.id}`}
-                isActive={index === activeIndex}
-                activeColor={PRIMARY_COLOR}
-                inactiveColor={dotInactiveColor}
-              />
-            ))}
-          </View>
+          <Pagination.Basic
+            progress={progress}
+            data={NEWS_ITEMS}
+            size={10}
+            dotStyle={{
+              borderRadius: 100,
+              backgroundColor: dotInactiveColor,
+            }}
+            activeDotStyle={{
+              borderRadius: 100,
+              backgroundColor: PRIMARY_COLOR,
+            }}
+            containerStyle={{
+              gap: 6,
+              marginTop: 12,
+            }}
+            horizontal
+            onPress={onPressPagination}
+          />
         </View>
       )}
     </View>
