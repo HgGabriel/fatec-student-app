@@ -6,6 +6,8 @@ android/
 .expo/
 frontend/.expo/
 .agent/
+.claude/
+.vscode/
 
 *.txt
 *.log
