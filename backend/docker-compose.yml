@@ -46,23 +46,6 @@ services:
       - ./api:/app
       - /app/node_modules # Impede que a pasta node_modules local sobrescreva a do container
 
-  # NOVO SERVIÇO DO FRONTEND
-  frontend:
-    container_name: frontend_server
-    # O 'contexto' do build agora é a pasta ./api-tester
-    build:
-      context: ./api-tester
-      dockerfile: Dockerfile
-    ports:
-      - "5500:5500"
-    # O volume é a MÁGICA do live-reload. Ele mapeia sua pasta frontend local
-    # para a pasta /app dentro do container. Qualquer alteração que você salvar
-    # localmente será refletida instantaneamente no container, e o live-server
-    # fará o reload do navegador.
-    volumes:
-      - ./api-tester:/app
-    depends_on:
-      - app
 
 volumes:
   mongo-data:

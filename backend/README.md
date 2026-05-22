@@ -4,11 +4,12 @@ Ambiente de desenvolvimento completo para o sistema acadêmico **SIGA**. Este re
 
 ## ✨ Sobre o Projeto
 
-O objetivo deste projeto é fornecer um ambiente de desenvolvimento robusto e portátil para a gestão acadêmica. A solução é dividida em três serviços principais gerenciados pelo Docker Compose, que funcionam de forma integrada:
+O objetivo deste projeto é fornecer um ambiente de desenvolvimento robusto e portátil para a gestão acadêmica. A solução é dividida em dois serviços principais gerenciados pelo Docker Compose:
 
 - **Backend**: Uma API RESTful construída com Node.js e Express, responsável por toda a lógica de negócio, incluindo gerenciamento de alunos, cursos, matérias e autenticação.
-- **Frontend**: Uma interface de testes estática (HTML, CSS, JS) servida com `live-server`, que permite interagir e testar os endpoints da API de forma visual e com recarregamento automático.
 - **Database**: Uma instância do MongoDB que persiste todos os dados da aplicação.
+
+> **Ferramenta de testes**: A interface de testes foi migrada para `api-tester/` na raiz do monorepo (React + Vite + shadcn/ui). Execute `cd api-tester && npm run dev` para acessá-la em `http://localhost:5173`.
 
 ## 🚀 Tecnologias Utilizadas
 
@@ -52,7 +53,6 @@ Siga os passos abaixo para ter o ambiente completo rodando em sua máquina:
 4.  **Acessando os Serviços:**
     Após os containers iniciarem, os serviços estarão disponíveis nos seguintes endereços:
 
-    - **Interface de Testes (Frontend):** `http://localhost:5500`
     - **API (Backend):** `http://localhost:3000`
 
 ## 📁 Estrutura de Pastas
@@ -74,13 +74,7 @@ backend/
 │   ├── package.json
 │   └── server.js
 │
-├── api-tester/
-│   ├── css/
-│   ├── js/
-│   ├── Dockerfile      # Dockerfile do Frontend
-│   └── index.html
-│
-└── docker-compose.yml  # Orquestra todos os serviços
+└── docker-compose.yml  # Orquestra os serviços (backend + mongo)
 ```
 
 ## 🌐 Endpoints da API

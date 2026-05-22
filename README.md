@@ -200,13 +200,11 @@ Aguarde até ver as mensagens:
 ```
 backend_app | Servidor rodando na porta 3000
 backend_app | MongoDB conectado com sucesso
-frontend_server | Serving "/app" at http://0.0.0.0:5500
 ```
 
 **Serviços disponíveis**:
 
 - Backend API: `http://localhost:3000`
-- Frontend de testes: `http://localhost:5500`
 - MongoDB: `localhost:27017`
 
 ### 3. Configuração do Frontend (Mobile)
@@ -525,13 +523,30 @@ backend/
 │   ├── Dockerfile          # Dockerfile do backend
 │   ├── package.json        # Dependências
 │   └── server.js           # Ponto de entrada
-├── api-tester/               # Interface de testes
-│   ├── index.html
-│   ├── css/
-│   ├── js/
-│   └── Dockerfile
 └── docker-compose.yml      # Orquestração dos serviços
 ```
+
+### API Tester (ferramenta interna de dev)
+
+```
+api-tester/
+├── src/
+│   ├── lib/                # apiFetch + dataGenerator
+│   ├── context/            # AuthContext (JWT via localStorage)
+│   ├── components/         # AppShell, DebugConsole, ResponsePanel
+│   └── modules/            # Login, Users, Courses, Subjects, Activities, Student, Upload
+├── .env.local              # VITE_API_BASE_URL=http://localhost:3000/api
+└── package.json
+```
+
+**Como executar**:
+
+```bash
+cd api-tester
+npm run dev      # Abre em http://localhost:5173
+```
+
+Requer o backend rodando em `http://localhost:3000`.
 
 ---
 
