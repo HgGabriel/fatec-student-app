@@ -1,25 +1,27 @@
-# Roadmap — Maturidade do Banco de Dados
+# Roadmap — Maturidade do Banco de Dados (TCC)
 
-**Escopo:** Backend
+**Escopo:** Backend — Trabalho de Conclusão de Curso (TCC acadêmico, sem usuários reais)
 **Arquivos primários:** [`backend/api/models/`](../../backend/api/models/), [`backend/api/controllers/`](../../backend/api/controllers/), [`backend/api/config/database.js`](../../backend/api/config/database.js)
 
 ## Resumo
 
-Análise profunda do banco MongoDB/Mongoose realizada em 2026-05-21. **Veredito de maturidade: 4/10** — MVP coerente para escopo TCC, com decisões conscientes de design, mas **não pronto para produção**. O design é salvável; o trabalho é operacional e de hardening, não de rearquitetura.
+Análise do MongoDB/Mongoose realizada em 2026-05-21. **Veredito de maturidade: 6/10 (escala TCC)** — Schema coerente e funcional para escopo acadêmico demonstrativo. Trabalho necessário é principalmente em segurança (validações de FK, auth em rotas), não rearquitetura.
 
-Esta doc é o **índice** do roadmap de refatoração. Detalhes por prioridade:
+**Nota sobre escala:** Esta é escala TCC, não SaaS produção. Um 6/10 TCC significa: seguro o suficiente para não perder dados em uso didático, com integridade referencial básica e permissões bem definidas. Não é esperado suportar 1M de usuários simultâneos.
 
-- [database-p0-blockers.md](./database-p0-blockers.md) — Bloqueadores absolutos (~10h)
-- [database-p1-production-readiness.md](./database-p1-production-readiness.md) — Pré-produção (~24h)
-- [database-p2-hardening.md](./database-p2-hardening.md) — Hardening e conformidade (~32h)
+Esta doc é o **índice** do roadmap. Detalhes por prioridade:
 
-## Top 5 críticos
+- [database-p0-blockers.md](./database-p0-blockers.md) — Segurança crítica TCC (auth, rate limit)
+- [database-p1-production-readiness.md](./database-p1-production-readiness.md) — Integridade de dados (FKs, índices)
+- [database-p2-hardening.md](./database-p2-hardening.md) — Observabilidade e hardening
 
-1. **Rotas CRUD administrativas expostas sem JWT** (`/api/student/*`, `/api/courses/*`, `/api/subjects/*`) — qualquer requisição cria/deleta alunos.
-2. **Zero integridade referencial** — sem validação de FKs, sem cascade delete, sem transações multi-document. Deletar um `Subject` deixa órfãos em `Course.materias`, `User.materias` e `Activity`.
-3. **Sem rate limit no login + backdoor CPF `"11111111111"`** — brute force trivial em `POST /api/auth/login`.
-4. **Professor não é entidade** — duplicado como sub-documento em `Subject` e `Course`; atualização de dados do professor exige varredura de toda a coleção.
-5. **`Activity` incompleto** — sem `status`, `grade` ou `dueDate`; frontend não consegue rastrear conclusão nem integrar notas de atividades.
+## Top 5 críticos (P0)
+
+1. **Rotas CRUD sem JWT** — [`studentRoutes.js:10-20`](../../backend/api/routes/studentRoutes.js#L10-L20) expõe POST/PUT/DELETE de alunos sem autenticação.
+2. **Sem validação de Foreign Keys** — [`Course.js:49-52`](../../backend/api/models/Course.js#L49-L52) referencia Subject sem validar existência; [`User.js:120-124`](../../backend/api/models/User.js#L120-L124) idem.
+3. **Sem rate limit + backdoor CPF** — [`authController.js:39`](../../backend/api/controllers/authController.js#L39) permite login com CPF `"11111111111"`; sem limite de tentativas.
+4. **Professor duplicado em schemas** — [`Subject.js`](../../backend/api/models/Subject.js) e [`Course.js:39-48`](../../backend/api/models/Course.js#L39-L48) embutem professor como sub-documento sem FK.
+5. **Activity incompleto** — [`Activity.js`](../../backend/api/models/Activity.js) sem `status`, `grade`, `dueDate`.
 
 ## Pontos fortes (manter)
 
@@ -29,51 +31,72 @@ Esta doc é o **índice** do roadmap de refatoração. Detalhes por prioridade:
 - Índice composto `{student, date}` em Activity ([Activity.js:71](../../backend/api/models/Activity.js#L71)) — cobre a query principal.
 - Testes de integração existem em [backend/api/tests/integration/](../../backend/api/tests/integration/).
 
-## Backlog priorizado
+## Backlog priorizado (sem estimativas em horas)
 
-| P | Item | Esforço | Doc |
-|---|---|---|---|
-| **P0** | Aplicar JWT em rotas CRUD de student/courses/subjects | 2h | [P0](./database-p0-blockers.md#1-rotas-crud-expostas-sem-jwt) |
-| **P0** | Validação de FKs em controllers de Course/Subject | 4h | [P0](./database-p0-blockers.md#2-sem-validação-de-foreign-keys) |
-| **P0** | `express-rate-limit` em `/api/auth/login` | 1h | [P0](./database-p0-blockers.md#3-sem-rate-limit-no-login) |
-| **P0** | Remover backdoor CPF `"11111111111"` | 30m | [P0](./database-p0-blockers.md#4-backdoor-cpf) |
-| **P0** | Rotacionar segredos vazados em `app.yaml` | 2h | [P0](./database-p0-blockers.md#5-credenciais-versionadas) |
-| **P0** | Criar model `Professor`, migrar `Subject.professor` e `Course.coordenador` | 6h | [P0](./database-p0-blockers.md#6-professor-como-sub-documento-não-normalizado) |
-| **P0** | Remover campo `faltas` raiz duplicado em `User.materias` | 2h | [P0](./database-p0-blockers.md#7-campo-faltas-duplicado-em-usermaterias) |
-| **P0** | Enriquecer `Activity` com `status`, `grade`, `dueDate` | 4h | [P0](./database-p0-blockers.md#8-activity-sem-status-nota-e-prazo) |
-| **P1** | Cascade delete em `Subject` (Course/User/Activity) | 4h | [P1](./database-p1-production-readiness.md#1-cascade-delete) |
-| **P1** | Refatorar `studentController` para agregação `$lookup` | 6h | [P1](./database-p1-production-readiness.md#2-eliminar-n1-com-lookup) |
-| **P1** | Transações em criação de Activity + matrícula | 3h | [P1](./database-p1-production-readiness.md#3-transações-multi-document) |
-| **P1** | `migrate-mongo` + primeira migração (remover `faltas` morto) | 8h | [P1](./database-p1-production-readiness.md#4-estratégia-de-migrations) |
-| **P1** | Pool tuning + retry no connect | 2h | [P1](./database-p1-production-readiness.md#5-connection-pooling-e-retry) |
-| **P1** | Índices `{curso:1}` em User, `{semestre:1}` em Subject | 1h | [P1](./database-p1-production-readiness.md#6-índices-faltantes) |
-| **P1** | Adicionar `status` e `dataMatricula` em `User.materias[]` | 4h | [P1](./database-p1-production-readiness.md#7-matrícula-sem-status-e-sem-data-de-matrícula) |
-| **P1** | Criar model `AttendanceRecord` para presença granular por aula | 6h | [P1](./database-p1-production-readiness.md#8-presença-sem-granularidade-por-aula) |
-| **P2** | Histórico de notas (`GradeHistory`) com TTL 5 anos | 8h | [P2](./database-p2-hardening.md#0-histórico-de-notas-gradehistory) |
-| **P2** | Audit trail genérico de mudanças em documentos | 8h | [P2](./database-p2-hardening.md#1-audit-trail) |
-| **P2** | Paginação em listagens admin | 4h | [P2](./database-p2-hardening.md#2-paginação) |
-| **P2** | Soft delete (LGPD) | 6h | [P2](./database-p2-hardening.md#3-soft-delete) |
-| **P2** | Validador `faltas ≤ aulasTotais` | 2h | [P2](./database-p2-hardening.md#4-validador-de-presença) |
-| **P2** | Estratégia de backup + teste de restore | 4h | [P2](./database-p2-hardening.md#5-backup-e-restore) |
-| **P2** | Remover índices especulativos (`role`, `Activity.date`, `Activity.type`) | 30m | [P2](./database-p2-hardening.md#6-remover-índices-especulativos) |
-| **P2** | Recálculo de `progressoCurso` (hoje sempre 0) | 2h | [P2](./database-p2-hardening.md#7-progressocurso-nunca-atualizado) |
-| **P2** | Profiler de queries lentas | 1h | [P2](./database-p2-hardening.md#8-profiler-de-queries-lentas) |
-| **P2** | Documentar naming conventions DB | 2h | [P2](./database-p2-hardening.md#9-naming-conventions) |
-| **P3** | Encryption de CPF (LGPD) | 8h | [P2](./database-p2-hardening.md#10-encryption-de-pii-futuro) |
-| **P3** | Migrar `materias` embedded → coleção `Enrollment` | futuro | [P2](./database-p2-hardening.md#11-refactor-materias-embedded-futuro) |
+### P0 — Bloqueadores de Segurança (deve ser feito antes de qualquer demo)
 
-## Critério para entrar em produção
+| Item | Dependências | Doc |
+|------|---|---|
+| Aplicar middleware `auth` em rotas CRUD (`/api/student/*`, `/api/courses/*`, `/api/subjects/*`) | — | [P0](./database-p0-blockers.md#1-rotas-crud-expostas-sem-jwt) |
+| Validação de FKs em Course, User, Activity (`pre('save')`) | — | [P0](./database-p0-blockers.md#2-sem-validação-de-foreign-keys) |
+| Rate limit em `/api/auth/login` (5 tentativas / 15min) | — | [P0](./database-p0-blockers.md#3-sem-rate-limit-no-login) |
+| Remover backdoor CPF ou gating por `NODE_ENV` | — | [P0](./database-p0-blockers.md#4-backdoor-cpf) |
+| Rotacionar segredos e limpar git history | — | [P0](./database-p0-blockers.md#5-credenciais-versionadas) |
+| Criar model `Professor`, migrar `Subject.professor` e `Course.coordenador` | FKs validadas | [P0](./database-p0-blockers.md#6-professor-como-sub-documento-não-normalizado) |
+| Remover campo `faltas` raiz duplicado em `User.materias[].faltas` | — | [P0](./database-p0-blockers.md#7-campo-faltas-duplicado-em-usermaterias) |
+| Enriquecer `Activity` com `status`, `grade`, `dueDate` | — | [P0](./database-p0-blockers.md#8-activity-sem-status-nota-e-prazo) |
 
-- **Todos os P0 resolvidos** (não-negociável — bloqueia deploy).
-- **Pelo menos 80% dos P1 resolvidos** — itens restantes devem ter mitigação documentada.
-- **P2/P3 podem entrar pós-launch** com plano de execução documentado.
+### P1-critical — Integridade de Dados (deve ser feito antes do "launch" do TCC)
 
-## Não coberto
+| Item | Dependências | Doc |
+|------|---|---|
+| Transações multi-document em controllers que escrevem em 2+ collections | P0 concluído | [P1](./database-p1-production-readiness.md#1-transações-multi-document) |
+| Strategy doc de deploy/rollback de migrations (conceitual) | — | [P1](./database-p1-production-readiness.md#2-estratégia-de-migrations) |
+| Índices para query patterns: `{curso:1}` em User, `{semestre:1}` em Subject | — | [P1](./database-p1-production-readiness.md#3-índices-faltantes) |
 
-- Estimativas de calendário (depende de alocação do time).
-- Decisões de priorização entre features novas vs. dívida técnica — decisão de produto.
-- Análise de carga real (sem métricas de produção disponíveis).
+### P1-polish — Melhoria de Dados (após P1-critical, ainda no escopo TCC)
+
+| Item | Dependências | Doc |
+|------|---|---|
+| Matrícula com `status` e `dataMatricula` | Migração de dados | [P1](./database-p1-production-readiness.md#4-matrícula-sem-status-e-data-de-matrícula) |
+| Connection pooling tuning + retry | — | [P1](./database-p1-production-readiness.md#5-connection-pooling-e-retry) |
+| `progressoCurso` calculado on-the-fly (mover de P3) | — | [P1](./database-p1-production-readiness.md#6-progressocurso-nunca-atualizado) |
+
+### P2 — Observabilidade e Hardening (pós-launch com plano)
+
+| Item | Dependências | Doc |
+|------|---|---|
+| Paginação em endpoints admin (`/api/admin/*`) | — | [P2](./database-p2-hardening.md#1-paginação) |
+| Backup + restore Atlas com validação periódica | — | [P2](./database-p2-hardening.md#2-backup-e-restore) |
+| Remover índices especulativos (`{role:1}`, `Activity.{date:1, type:1}`) | — | [P2](./database-p2-hardening.md#3-remover-índices-especulativos) |
+| Profiler de queries lentas (Atlas Performance Advisor) | — | [P2](./database-p2-hardening.md#4-profiler-de-queries-lentas) |
+| Documentar naming conventions (pt-BR vs en) | — | [P2](./database-p2-hardening.md#5-naming-conventions) |
+
+### Itens descartados (escopo TCC)
+
+| Item | Justificativa |
+|------|---|
+| Cascade delete em Subject/Course | Dev/staging tolera dados órfãos em volume TCC. Implementar via soft-delete se necessário. |
+| N+1 optimization (GET /api/student) | ~200ms de ganho não justifica refactor em escopo demonstrativo. Mitigar via batch queries em P1-polish. |
+| AttendanceRecord como collection separada | Embedded array `User.materias.presenca` é suficiente para volume TCC (~20-30 aulas/semestre). |
+| Audit trail genérico | Sem usuários reais, não há compliance obrigatória. Simplificar para logs de nota em `GradeHistory` se necessário. |
+| Soft delete LGPD-completo | Sem usuários reais, não há direito ao esquecimento efetivo. |
+| Encryption de CPF | Escopo TCC aceita CPF em plaintext com segurança em layer HTTP (HTTPS). |
+
+## Critério para TCC "launch ready"
+
+- **Todos os P0 resolvidos** (segurança mínima).
+- **P1-critical concluído** (integridade + transações).
+- **P1-polish em execução** (pode ter delay sem bloquear apresentação).
+- **P2 com plano documentado** (não precisa estar implementado).
+
+## Notas sobre escopo TCC
+
+- Sem estimativas em horas — escopo é acadêmico, com deadline flexível.
+- Volume de dados: ~50-100 alunos, ~30 disciplinas, ~500 atividades. Não requer sharding.
+- Sem SLA de uptime; downtime de dev/staging é aceitável para refactor.
+- Auth é "autenticado vs não-autenticado" — sem granulação de `role` (professor/admin) nesta fase.
 
 ---
 **Verificado contra:** branch `feat/api-tester-vite-shadcn`, commit `6c50324` em 2026-05-21
-**Arquivos cobertos:** backend/api/models/{User,Course,Subject,Activity}.js, backend/api/controllers/*, backend/api/config/database.js, backend/api/server.js, backend/api/routes/*
+**Análise incluiu:** [backend/api/models/](../../backend/api/models/), [backend/api/routes/](../../backend/api/routes/), [backend/api/controllers/](../../backend/api/controllers/), [backend/api/config/database.js](../../backend/api/config/database.js)

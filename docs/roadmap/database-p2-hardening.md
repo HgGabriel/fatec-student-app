@@ -1,103 +1,19 @@
-# Roadmap DB — P2: Hardening e Conformidade
+# Roadmap DB — P2: Observabilidade e Hardening (TCC)
 
-**Escopo:** Backend — observabilidade, conformidade, qualidade
+**Escopo:** Backend — observabilidade, resiliência, qualidade
 **Origem:** [database-maturity.md](./database-maturity.md)
-**Esforço total:** ~32h (pode entrar pós-launch com plano)
 
-P2/P3 = melhorias importantes mas não bloqueiam launch inicial. Cada item deve ter responsável atribuído e prazo no quarter pós-launch.
-
----
-
-## 0. Histórico de notas (GradeHistory)
-
-**Esforço:** 8h
-**Justificativa:** Auditoria acadêmica — saber quem lançou ou corrigiu uma nota, quando e por quê.
-
-### Remediação
-
-Criar `models/GradeHistory.js`:
-
-```javascript
-const gradeHistorySchema = new mongoose.Schema({
-  student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  subject: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
-  activity: { type: mongoose.Schema.Types.ObjectId, ref: 'Activity' },
-  gradeBefore: { type: Number },
-  gradeAfter: { type: Number, required: true },
-  registeredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  reason: {
-    type: String,
-    enum: ['initial_entry', 'correction', 'appeal', 'system_adjustment'],
-    default: 'initial_entry'
-  },
-  notes: { type: String },
-  createdAt: { type: Date, default: Date.now, immutable: true }
-}, { timestamps: false });
-
-gradeHistorySchema.index({ student: 1, subject: 1 });
-gradeHistorySchema.index({ createdAt: -1 });
-// TTL: manter por 5 anos (prazo típico LGPD para dados acadêmicos)
-gradeHistorySchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 365 * 5 });
-```
-
-Criar registro automaticamente nos controllers que atualizam `User.materias.notas`.
-
-### Verificação
-
-Atualizar nota P1 de um aluno → `GradeHistory` registra `gradeBefore`, `gradeAfter` e `registeredBy`.
+P2 = melhorias importantes que podem entrar pós-launch com plano documentado.
 
 ---
 
-## 1. Audit Trail
+## 1. Paginação em endpoints admin
 
-**Esforço:** 8h
-**Justificativa:** Conformidade LGPD + investigação de incidentes (quem alterou qual nota e quando).
-
-### Remediação
-
-Criar model `AuditLog`:
-
-```javascript
-// models/AuditLog.js
-const auditLogSchema = new mongoose.Schema({
-  model: { type: String, required: true, index: true },
-  operation: { type: String, enum: ['create', 'update', 'delete'], required: true },
-  documentId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
-  before: mongoose.Schema.Types.Mixed,
-  after: mongoose.Schema.Types.Mixed,
-  timestamp: { type: Date, default: Date.now, index: true }
-});
-```
-
-Middleware genérico:
-```javascript
-// middlewares/audit.js
-module.exports = (model) => ({
-  async logUpdate(before, after, userId) {
-    await AuditLog.create({ model, operation: 'update', documentId: after._id, userId, before, after });
-  }
-});
-```
-
-Aplicar em controllers que mutam `User.materias.notas` e `User.materias.presenca` (impacto acadêmico direto).
-
-Configurar TTL no índice de timestamp para reter ~2 anos (LGPD recomenda):
-```javascript
-auditLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 730 });
-```
-
----
-
-## 2. Paginação
-
-**Esforço:** 4h
-
-### Problema
-
-[studentController.js:176-188](../../backend/api/controllers/studentController.js#L176-L188) `getAllStudents()` retorna todos os alunos. Em 10k registros: ~5MB de JSON, timeout em clients fracos.
+**Por quê:** Endpoints `GET /api/admin/*` que retornam listas podem consumir muita memória em clientes.
 
 ### Remediação
+
+Adicionar paginação padrão em listagens admin. Exemplo:
 
 ```javascript
 exports.getAllStudents = async (req, res) => {
@@ -107,7 +23,7 @@ exports.getAllStudents = async (req, res) => {
 
   const [data, total] = await Promise.all([
     User.find({ role: 'aluno' })
-      .select('-senha -cpf')
+      .select('-senha')
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -121,77 +37,23 @@ exports.getAllStudents = async (req, res) => {
 };
 ```
 
-Aplicar análogo em `getAllSubjects`, `getAllCourses`.
+Aplicar padrão em `getAllSubjects()`, `getAllCourses()`.
+
+### Como verificar
+
+`GET /api/admin/students?page=2&limit=10` retorna metadata de paginação.
 
 ---
 
-## 3. Soft delete
+## 2. Backup + restore Atlas com validação
 
-**Esforço:** 6h
-**Justificativa:** LGPD (direito ao esquecimento com período de carência) + recuperação de exclusões acidentais.
-
-### Remediação
-
-```javascript
-// Plugin reutilizável: plugins/softDelete.js
-module.exports = function softDeletePlugin(schema) {
-  schema.add({ deletedAt: { type: Date, default: null, index: true } });
-
-  schema.query.active = function() { return this.where({ deletedAt: null }); };
-  schema.query.deleted = function() { return this.where({ deletedAt: { $ne: null } }); };
-
-  schema.methods.softDelete = function() {
-    this.deletedAt = new Date();
-    return this.save();
-  };
-};
-
-// Aplicar
-userSchema.plugin(softDeletePlugin);
-```
-
-Migrar controllers para usar `.active()` por padrão. `findById` ainda retorna deletados — usar `findOne({ _id, deletedAt: null })`.
-
----
-
-## 4. Validador de presença
-
-**Esforço:** 2h
-
-### Problema
-
-[User.js](../../backend/api/models/User.js) permite `presenca.faltas > presenca.aulasTotais` — impossível na realidade.
+**Por quê:** Garantir que dados podem ser recuperados em caso de corrupção/delete acidental.
 
 ### Remediação
 
-```javascript
-// User.js dentro de materiaMatriculadaSchema
-presenca: {
-  aulasTotais: { type: Number, required: true, min: 0 },
-  faltas: { type: Number, default: 0, required: true, min: 0 }
-},
-// Validador no nível do subdoc
-materiaMatriculadaSchema.pre('validate', function(next) {
-  if (this.presenca.faltas > this.presenca.aulasTotais) {
-    return next(new Error('Faltas não pode exceder aulasTotais'));
-  }
-  next();
-});
-```
+1. **Verificação periódica:** Restaurar snapshot Atlas em staging ambiente mensalmente (manual ou via script).
 
----
-
-## 5. Backup e restore
-
-**Esforço:** 4h
-
-### Remediação
-
-MongoDB Atlas (tier pago) já oferece backup contínuo. Garantir:
-
-1. **Verificação periódica** — restaurar snapshot em ambiente de staging mensalmente.
-2. **Backup adicional para S3/R2** via GitHub Actions:
-
+2. **Backup adicional para S3/R2** (opcional, mas recomendado):
 ```yaml
 # .github/workflows/db-backup.yml
 on:
@@ -206,67 +68,66 @@ jobs:
           aws s3 cp backup.gz s3://appfatec-backups/db/$(date +%F).gz
 ```
 
-3. **Runbook de restore** em `docs/ops/disaster-recovery.md` (criar).
+3. **Runbook:** Criar `docs/database/disaster-recovery.md` com passo-a-passo de restore.
+
+### Como verificar
+
+Documentação de restore existe e foi testado pelo menos 1x.
 
 ---
 
-## 6. Remover índices especulativos
+## 3. Remover índices especulativos
 
-**Esforço:** 30m
+**Por quê:** Índices com baixa seletividade (ex: `{role:1}` com 3 valores) degradam performance de writes sem benefício.
 
-### Problema
+### Evidência
 
-[User.js:174-177](../../backend/api/models/User.js#L174-L177) tem `{ role: 1 }` — só 3 valores, baixa seletividade, custo de write inútil.
-
-[Activity.js:71-74](../../backend/api/models/Activity.js#L71-L74) tem `{ date: 1 }` (redundante com composto `{student, date}`) e `{ type: 1 }` (sem query conhecida).
-
-### Remediação
-
-Via migração:
+[`User.js:174-177`](../../backend/api/models/User.js#L174-L177) tem:
 ```javascript
-async up(db) {
-  await db.collection('users').dropIndex('role_1');
-  await db.collection('activities').dropIndex('date_1');
-  await db.collection('activities').dropIndex('type_1');
-}
+userSchema.index({ cpf: 1 });      // ✓ necessário (login)
+userSchema.index({ ra: 1 });       // ✓ necessário (lookup)
+userSchema.index({ email: 1 });    // ✓ necessário (lookup)
+userSchema.index({ role: 1 });     // ✗ 3 valores, baixa seletividade
 ```
 
-Remover declarações dos models.
-
----
-
-## 7. `progressoCurso` nunca atualizado
-
-**Esforço:** 2h
-
-### Problema
-
-[User.js:128-132](../../backend/api/models/User.js#L128-L132) tem `progressoCurso` com default `0`, mas nada no código atualiza. Frontend sempre mostra 0%.
-
-### Remediação
-
-**Calcular on-the-fly** em [studentController.js](../../backend/api/controllers/studentController.js) (como já é feito com `averageGrade`):
-
+[`Activity.js:71-74`](../../backend/api/models/Activity.js#L71-L74) tem:
 ```javascript
-const materiasCompletas = student.materias.filter(m =>
-  m.notas?.P1 != null && m.notas?.P2 != null && m.notas?.P3 != null
-).length;
-const progressoCurso = student.materias.length > 0
-  ? Math.round((materiasCompletas / student.materias.length) * 100)
-  : 0;
+activitySchema.index({ student: 1, date: 1 });  // ✓ necessário (query principal)
+activitySchema.index({ subject: 1 });           // ? avaliar se é usado
+activitySchema.index({ date: 1 });              // ✗ redundante com composto
+activitySchema.index({ type: 1 });              // ✗ sem query conhecida (exam/assignment/presentation)
 ```
 
-Remover campo `progressoCurso` do schema via migração (não armazenar derivados).
+### Remediação
+
+Remover `{role:1}`, `Activity.{date:1, type:1}`. Manter apenas índices para query patterns reais.
+
+```javascript
+// models/User.js - REMOVER:
+// userSchema.index({ role: 1 });
+
+// models/Activity.js - REMOVER:
+// activitySchema.index({ date: 1 });
+// activitySchema.index({ type: 1 });
+// MANTER:
+activitySchema.index({ student: 1, date: 1 });
+// AVALIAR (apenas se há query por subject):
+// activitySchema.index({ subject: 1 });
+```
+
+### Como verificar
+
+`db.users.getIndexes()` não retorna índice `role_1`.
 
 ---
 
-## 8. Profiler de queries lentas
+## 4. Profiler de queries lentas
 
-**Esforço:** 1h
+**Por quê:** Identificar queries que degradam performance em staging/dev.
 
 ### Remediação
 
-Em [config/database.js](../../backend/api/config/database.js), apenas em dev/staging:
+Ativar debug mode em [`config/database.js`](../../backend/api/config/database.js) apenas em dev/staging:
 
 ```javascript
 if (process.env.NODE_ENV !== 'production') {
@@ -274,84 +135,102 @@ if (process.env.NODE_ENV !== 'production') {
     const start = Date.now();
     return () => {
       const ms = Date.now() - start;
-      if (ms > 100) console.warn(`[SLOW QUERY ${ms}ms] ${collectionName}.${method}`, query);
+      if (ms > 100) {
+        console.warn(`[SLOW QUERY ${ms}ms] ${collectionName}.${method}`);
+      }
     };
   });
 }
 ```
 
-Em produção, usar MongoDB Atlas Performance Advisor (já incluso no tier).
+**Em produção:** Usar MongoDB Atlas Performance Advisor (já incluído no tier pago).
+
+### Como verificar
+
+Ativar em staging → rodar testes → observar logs para queries > 100ms.
 
 ---
 
-## 9. Naming conventions
+## 5. Naming conventions
 
-**Esforço:** 2h
+**Por quê:** Evitar confusão entre campos português vs inglês, padrões de nomes.
 
 ### Problema
 
-Inconsistência: campos em português (`materias`, `notas`) vs enums em inglês (`exam`, `assignment`), `faltas` raiz vs `presenca.faltas`.
+Inconsistência: `materias`, `notas` (português) vs `exam`, `assignment` (inglês). Campo `faltas` raiz duplicado vs `presenca.faltas`.
 
 ### Remediação
 
-Criar [docs/conventions/database.md](../conventions/database.md) (link a partir daqui quando criado):
+Criar `docs/database/naming-conventions.md`:
 
-- Campos de domínio: português (alinhado com SIGA/FATEC).
-- Enums e tipos técnicos: inglês.
-- Collections: PascalCase singular (`User`, não `Users`).
-- Índices: nome auto do Mongo (`field_1`).
-- Timestamps: `createdAt`, `updatedAt` (camelCase).
+```markdown
+# Database Naming Conventions
 
----
-
-## 10. Encryption de PII (futuro)
-
-**Esforço:** 8h
-**Prioridade:** P3 — apenas se análise LGPD indicar necessidade.
-
-### Notas
-
-- CPF é PII regulado. Hoje em plaintext.
-- Considerar [MongoDB Client-Side Field Level Encryption (CSFLE)](https://www.mongodb.com/docs/manual/core/csfle/) em vez de encryption custom em hooks (não quebra queries por igualdade com Deterministic Encryption).
-- Decisão exige consulta jurídica — não implementar especulativamente.
-
----
-
-## 11. Refactor `materias` embedded (futuro)
-
-**Esforço:** Significativo (refactor de modelo principal)
-**Prioridade:** P3 — apenas se um destes gatilhos for atingido.
-
-### Gatilhos
-
-- Média de `User.materias.length` > 50 (histórico longo).
-- Updates em notas > 20/dia/aluno (contention em document writes).
-- Payload `GET /api/student` > 500KB.
-
-### Direção (quando ocorrer)
-
-Migrar para coleção `Enrollment`:
-```javascript
-{ student: ObjectId, subject: ObjectId, semestre: Number, notas, presenca }
+- **Campos de domínio:** português (alinhado com SIGA/FATEC)
+  - `materias`, `notas`, `presenca`, `faltas`
+  
+- **Enums e tipos:** inglês
+  - `type: ['exam', 'assignment', 'presentation']`
+  - `status: ['scheduled', 'completed', 'missed']`
+  
+- **Collections:** PascalCase singular
+  - `User`, `Course`, `Subject`, `Activity` (não `Users`)
+  
+- **Timestamps:** camelCase
+  - `createdAt`, `updatedAt`, `deletedAt`
+  
+- **Índices:** nome automático do Mongo
+  - `field_1`, `field_1_otherField_1` (não nomes customizados)
 ```
 
-Indexar `{ student: 1, semestre: -1 }` para queries do dashboard. Manter `User` magro.
+### Como verificar
+
+Documento existe em `/docs/database/naming-conventions.md` com as 4 seções.
+
+---
+
+## Itens descartados de P2 (justificativa TCC)
+
+| Item | Justificativa |
+|------|---|
+| Audit Trail genérico | Sem usuários reais, não há compliance LGPD efetiva. Se necessário, simplificar para logs de nota via `GradeHistory` apenas. |
+| Soft Delete LGPD-completo | Sem usuários reais, sem direito ao esquecimento efetivo. Deletar dados é seguro em contexto TCC. |
+| Encryption de CPF | Escopo TCC aceita CPF em plaintext. Segurança de transporte via HTTPS é suficiente. Decisão exigiria análise jurídica. |
+| Validador presença (faltas ≤ aulasTotais) | Veja decisão autonoma abaixo. |
+
+### Decisão autônoma: Validador presença (P2 item #4 original)
+
+**Original:** Mongoose `pre('validate')` em subdoc não roda. Proposta era usar `pre('save')` no parent.
+
+**Decisão:** **DESCARTAR** — Justificativa:
+- Em TCC, controle de presença é manual (admin registra via formulário).
+- Data integrity rígida (faltas ≤ aulasTotais) adiciona complexidade de validação em updates parcelados.
+- Se necessário validar, fazer no **controller** antes de save (mais simples, mais claro).
+
+Se implementar no futuro: usar validador no controller, não em schema hook.
+
+---
+
+## P3 — Futuro condicional
+
+### Refactor `materias` embedded → coleção `Enrollment`
+
+**Gatilho:** Apenas se um destes cenários ocorrer:
+- > 50 alunos com > 20 updates de nota/dia (contention em document writes)
+- Payload de `GET /api/student` > 500KB
+
+**Direção:** Criar coleção `Enrollment { student, subject, semestre, notas, presenca }` com índice `{student, semestre}`.
 
 ---
 
 ## Checklist de saída do P2
 
-- [ ] `GradeHistory` model criado e hooks em controllers de nota implementados.
-- [ ] AuditLog genérico implementado para mudanças em notas/presença.
-- [ ] Paginação em todas as listagens admin.
-- [ ] Soft delete via plugin reutilizável.
-- [ ] Validador `faltas ≤ aulasTotais`.
-- [ ] Pipeline de backup + runbook de restore documentado.
-- [ ] Índices especulativos removidos via migração.
-- [ ] `progressoCurso` calculado on-the-fly (campo removido do schema).
-- [ ] Profiler de slow queries em dev/staging.
-- [ ] `docs/conventions/database.md` criado.
-- [ ] P3 (encryption, refactor de materias) com decisão registrada (fazer/adiar/descartar).
+- [ ] Paginação implementada em `/api/admin/students`, `/api/admin/subjects`, `/api/admin/courses`.
+- [ ] Backup Atlas testado 1x; restore runbook documentado.
+- [ ] Índices especulativos `{role:1}`, `Activity.{date:1, type:1}` removidos.
+- [ ] Profiler de slow queries ativado em dev/staging.
+- [ ] `docs/database/naming-conventions.md` criado e documentado.
 
 ---
 **Verificado contra:** branch `feat/api-tester-vite-shadcn`, commit `6c50324` em 2026-05-21
+**Referências:** [backend/api/models/](../../backend/api/models/), [backend/api/config/database.js](../../backend/api/config/database.js)

@@ -1,132 +1,124 @@
-# Roadmap DB — P0: Bloqueadores de Produção
+# Roadmap DB — P0: Bloqueadores de Segurança (TCC)
 
 **Escopo:** Backend — segurança crítica
 **Origem:** [database-maturity.md](./database-maturity.md)
-**Esforço total:** ~10h (2-3 dias de dev)
 
-P0 = **não negociável**. Nenhum deploy de produção sem todos resolvidos.
+P0 = **não negociável para demo/apresentação**. Resolvem riscos de segurança que podem corromper dados acadêmicos.
 
 ---
 
 ## 1. Rotas CRUD expostas sem JWT
 
-**Esforço:** 2h
 **Risco:** Crítico — qualquer requisição anônima cria/deleta alunos, cursos e disciplinas.
 
 ### Evidência
 
-Rotas administrativas em [backend/api/routes/](../../backend/api/routes/) montam controllers de mutação sem o middleware `auth`. Verificar:
+[`studentRoutes.js:10-20`](../../backend/api/routes/studentRoutes.js#L10-L20) expõe operações CRUD sem o middleware `auth`:
 
-- `POST /api/student`, `PUT /api/student/:id`, `DELETE /api/student/:id`
-- `POST /api/courses`, `PUT /api/courses/:id`, `DELETE /api/courses/:id`
-- `POST /api/subjects`, `PUT /api/subjects/:id`, `DELETE /api/subjects/:id`
+```javascript
+router.get("/all", studentController.getAllStudents);        // linha 11, sem auth
+router.post("/", studentController.createStudent);           // linha 14, sem auth
+router.put("/:id", studentController.updateStudent);         // linha 17, sem auth
+router.delete("/:id", studentController.deleteStudent);      // linha 20, sem auth
+```
+
+Análogo em `courseRoutes.js` e `subjectRoutes.js`.
 
 ### Remediação
 
-Aplicar [`middlewares/auth.js`](../../backend/api/middlewares/auth.js) em todas as rotas de mutação e introduzir middleware `requireRole('admin')` para operações administrativas.
+Aplicar middleware `auth` do [`middlewares/auth.js`](../../backend/api/middlewares/auth.js) em todas as rotas de mutação (POST, PUT, DELETE). **Escopo TCC:** apenas autenticação de JWT, sem granulação de `role` ainda.
 
 ```javascript
-// routes/courseRoutes.js
-const auth = require('../middlewares/auth');
-const requireRole = require('../middlewares/requireRole');
+// routes/studentRoutes.js
+const auth = require("../middlewares/auth");
 
-router.get('/', auth, courseController.list);
-router.post('/', auth, requireRole('admin'), courseController.create);
-router.put('/:id', auth, requireRole('admin'), courseController.update);
-router.delete('/:id', auth, requireRole('admin'), courseController.remove);
+router.get("/", auth, studentController.getStudentData);    // já tem auth ✓
+router.get("/all", auth, studentController.getAllStudents); // adicionar auth
+router.post("/", auth, studentController.createStudent);    // adicionar auth
+router.put("/:id", auth, studentController.updateStudent);  // adicionar auth
+router.delete("/:id", auth, studentController.deleteStudent); // adicionar auth
 ```
 
-`requireRole.js` (novo):
-```javascript
-module.exports = (...roles) => (req, res, next) => {
-  if (!roles.includes(req.user?.role)) {
-    return res.status(403).json({ message: 'Acesso negado' });
-  }
-  next();
-};
-```
+Aplicar mesmo padrão em `courseRoutes.js` e `subjectRoutes.js`.
 
 ### Verificação
 
-- Teste de integração: requisição sem `Authorization` → 401.
-- Requisição com JWT de `role: 'aluno'` em rota admin → 403.
+- Teste: `GET /api/student/all` sem header `Authorization` → 401 Unauthorized.
+- Teste: `DELETE /api/student/:id` com JWT válido → 200 (ou 404 se não encontrado).
 
 ---
 
 ## 2. Sem validação de Foreign Keys
 
-**Esforço:** 4h
-**Risco:** Médio-alto — órfãos garantidos, `populate()` falha silenciosamente.
+**Risco:** Médio-alto — `populate()` retorna referências inválidas; data integrity não garantida.
 
 ### Evidência
 
-[Course.js:49-52](../../backend/api/models/Course.js#L49-L52):
+[`Course.js:49-52`](../../backend/api/models/Course.js#L49-L52):
 ```javascript
 materias: [{
   type: mongoose.Schema.Types.ObjectId,
   ref: 'Subject',
-  required: true  // não valida existência
+  required: true  // requer presença, não valida que Subject existe
 }]
 ```
 
-[User.js:120-123](../../backend/api/models/User.js#L120-L123): mesmo padrão para `curso` e `materias.materia`.
+Análogo em [`User.js:120-124`](../../backend/api/models/User.js#L120-L124) para `curso` e `materias[].materia`.
 
-`POST /api/courses { materias: ["999999999999999999999999"] }` retorna 201 mesmo sem o Subject existir. Quando `GET /api/student` faz populate, retorna `undefined` e o frontend mostra "Disciplina não encontrada".
+**Cenário:** `POST /api/courses` com ObjectId inexistente em `materias` retorna 201 (created). Quando `GET /api/student` faz `populate()`, retorna `null` ou `undefined` e frontend quebra.
 
 ### Remediação
 
-**Opção A** (preferida) — validador async no schema:
+Adicionar validador `pre('save')` no schema para verificar existência de FKs:
 
 ```javascript
-// Course.js
+// models/Course.js
 courseSchema.pre('save', async function(next) {
   if (this.isModified('materias')) {
     const found = await mongoose.model('Subject').countDocuments({
       _id: { $in: this.materias }
     });
     if (found !== this.materias.length) {
-      throw new Error('Referência inválida em materias');
+      return next(new Error('Uma ou mais disciplinas não existem'));
     }
   }
   next();
 });
 ```
 
-Aplicar análogos em:
-- `User.curso` (validar Course)
-- `User.materias.materia` (validar Subject)
-- `Activity.subject` e `Activity.student` (validar existência)
-
-**Opção B** — validação no controller antes de `save()`. Menos resiliente (escapa em operações batch).
+Aplicar padrão similar em:
+- `User.curso` — validar que Course existe
+- `User.materias[].materia` — validar que Subject existe
+- `Activity.subject` e `Activity.student` — validar existência
 
 ### Verificação
 
-Teste de integração: criar Course com ObjectId inexistente → 400.
+Teste: criar Course com ObjectId inválido em `materias` → retorna 400 Bad Request com mensagem clara.
 
 ---
 
 ## 3. Sem rate limit no login
 
-**Esforço:** 1h
-**Risco:** Crítico — brute force em ~1000 CPFs leva ~1s.
+**Risco:** Crítico — brute force em ~1000 CPFs leva ~1 segundo.
 
 ### Evidência
 
-[authController.js:32-82](../../backend/api/controllers/authController.js#L32-L82) não tem proteção. Cada IP pode enviar 1000+ requisições/segundo.
+[`authController.js:32-82`](../../backend/api/controllers/authController.js#L32-L82) não tem proteção contra múltiplas tentativas. Cada IP pode enviar requisições sem limite.
 
 ### Remediação
 
+Instalar `express-rate-limit`:
 ```bash
 cd backend/api && npm install express-rate-limit
 ```
 
+Adicionar middleware em [`routes/authRoutes.js`](../../backend/api/routes/authRoutes.js):
 ```javascript
-// routes/authRoutes.js
 const rateLimit = require('express-rate-limit');
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
+  windowMs: 15 * 60 * 1000,  // 15 minutos
+  max: 5,                     // máx 5 tentativas por IP
   message: { message: 'Muitas tentativas. Tente novamente em 15 minutos.' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -135,31 +127,28 @@ const loginLimiter = rateLimit({
 router.post('/login', loginLimiter, authController.login);
 ```
 
-Considerar também rate limit global mais permissivo (100 req/min) em [server.js](../../backend/api/server.js).
-
 ### Verificação
 
-Teste: 6 logins inválidos consecutivos no mesmo IP → 6º retorna 429.
+Teste: 6 logins inválidos no mesmo IP → 6º retorna 429 Too Many Requests.
 
 ---
 
 ## 4. Backdoor CPF
 
-**Esforço:** 30m
-**Risco:** Baixo (dev-only) mas precisa sair antes de produção.
+**Risco:** Baixo (dev-only, mas precisa sair antes de apresentação).
 
 ### Evidência
 
-[authController.js:39](../../backend/api/controllers/authController.js#L39):
+[`authController.js:39`](../../backend/api/controllers/authController.js#L39):
 ```javascript
 if (!cpfValidator.isValidCpf(cpf) && cpf !== "11111111111") {
 ```
 
-CPF de dígitos repetidos bypassa validação.
+CPF `"11111111111"` (dígitos repetidos) bypassa validação de CPF.
 
 ### Remediação
 
-Remover a exceção. Se seeds dependem dele, mover lógica para `process.env.NODE_ENV !== 'production'`:
+Remover a exceção. Se seeds dependem de CPF de teste, gater por `NODE_ENV`:
 
 ```javascript
 const isTestCpf = process.env.NODE_ENV !== 'production' && cpf === '11111111111';
@@ -168,50 +157,51 @@ if (!cpfValidator.isValidCpf(cpf) && !isTestCpf) {
 }
 ```
 
-Garantir que `NODE_ENV=production` está setado em `app.yaml` e no Docker.
+Garantir que `NODE_ENV=production` (ou staging/demo) está setado no Docker e em `app.yaml`.
 
 ### Verificação
 
-Em ambiente prod, login com CPF `"11111111111"` → 400.
+Em ambiente demo/produção, login com CPF `"11111111111"` → 400 Invalid format.
 
 ---
 
-## 5. Credenciais versionadas
+## 5. Credenciais versionadas em git
 
-**Esforço:** 2h
-**Risco:** Crítico — acesso total ao banco e a buckets R2 está em git history.
+**Risco:** Crítico — acesso ao MongoDB Atlas e R2 está em git history.
 
 ### Evidência
 
-`backend/api/app.yaml` (alterado neste branch — ver `git status`) contém valores de:
-- `MONGODB_URI`
+`backend/api/app.yaml` contém (ou continha) valores reais de:
+- `MONGODB_URI` (credenciais MongoDB)
 - `JWT_SECRET`
-- `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`
+- Chaves R2 Cloudflare
 
 ### Remediação
 
-1. **Rotacionar imediatamente:**
-   - Trocar senha do usuário MongoDB Atlas que aparece na URI.
-   - Gerar novo `JWT_SECRET` (invalida todas as sessões — comunicar usuários).
-   - Revogar e regerar chaves R2 no Cloudflare.
+1. **Rotacionar segredos imediatamente:**
+   - Resetar senha do usuário MongoDB em Atlas.
+   - Gerar novo `JWT_SECRET` (sessões existentes são invalidadas).
+   - Revogar chaves R2 e gerar novas no Cloudflare.
 
-2. **Mover para Secret Manager:**
-   - Google App Engine → usar [Secret Manager](https://cloud.google.com/secret-manager).
-   - Substituir valores em `app.yaml` por referências (`env_variables: MONGODB_URI: "${SECRET_MONGODB_URI}"`) ou injetar via Cloud Build.
+2. **Remover `app.yaml` do versionamento:**
+   ```bash
+   git rm --cached backend/api/app.yaml
+   echo "backend/api/app.yaml" >> .gitignore
+   git add .gitignore && git commit -m "chore: move app.yaml to gitignore"
+   ```
+   Criar `backend/api/app.yaml.example` com placeholders.
 
-3. **Limpar git history:**
+3. **Limpar git history** (opcional, coordene com time):
    ```bash
    git filter-repo --path backend/api/app.yaml --invert-paths
-   # ou usar BFG Repo-Cleaner
    ```
-   Coordenar com o time (force-push reescreve histórico).
 
-4. **Adicionar `app.yaml` ao `.gitignore`** e criar `app.yaml.example` com placeholders.
+4. **Para deploy:** Usar Google App Engine Secret Manager ou variáveis de ambiente injetadas em tempo de build.
 
 ### Verificação
 
-- `git log --all --full-history -- backend/api/app.yaml` não mostra valores reais.
-- Tentativa de uso das credenciais antigas falha (auth rejeitada).
+- `git log --all -- backend/api/app.yaml | grep -i mongodb` retorna nada.
+- Tentativas com credenciais antigas são rejeitadas.
 
 ---
 
@@ -219,12 +209,11 @@ Em ambiente prod, login com CPF `"11111111111"` → 400.
 
 ## 6. Professor como sub-documento não-normalizado
 
-**Esforço:** 6h
-**Risco:** Médio-alto — inconsistência de dados garantida a longo prazo.
+**Risco:** Médio-alto — inconsistência de dados garantida em atualizações.
 
 ### Evidência
 
-[Subject.js:44-54](../../backend/api/models/Subject.js#L44-L54):
+[`Subject.js:44-55`](../../backend/api/models/Subject.js#L44-L55) embutido professor como sub-documento:
 ```javascript
 professor: {
   nome: { type: String, required: true },
@@ -232,7 +221,7 @@ professor: {
 }
 ```
 
-Idem em [Course.js:39-47](../../backend/api/models/Course.js#L39-L47) para `coordenador`. Professor é um sub-documento embutido — sem modelo próprio, sem FK, sem integridade referencial. Se o email muda, precisa atualizar N documentos Subject manualmente.
+Idem em [`Course.js:39-48`](../../backend/api/models/Course.js#L39-L48) para `coordenador`. Não há model `Professor` — dados são duplicados em N documentos Subject/Course. Se email do professor muda, exige UPDATE de múltiplos docs.
 
 ### Remediação
 
@@ -241,112 +230,120 @@ Criar `models/Professor.js`:
 ```javascript
 const professorSchema = new mongoose.Schema({
   nome: { type: String, required: true, trim: true },
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true,
-    match: [/^\S+@\S+\.\S+$/, 'Email inválido'] },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   cpf: { type: String, unique: true, sparse: true },
-  departamento: { type: String,
-    enum: ['Computação', 'Eletrônica', 'Mecânica', 'Eletrotécnica', 'Outro'] },
-  ativo: { type: Boolean, default: true },
+  departamento: { type: String, enum: ['Computação', 'Eletrônica', 'Mecânica'] },
+  ativo: { type: Boolean, default: true }
 }, { timestamps: true });
 
 professorSchema.index({ email: 1 });
-professorSchema.index({ ativo: 1 });
 ```
 
-Migrar `Subject.professor` e `Course.coordenador` para:
+Migrar `Subject.professor` para ObjectId ref:
 ```javascript
 professor: { type: mongoose.Schema.Types.ObjectId, ref: 'Professor', required: true }
 ```
 
-Adicionar validador de FK (análogo ao item #2) para garantir que o `Professor` existe.
+Idem para `Course.coordenador`.
 
 ### Verificação
 
-- `db.subjects.find({}).explain()` — sem sub-documento `professor` embutido.
-- Update de email do professor propaga via populate sem tocar Subject.
+- Update de email do professor em coleção Professor propaga automaticamente via populate.
+- Sem duplicação de dados.
 
 ---
 
-## 7. Campo `faltas` duplicado em `User.materias`
+## 7. Campo `faltas` duplicado em `User.materias[]`
 
-**Esforço:** 2h (schema) + migração (ver [P1 #4](./database-p1-production-readiness.md#4-estratégia-de-migrations))
-**Risco:** Médio — duas "fontes da verdade" para o mesmo dado.
+**Risco:** Médio — duas fontes da verdade para o mesmo conceito.
 
 ### Evidência
 
-[User.js:70-78](../../backend/api/models/User.js#L70-L78):
+[`User.js:70-78`](../../backend/api/models/User.js#L70-L78):
 ```javascript
-faltas: { type: Number, min: 0, default: 0 },       // campo raiz (morto)
+faltas: { type: Number, min: 0, default: 0 },       // linha 70-74, campo raiz
 presenca: {
   aulasTotais: { type: Number, required: true },
-  faltas: { type: Number, default: 0, required: true } // campo real
+  faltas: { type: Number, default: 0, required: true } // linha 75-78, campo real
 }
 ```
 
-`studentController.js` lê `presenca.faltas`; o campo raiz nunca é atualizado, mas ocupa espaço e confunde. Identificado também em P1 #4 como primeira migração candidata.
+O schema `materiaMatriculada` tem dois campos `faltas` — um na raiz (nunca atualizado) e outro em `presenca` (campo real). Ocupa espaço e confunde lógica de negócio.
 
 ### Remediação
 
-1. Remover declaração de `faltas` raiz do `materiaMatriculadaSchema`.
-2. Criar migração `migrate-mongo` para limpar docs existentes (ver [P1 #4](./database-p1-production-readiness.md#4-estratégia-de-migrations)).
+Remover declaração de `faltas` raiz do schema `materiaMatriculada`. Todas as operações devem usar `presenca.faltas` exclusivamente.
+
+```javascript
+// models/User.js - materiaMatriculadaSchema
+// REMOVER:
+// faltas: { type: Number, min: 0, default: 0 }
+
+// MANTER:
+presenca: {
+  aulasTotais: { type: Number, required: true },
+  faltas: { type: Number, default: 0, required: true }
+}
+```
 
 ### Verificação
 
-`db.users.findOne({ 'materias.faltas': { $exists: true } })` → null (nenhum doc com o campo raiz).
+`db.users.findOne()` — nenhum item de `materias` deve ter campo `faltas` na raiz.
 
 ---
 
 ## 8. Activity sem status, nota e prazo
 
-**Esforço:** 4h
-**Risco:** Médio — frontend não consegue rastrear conclusão nem integrar com notas.
+**Risco:** Médio — frontend não consegue rastrear conclusão ou integrar notas de atividades.
 
 ### Evidência
 
-[Activity.js](../../backend/api/models/Activity.js) não tem campos de:
-- status (`scheduled`, `completed`, `missed`, `cancelled`)
-- nota obtida na atividade
-- data de prazo (`dueDate`) distinta da data agendada
+[`Activity.js`](../../backend/api/models/Activity.js) tem apenas:
+- `title`, `type`, `date`, `subject`, `student`, `description`
+
+Faltam:
+- `status` (agendada, concluída, perdida, cancelada)
+- `grade` (nota obtida)
+- `dueDate` (prazo de entrega, diferente de `date`)
 
 ### Remediação
 
-Adicionar ao schema existente:
+Adicionar campos ao schema:
 
 ```javascript
-// Activity.js
-dueDate: { type: Date },          // prazo de entrega (assignments/projects)
+// models/Activity.js
+dueDate: { type: Date },
 completedDate: { type: Date },
 status: {
   type: String,
-  enum: ['scheduled', 'completed', 'missed', 'cancelled', 'postponed'],
+  enum: ['scheduled', 'completed', 'missed', 'cancelled'],
   default: 'scheduled'
 },
 grade: { type: Number, min: 0, max: 10 },
-weight: { type: Number, min: 0, max: 1, default: 1 },
 ```
 
-Adicionar índice:
+Também adicionar índice para queries comuns:
 ```javascript
-activitySchema.index({ student: 1, status: 1, date: 1 });
+activitySchema.index({ student: 1, status: 1 });
 ```
 
 ### Verificação
 
-Criar Activity via API, atualizar status para `completed` com nota → retorna corretamente em `GET /api/activities`.
+Criar Activity → atualizar `status: 'completed'` com `grade: 8.5` → verificar que GET /api/activities retorna ambos os campos.
 
 ---
 
 ## Checklist de saída do P0
 
-- [ ] Middleware `auth` + `requireRole('admin')` aplicado em todas as rotas de mutação.
-- [ ] Validador `pre('save')` em Course, User e Activity para FKs.
-- [ ] `express-rate-limit` em `/api/auth/login` (5 req / 15min / IP).
-- [ ] Backdoor CPF removido ou gated por `NODE_ENV`.
-- [ ] Segredos rotacionados, `app.yaml` fora do git, history limpo.
-- [ ] Model `Professor` criado e `Subject.professor` / `Course.coordenador` migrados para FK.
-- [ ] Campo `faltas` raiz removido de `User.materias` via migração.
+- [ ] Middleware `auth` aplicado em POST/PUT/DELETE de student, courses, subjects.
+- [ ] Validador `pre('save')` em Course, User, Activity para validação de FKs.
+- [ ] `express-rate-limit` instalado e aplicado em `/api/auth/login`.
+- [ ] Backdoor CPF removido ou gated por `NODE_ENV !== 'production'`.
+- [ ] Segredos rotacionados e `app.yaml` removido do git (`.gitignore` + `.example`).
+- [ ] Model `Professor` criado; `Subject.professor` e `Course.coordenador` migrados para ObjectId ref.
+- [ ] Campo `faltas` raiz removido de `User.materias[]`.
 - [ ] Activity schema enriquecido com `status`, `grade`, `dueDate`.
-- [ ] Testes de integração cobrindo cada item acima.
 
 ---
 **Verificado contra:** branch `feat/api-tester-vite-shadcn`, commit `6c50324` em 2026-05-21
+**Referências:** [backend/api/models/](../../backend/api/models/), [backend/api/routes/](../../backend/api/routes/), [backend/api/middlewares/auth.js](../../backend/api/middlewares/auth.js)
