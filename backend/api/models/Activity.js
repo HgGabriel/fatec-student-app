@@ -61,10 +61,37 @@ const activitySchema = new mongoose.Schema({
   },
 });
 
-// Atualiza o updatedAt antes de salvar
-activitySchema.pre("save", function (next) {
+// Atualiza updatedAt e valida integridade referencial antes de salvar
+activitySchema.pre("save", async function (next) {
   this.updatedAt = new Date();
-  next();
+
+  try {
+    // Valida subject apenas em novos documentos ou quando o campo foi alterado
+    if (this.isNew || this.isModified("subject")) {
+      const Subject = require("./Subject");
+      const count = await Subject.countDocuments({ _id: this.subject });
+      if (count === 0) {
+        const err = new Error("Disciplina não existe");
+        err.statusCode = 400;
+        return next(err);
+      }
+    }
+
+    // Valida student apenas em novos documentos ou quando o campo foi alterado
+    if (this.isNew || this.isModified("student")) {
+      const User = require("./User");
+      const count = await User.countDocuments({ _id: this.student });
+      if (count === 0) {
+        const err = new Error("Estudante não existe");
+        err.statusCode = 400;
+        return next(err);
+      }
+    }
+
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Índices para otimização de queries

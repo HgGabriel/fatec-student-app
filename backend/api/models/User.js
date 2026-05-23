@@ -161,6 +161,38 @@ userSchema.pre("save", function (next) {
   next();
 });
 
+// Valida integridade referencial de curso e matérias antes de salvar
+userSchema.pre("save", async function (next) {
+  try {
+    // Valida o curso somente quando o campo foi modificado e está preenchido
+    if (this.isModified("curso") && this.curso) {
+      const Course = require("./Course");
+      const count = await Course.countDocuments({ _id: this.curso });
+      if (count === 0) {
+        const err = new Error("Curso não existe");
+        err.statusCode = 400;
+        return next(err);
+      }
+    }
+
+    // Valida todas as matérias matriculadas somente quando o campo foi modificado
+    if (this.isModified("materias") && this.materias && this.materias.length > 0) {
+      const Subject = require("./Subject");
+      const materiaIds = this.materias.map((m) => m.materia);
+      const found = await Subject.countDocuments({ _id: { $in: materiaIds } });
+      if (found !== materiaIds.length) {
+        const err = new Error("Uma ou mais matérias não existem");
+        err.statusCode = 400;
+        return next(err);
+      }
+    }
+
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Método para comparar senhas
 userSchema.methods.comparePassword = async function (candidatePassword) {
   try {

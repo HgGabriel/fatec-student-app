@@ -291,14 +291,17 @@ describe('Activity Integration Tests', () => {
     });
 
     test('should handle missing subject gracefully', async () => {
-      // Create activity with invalid subject reference
+      // Insere diretamente via driver para simular documento órfão pré-existente
+      // (bypass do pre-save hook — FK validation bloqueia Activity.create com subject inválido)
       const invalidSubjectId = new mongoose.Types.ObjectId();
-      await Activity.create({
+      await Activity.collection.insertOne({
         title: 'Atividade sem disciplina',
         type: 'exam',
         date: new Date('2025-12-25'),
         subject: invalidSubjectId,
         student: testStudent1._id,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
 
       const response = await request(app)
@@ -369,6 +372,24 @@ describe('Activity Integration Tests', () => {
 
       expect(response.body).toHaveProperty('message');
       expect(response.body.message).toContain('inválido');
+    });
+
+    test('should return 400 when subject does not exist (FK validation)', async () => {
+      const nonExistentSubjectId = new mongoose.Types.ObjectId();
+      const newActivity = {
+        title: 'Atividade com Disciplina Inexistente',
+        type: 'exam',
+        date: '2025-12-30',
+        subject: nonExistentSubjectId.toString(),
+      };
+
+      const response = await request(app)
+        .post('/api/activities')
+        .set('Authorization', `Bearer ${authToken1}`)
+        .send(newActivity)
+        .expect(400);
+
+      expect(response.body.message).toBe('Disciplina não existe');
     });
   });
 });

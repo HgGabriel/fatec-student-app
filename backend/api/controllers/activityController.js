@@ -107,6 +107,9 @@ exports.createActivity = async (req, res) => {
 
     res.status(201).json(formattedActivity);
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ message: err.message });
+    }
     console.error('Erro ao criar atividade:', err.message);
     res.status(500).json({ message: 'Erro no servidor', error: err.message });
   }

@@ -58,6 +58,9 @@ exports.createCourse = async (req, res) => {
     await course.save();
     res.status(201).json({ message: 'Curso criado com sucesso.' });
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ message: err.message });
+    }
     console.error('Erro ao criar curso:', err.message);
     res.status(500).send('Erro no servidor');
   }

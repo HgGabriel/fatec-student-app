@@ -58,6 +58,13 @@ module.exports = (err, req, res, next) => {
     });
   }
 
+  // Erros com statusCode explícito (ex: integridade referencial, regras de negócio)
+  if (err.statusCode) {
+    return res.status(err.statusCode).json({
+      message: err.message
+    });
+  }
+
   // Erro padrão para outros casos
   res.status(500).json({
     message: 'Erro interno do servidor',

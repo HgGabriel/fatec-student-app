@@ -2,6 +2,7 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const app = require('../../server');
 const Course = require('../../models/Course');
+const Subject = require('../../models/Subject');
 
 describe('Course API Tests', () => {
   beforeAll(async () => {
@@ -14,6 +15,7 @@ describe('Course API Tests', () => {
   afterAll(async () => {
     // Limpar e fechar conexão
     await Course.deleteMany({});
+    await Subject.deleteMany({});
     await mongoose.connection.close();
   });
 
@@ -98,6 +100,49 @@ describe('Course API Tests', () => {
         .expect(400);
 
       expect(response.body.message).toBe('Todos os campos são obrigatórios.');
+    });
+
+    it('deve retornar 400 ao criar curso com matéria inexistente', async () => {
+      const courseData = {
+        nome: 'Curso com Matéria Inválida',
+        codigo: 'CMI001',
+        duracao: 4,
+        descricao: 'Teste de integridade referencial',
+        materias: [new mongoose.Types.ObjectId()]
+      };
+
+      const response = await request(app)
+        .post('/api/courses')
+        .send(courseData)
+        .expect(400);
+
+      expect(response.body.message).toBe('Uma ou mais disciplinas não existem');
+    });
+
+    it('deve criar curso com matéria existente com sucesso', async () => {
+      const subject = await Subject.create({
+        nome: 'Algoritmos e Estrutura de Dados',
+        codigo: 'AED101',
+        descricao: 'Fundamentos de algoritmos',
+        cargaHoraria: 80,
+        semestre: 1,
+        professor: { nome: 'Prof. Carlos Lima', email: 'carlos.lima@fatec.sp.gov.br' }
+      });
+
+      const courseData = {
+        nome: 'Tecnologia em Banco de Dados',
+        codigo: 'TBD001',
+        duracao: 6,
+        descricao: 'Curso de banco de dados',
+        materias: [subject._id]
+      };
+
+      const response = await request(app)
+        .post('/api/courses')
+        .send(courseData)
+        .expect(201);
+
+      expect(response.body.message).toBe('Curso criado com sucesso.');
     });
 
     it('deve retornar erro 400 quando o curso já existe', async () => {
