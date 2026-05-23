@@ -1,14 +1,26 @@
-import { Tabs } from 'expo-router';
+import { Tabs, router } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles } from 'lucide-react-native';
 import { View, Platform, useWindowDimensions } from 'react-native';
 import { Sidebar } from '@/components/Sidebar';
+import { useEffect } from 'react';
+import { isAuthenticated } from '@/lib/auth';
 
 export default function AppLayout() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const authenticated = await isAuthenticated();
+      if (!authenticated) {
+        router.replace('/');
+      }
+    };
+    checkAuth();
+  }, []);
 
   return (
     <View className="flex-1 flex-row bg-background">

@@ -11,9 +11,9 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
-import React, { useState } from 'react';
-import { login } from '@/lib/api';
-import { storeToken } from '@/lib/auth';
+import React, { useState, useEffect } from 'react';
+import { login, fetchStudentData } from '@/lib/api';
+import { storeToken, initializeAuth, removeToken } from '@/lib/auth';
 
 import MaskInput from 'react-native-mask-input';
 
@@ -21,52 +21,61 @@ export default function LoginScreen() {
   const [cpf, setCpf] = useState('');
   const [senha, setSenha] = useState('');
   const [loading, setLoading] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+
+  useEffect(() => {
+    const checkStoredSession = async () => {
+      try {
+        await initializeAuth();
+        await fetchStudentData();
+        router.replace('/dashboard');
+      } catch (error: any) {
+        // lib/api.ts normaliza erros do axios via interceptor:
+        // AxiosError.response.status → ApiError.status (topo do objeto).
+        // Usar error?.status (não error?.response?.status) é correto aqui.
+        if (error?.status === 401) {
+          await removeToken();
+        }
+      } finally {
+        setAuthChecking(false);
+      }
+    };
+    checkStoredSession();
+  }, []);
 
   const handleLogin = async () => {
-    console.log('🔐 [LOGIN] Iniciando processo de login...');
+    if (__DEV__) console.log('🔐 [LOGIN] Iniciando processo de login...');
 
     // Validação básica
     if (!cpf || !senha) {
-      console.warn('⚠️ [LOGIN] CPF ou senha vazios');
       Alert.alert('Erro', 'Preencha CPF e senha');
       return;
     }
 
     // Remove formatação do CPF (mantém apenas números)
     const cpfLimpo = cpf.replace(/\D/g, '');
-    console.log('📤 [LOGIN] CPF (limpo):', cpfLimpo);
 
     if (cpfLimpo.length !== 11) {
-      console.warn('⚠️ [LOGIN] CPF inválido (não tem 11 dígitos)');
       Alert.alert('Erro', 'CPF deve ter 11 dígitos');
       return;
     }
 
     setLoading(true);
-    console.log('⏳ [LOGIN] Enviando requisição para API...');
 
     try {
       // Chama a API de login
       const response = await login(cpfLimpo, senha);
-      console.log('✅ [LOGIN] Resposta recebida:', response);
 
       // Verifica se recebeu o token
       if (!response.token) {
-        console.error('❌ [LOGIN] Resposta não contém token!');
         throw new Error('Token não recebido do servidor');
       }
 
-      console.log('🔑 [LOGIN] Token recebido:', response.token.substring(0, 20) + '...');
-
-      // Armazena o token
+      // Armazena o token e redireciona
       await storeToken(response.token);
-      console.log('💾 [LOGIN] Token armazenado com sucesso');
-
-      // Redireciona para o dashboard
-      console.log('🎉 [LOGIN] Login bem-sucedido! Redirecionando...');
       router.replace('/dashboard');
     } catch (error: any) {
-      console.error('❌ [LOGIN] Erro durante o login:', error);
+      if (__DEV__) console.error('❌ [LOGIN] Erro durante o login:', error);
 
       let errorMessage = 'Erro ao fazer login. Tente novamente.';
 
@@ -74,17 +83,17 @@ export default function LoginScreen() {
         errorMessage = error.message;
       }
 
+      // lib/api.ts normaliza erros do axios: ApiError.status === error.response.status
+      // Não usar error.response?.status aqui — o interceptor já expõe em error.status
       if (error.status === 401) {
         errorMessage = 'CPF ou senha inválidos';
       } else if (error.status === 0) {
         errorMessage = 'Erro de conexão. Verifique sua internet e se o servidor está rodando.';
       }
 
-      console.error('❌ [LOGIN] Mensagem de erro:', errorMessage);
       Alert.alert('Erro no Login', errorMessage);
     } finally {
       setLoading(false);
-      console.log('🏁 [LOGIN] Processo finalizado');
     }
   };
 
@@ -92,6 +101,17 @@ export default function LoginScreen() {
     // Aqui você integraria com Azure AD / Microsoft Identity
     alert('Login com Microsoft em desenvolvimento');
   };
+
+  if (authChecking) {
+    return (
+      <>
+        <Stack.Screen options={{ title: 'Login', headerShown: false }} />
+        <View className="flex-1 items-center justify-center bg-background">
+          <ActivityIndicator size="large" color="#d71921" />
+        </View>
+      </>
+    );
+  }
 
   return (
     <>

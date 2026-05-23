@@ -7,17 +7,31 @@
 
 Toda comunicação frontend↔backend segue o mesmo pipeline: tela monta → hook chama função em `lib/api.ts` → axios singleton envia request com `Authorization` header em `defaults` → middleware decoda JWT → controller responde. Não há cache, não há retry no cliente, não há refetch automático.
 
+## Sequência: boot do app (sessão existente)
+
+```
+[index.tsx — mount]
+  checkStoredSession()                              ─ index.tsx:26
+    └─ initializeAuth()                             ─ auth.ts:68
+         └─ getToken() → AsyncStorage.getItem('@appfatec:token')
+         └─ setAuthToken(token) → apiClient.defaults.headers.Authorization
+    └─ fetchStudentData()                           ─ api.ts:165
+         GET /api/student (Authorization injetado)
+         ├─ 200 → router.replace('/dashboard')
+         └─ 401 → removeToken() → exibe tela de login
+```
+
 ## Sequência: login → primeira tela autenticada
 
 ```
 [index.tsx]
-  handleLogin                                       ─ index.tsx:25
+  handleLogin                                       ─ index.tsx:40
     └─ login(cpf, senha)                            ─ api.ts:135
          POST /api/auth/login → { token, user }
     └─ storeToken(token)                            ─ auth.ts:11
          ├─ AsyncStorage.setItem('@appfatec:token')
          └─ setAuthToken(token) → apiClient.defaults.headers.Authorization
-    └─ router.replace('/dashboard')                 ─ index.tsx:67
+    └─ router.replace('/dashboard')                 ─ index.tsx:82
 
 [(app)/dashboard.tsx]
   useStudent()                                      ─ hooks/useStudent.ts:28
@@ -36,7 +50,7 @@ Toda comunicação frontend↔backend segue o mesmo pipeline: tela monta → hoo
 
 ## Invariantes e decisões
 
-- **Token vive em `apiClient.defaults.headers`, não em interceptor.** Decisão consciente: simplicidade. Consequência: depende de `setAuthToken` ter sido chamado antes do primeiro request — coberto por `storeToken` (login) e *deveria* ser coberto por `initializeAuth` (boot), mas hoje não é. Ver pegadinhas.
+- **Token vive em `apiClient.defaults.headers`, não em interceptor.** Decisão consciente: simplicidade. Consequência: depende de `setAuthToken` ter sido chamado antes do primeiro request — coberto por `storeToken` (login) e por `initializeAuth` (boot, via `checkStoredSession` em `index.tsx:26`).
 - **Hooks não fazem cache.** Cada `useStudent()` montado dispara `GET /api/student` novamente. `refetch` força refetch manual (pull-to-refresh). Não há SWR/React Query.
 - **Erros de API são normalizados** em [`api.ts:73-115`](../../frontend/lib/api.ts#L73-L115) para `ApiError { message, status, data }`. Hooks consomem só `message` (ver [useStudent.ts:44-46](../../frontend/hooks/useStudent.ts#L44-L46)).
 - **`storage key` é `@appfatec:token`** ([`auth.ts:5`](../../frontend/lib/auth.ts#L5)) — nome estável; mudar quebra sessões existentes.
@@ -49,10 +63,10 @@ Toda comunicação frontend↔backend segue o mesmo pipeline: tela monta → hoo
 
 ## Pegadinhas conhecidas
 
-- **`isAuthenticated()` e `initializeAuth()` nunca são chamados.** Existem exportados em [`auth.ts:54,68`](../../frontend/lib/auth.ts#L54-L78), mas grep no app não encontra consumidor. O `index.tsx` não chama `isAuthenticated` no mount: ver [`app/index.tsx`](../../frontend/app/index.tsx), não há `useEffect` para isso. Consequência prática: ao reabrir o app, o usuário sempre cai na tela de login, mesmo com token válido no AsyncStorage; e se conseguisse pular o login, o `Authorization` não estaria injetado no axios (porque ninguém chamou `setAuthToken` no boot).
 - **`apiClient.interceptors.request`** ([`api.ts:62-70`](../../frontend/lib/api.ts#L62-L70)) é um no-op — só retorna `config`. Token é injetado por `setAuthToken` em `defaults`, não pelo interceptor. Não adicione lógica de token aqui sem entender essa decisão.
 - **Sem refresh token.** Quando o JWT expira, próxima request retorna 401 → `ApiError.message = "Authentication required..."` → hook expõe error. Não há retry, não há logout automático, não há redirect — a tela precisa tratar manualmente.
 - **`req.user.id` (não `req.userId`).** O middleware seta `req.user = decoded.user` ([`auth.js:41`](../../backend/api/middlewares/auth.js#L41)); todos os controllers usam `req.user.id`.
+- **Guard em `(app)/_layout.tsx` verifica existência de token, não validade.** A validação real (chamada à API) ocorre apenas no boot em `index.tsx`. Se um token expirado for o único no AsyncStorage, o guard passa, mas a primeira request autenticada retorna 401. Não há handler global de 401 que forçe logout — cada tela trata o erro individualmente.
 
 ## Não coberto
 
@@ -61,5 +75,5 @@ Toda comunicação frontend↔backend segue o mesmo pipeline: tela monta → hoo
 - Fluxo de upload (multipart) → [modules/avatar-upload.md](../modules/avatar-upload.md).
 
 ---
-**Verificado contra:** `0c757b1` em 2026-05-18
-**Arquivos cobertos:** frontend/lib/auth.ts, frontend/lib/api.ts, frontend/hooks/useStudent.ts, frontend/hooks/useActivities.ts, frontend/app/index.tsx, backend/api/middlewares/auth.js
+**Verificado contra:** `0c757b1` em 2026-05-18 · atualizado em 2026-05-23 (feature/01-endurecimento-autenticacao — persistência de sessão)
+**Arquivos cobertos:** frontend/lib/auth.ts, frontend/lib/api.ts, frontend/hooks/useStudent.ts, frontend/hooks/useActivities.ts, frontend/app/index.tsx, frontend/app/(app)/_layout.tsx, backend/api/middlewares/auth.js

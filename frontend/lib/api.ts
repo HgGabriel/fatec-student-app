@@ -134,26 +134,18 @@ export const setAuthToken = (token: string | null): void => {
  */
 export const login = async (cpf: string, senha: string): Promise<LoginResponse> => {
   try {
-    console.log('🌐 [API] Enviando requisição de login para:', `${API_BASE_URL}/api/auth/login`);
-    console.log('📤 [API] Dados:', { cpf, senha });
-
     const response = await apiClient.post<LoginResponse>('/api/auth/login', {
       cpf,
       senha,
     });
 
-    console.log('📡 [API] Resposta recebida:', response.status, response.statusText);
-    console.log('📥 [API] Dados da resposta:', response.data);
-
     // Automatically set token after successful login
     if (response.data.token) {
       setAuthToken(response.data.token);
-      console.log('🔑 [API] Token configurado no axios');
     }
 
     return response.data;
   } catch (error) {
-    console.error('❌ [API] Erro na requisição de login:', error);
     throw error;
   }
 };
@@ -164,22 +156,9 @@ export const login = async (cpf: string, senha: string): Promise<LoginResponse> 
  */
 export const fetchStudentData = async (): Promise<Student> => {
   try {
-    console.log('🌐 [API] Buscando dados do estudante...');
-    console.log(
-      '🔑 [API] Token no header:',
-      apiClient.defaults.headers.common['Authorization'] ? 'Presente' : 'Ausente'
-    );
-
     const response = await apiClient.get<Student>('/api/student');
-
-    console.log('📡 [API] Resposta recebida:', response.status);
-    console.log('📥 [API] Dados do estudante:', response.data);
-
     return response.data;
   } catch (error: any) {
-    console.error('❌ [API] Erro ao buscar dados do estudante:', error);
-    console.error('❌ [API] Status:', error.response?.status);
-    console.error('❌ [API] Mensagem:', error.response?.data);
     throw error;
   }
 };

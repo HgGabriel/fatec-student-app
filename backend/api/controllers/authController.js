@@ -46,22 +46,18 @@ exports.login = async (req, res) => {
 
   try {
     const user = await User.findOne({ cpf: cpfLimpo }).select("+senha");
-    console.log("🔍 [AUTH] Usuário encontrado:", user ? "Sim" : "Não");
 
     if (!user) {
-      console.log("❌ [AUTH] Usuário não encontrado");
       return res.status(401).json({ message: "CPF ou senha inválidos." });
     }
 
     const isMatch = await bcrypt.compare(senha, user.senha);
     if (!isMatch) {
-      console.log("❌ [AUTH] Senha inválida");
       return res.status(401).json({ message: "CPF ou senha inválidos." });
     }
 
     // Mongoose fornece user.id como getter que retorna _id.toString()
     const userId = user.id || user._id.toString();
-    console.log("🔑 [AUTH] User ID para token:", userId);
 
     const payload = {
       user: {
@@ -69,11 +65,8 @@ exports.login = async (req, res) => {
       },
     };
 
-    console.log("🔑 [AUTH] Payload do token:", JSON.stringify(payload));
-
     jwt.sign(payload, jwtSecret, { expiresIn: jwtExpiration }, (err, token) => {
       if (err) throw err;
-      console.log("✅ [AUTH] Token criado com sucesso");
       res.json({ token });
     });
   } catch (err) {

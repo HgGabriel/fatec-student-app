@@ -5,6 +5,7 @@
  * (a) GET /api/student/all sem Authorization → 401
  * (b) 6ª tentativa de login inválida → 429 (rate limit)
  * (c) Login com CPF 11111111111 em NODE_ENV=production → 400
+ * (d) Login válido → token → GET /api/student/all → 200 (caminho positivo)
  */
 
 const request = require('supertest');
@@ -63,7 +64,16 @@ describe('Auth Security Tests', () => {
   });
 
   describe('(c) Backdoor CPF bloqueado em produção', () => {
-    test('retorna 400 para CPF 11111111111 quando NODE_ENV=production', async () => {
+    /**
+     * Caso A: NODE_ENV=production → CPF 11111111111 deve ser rejeitado pelo validador
+     * (o ramo isTestCpf não é ativado, então o algoritmo de dígito verificador rejeita).
+     *
+     * Caso B: NODE_ENV=development → CPF 11111111111 bypassa a validação de formato
+     * (isTestCpf=true) e chega na busca no banco, retornando 401 "CPF ou senha inválidos"
+     * porque o usuário não existe — prova que o ramo isTestCpf realmente foi ativado.
+     * Se o backdoor não estivesse protegido, caso A retornaria 401 em vez de 400.
+     */
+    test('Caso A: retorna 400 para CPF 11111111111 quando NODE_ENV=production', async () => {
       const originalEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
       try {
@@ -71,8 +81,26 @@ describe('Auth Security Tests', () => {
           .post('/api/auth/login')
           .send({ cpf: '11111111111', senha: 'qualquer' })
           .expect(400);
-        expect(res.body).toHaveProperty('message');
         expect(res.body.message).toBe('Formato de CPF inválido.');
+      } finally {
+        process.env.NODE_ENV = originalEnv;
+      }
+    });
+
+    test('Caso B: retorna 401 para CPF 11111111111 quando NODE_ENV=development (bypass de formato ativado, usuário inexistente)', async () => {
+      // Garante que nenhum usuário com CPF 11111111111 existe
+      await User.deleteMany({ cpf: '11111111111' });
+
+      const originalEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'development';
+      try {
+        // isTestCpf=true → validação de formato ignorada → busca no banco → 401
+        // Se isTestCpf não funcionasse, o CPF passaria pelo validador e retornaria 400
+        const res = await request(authApp)
+          .post('/api/auth/login')
+          .send({ cpf: '11111111111', senha: 'qualquer' })
+          .expect(401);
+        expect(res.body.message).toBe('CPF ou senha inválidos.');
       } finally {
         process.env.NODE_ENV = originalEnv;
       }
@@ -80,6 +108,20 @@ describe('Auth Security Tests', () => {
   });
 
   describe('(b) Rate limit no login', () => {
+    /**
+     * ⚠️ Fragilidade de design do teste:
+     *
+     * O `loginLimiter` (express-rate-limit) mantém seu contador em memória, vinculado
+     * à instância do módulo. Se este describe reutilizasse o `authApp` compartilhado
+     * no topo do arquivo, qualquer requisição prévia a `/api/auth/login` (de outros
+     * describes ou de runs anteriores no mesmo processo) consumiria cota do limiter —
+     * tornando o teste não-determinístico.
+     *
+     * Solução: `jest.isolateModules` força um novo require do módulo de rotas,
+     * criando uma instância nova do `loginLimiter` com contador zerado.
+     * Qualquer reutilização de `rateLimitApp` entre testes desta suite quebraria a
+     * isolação — nunca passe `rateLimitApp` para outros describes.
+     */
     let rateLimitApp;
 
     beforeAll(() => {
@@ -104,6 +146,43 @@ describe('Auth Security Tests', () => {
         .send({ cpf: validCPF, senha: 'senhaErrada' })
         .expect(429);
       expect(res.body).toHaveProperty('message');
+    });
+  });
+
+  describe('(d) Rota autenticada — caminho positivo', () => {
+    /**
+     * Garante que uma regressão que quebre o middleware `auth` (ex.: erro de import)
+     * seja detectada — os casos negativos (a), (b), (c) passariam mesmo sem o middleware.
+     */
+    test('login válido → token → GET /api/student/all → 200', async () => {
+      const senhaPlana = 'Senha@Teste123';
+
+      // Cria usuário; o pre-save hook do User model faz o hash da senha automaticamente
+      await User.create({
+        nome: 'Aluno Positivo',
+        cpf: validCPF,
+        senha: senhaPlana,
+        email: 'aluno.positivo@fatec.sp.gov.br',
+        ra: '0001234567001',
+        role: 'aluno',
+      });
+
+      // Login — authApp não recebeu requisições com validCPF nesta suite, contador zerado
+      const loginRes = await request(authApp)
+        .post('/api/auth/login')
+        .send({ cpf: validCPF, senha: senhaPlana })
+        .expect(200);
+
+      expect(loginRes.body).toHaveProperty('token');
+      const { token } = loginRes.body;
+
+      // Rota autenticada — middleware auth deve aceitar o token e retornar 200
+      const res = await request(studentApp)
+        .get('/api/student/all')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(Array.isArray(res.body)).toBe(true);
     });
   });
 });

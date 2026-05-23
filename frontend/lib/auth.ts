@@ -48,8 +48,14 @@ export const removeToken = async (): Promise<void> => {
 };
 
 /**
- * Check if user is authenticated by verifying token existence
- * @returns true if token exists, false otherwise
+ * Check if user is authenticated by verifying token existence in AsyncStorage.
+ *
+ * ⚠️ NÃO valida o token com o servidor — apenas verifica se existe um valor
+ * armazenado. Um token expirado ou revogado retorna `true` aqui.
+ * Para validação real, chame uma rota autenticada (ex.: `fetchStudentData()`)
+ * e trate o 401 de resposta.
+ *
+ * @returns true if a token string is stored, false otherwise
  */
 export const isAuthenticated = async (): Promise<boolean> => {
   try {
