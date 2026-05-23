@@ -7,16 +7,9 @@ const studentCheck = require("../middlewares/studentCheck");
 // Rota para obter dados do aluno autenticado (requer autenticação)
 router.get("/", auth, studentController.getStudentData);
 
-// Rota para obter todos os alunos (sem autenticação para testes)
-router.get("/all", studentController.getAllStudents);
-
-// Rota para criar aluno (sem autenticação para permitir cadastro)
-router.post("/", studentController.createStudent);
-
-// Rota para atualizar aluno (sem autenticação para testes)
-router.put("/:id", studentController.updateStudent);
-
-// Rota para deletar aluno (sem autenticação para testes)
-router.delete("/:id", studentController.deleteStudent);
+router.get("/all", auth, studentController.getAllStudents);
+router.post("/", auth, studentController.createStudent);
+router.put("/:id", auth, studentController.updateStudent);
+router.delete("/:id", auth, studentController.deleteStudent);
 
 module.exports = router;

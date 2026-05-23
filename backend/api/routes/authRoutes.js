@@ -1,8 +1,18 @@
 const express = require('express');
 const router = express.Router();
+const rateLimit = require('express-rate-limit');
 const authController = require('../controllers/authController');
 
-// Rota de login
-router.post('/login', authController.login);
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({ message: 'Muitas tentativas de login. Tente novamente em 15 minutos.' });
+  },
+});
 
-module.exports = router; 
+router.post('/login', loginLimiter, authController.login);
+
+module.exports = router;

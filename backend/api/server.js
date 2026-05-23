@@ -35,6 +35,7 @@ const subjectRoutes = require("./routes/subjectRoutes");
 const courseRoutes = require("./routes/courseRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
+const internalRoutes = require("./routes/internalRoutes");
 
 const app = express();
 
@@ -54,6 +55,7 @@ app.use("/api/subjects", subjectRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/activities", activityRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/internal", internalRoutes);
 
 app.use(errorHandler);
 
