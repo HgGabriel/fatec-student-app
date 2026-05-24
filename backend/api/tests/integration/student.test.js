@@ -17,6 +17,7 @@ const express = require('express');
 const User = require('../../models/User');
 const Course = require('../../models/Course');
 const Subject = require('../../models/Subject');
+const Professor = require('../../models/Professor');
 const { jwtSecret } = require('../../config/auth');
 const studentRoutes = require('../../routes/studentRoutes');
 const auth = require('../../middlewares/auth');
@@ -50,6 +51,7 @@ describe('Student Integration Tests', () => {
     await User.deleteMany({});
     await Course.deleteMany({});
     await Subject.deleteMany({});
+    await Professor.deleteMany({});
     await mongoose.connection.close();
   });
 
@@ -58,6 +60,7 @@ describe('Student Integration Tests', () => {
     await User.deleteMany({});
     await Course.deleteMany({});
     await Subject.deleteMany({});
+    await Professor.deleteMany({});
 
     // Create test course
     testCourse = await Course.create({
@@ -68,6 +71,18 @@ describe('Student Integration Tests', () => {
       materias: [],
     });
 
+    // PRD 03: professor agora é ref(Professor) — criar documento antes do Subject
+    const prof1 = await Professor.create({
+      nome: 'Prof. Dr. Carlos Mendes',
+      email: 'carlos.mendes@fatec.sp.gov.br',
+      departamento: 'Computação',
+    });
+    const prof2 = await Professor.create({
+      nome: 'Prof. Dra. Ana Silva',
+      email: 'ana.silva@fatec.sp.gov.br',
+      departamento: 'Computação',
+    });
+
     // Create test subjects
     testSubject1 = await Subject.create({
       nome: 'Banco de Dados',
@@ -75,10 +90,7 @@ describe('Student Integration Tests', () => {
       descricao: 'Disciplina sobre modelagem e gerenciamento de bancos de dados',
       cargaHoraria: 80,
       semestre: 3,
-      professor: {
-        nome: 'Prof. Dr. Carlos Mendes',
-        email: 'carlos.mendes@fatec.sp.gov.br',
-      },
+      professor: prof1._id,
     });
 
     testSubject2 = await Subject.create({
@@ -87,10 +99,7 @@ describe('Student Integration Tests', () => {
       descricao: 'Disciplina sobre desenvolvimento web com tecnologias modernas',
       cargaHoraria: 80,
       semestre: 4,
-      professor: {
-        nome: 'Prof. Dra. Ana Silva',
-        email: 'ana.silva@fatec.sp.gov.br',
-      },
+      professor: prof2._id,
     });
 
     // Create test student with grades and attendance
@@ -102,7 +111,6 @@ describe('Student Integration Tests', () => {
       nome: 'João Silva Santos',
       email: 'joao.santos@fatec.sp.gov.br',
       curso: testCourse._id,
-      progressoCurso: 68,
       fotoPerfil: 'https://example.com/photo.jpg',
       materias: [
         {
@@ -196,7 +204,10 @@ describe('Student Integration Tests', () => {
       expect(response.body.ra).toBe('0050482311001');
       expect(response.body.email).toBe('joao.santos@fatec.sp.gov.br');
       expect(response.body.profilePhoto).toBe('https://example.com/photo.jpg');
-      expect(response.body.courseProgress).toBe(68);
+      // PRD 04: courseProgress agora é calculado on-the-fly como
+       // round(materiasComP1+P2+P3 / total * 100). Dos dois subjects de teste,
+       // apenas o segundo (P1, P2, P3 não-nulos) é "completo" → 1/2 = 50%.
+      expect(response.body.courseProgress).toBe(50);
       expect(response.body.courseName).toBe('Análise e Desenvolvimento de Sistemas');
       expect(response.body.totalSubjects).toBe(2);
     });
@@ -277,13 +288,12 @@ describe('Student Integration Tests', () => {
       // Create student with no grades
       const studentNoGrades = await User.create({
         role: 'aluno',
-        cpf: '22233344455', // Valid CPF for testing
+        cpf: '52998224725', // Valid CPF for testing
         senha: 'senha123',
         ra: '0050482311002',
         nome: 'Maria Oliveira',
         email: 'maria.oliveira@fatec.sp.gov.br',
         curso: testCourse._id,
-        progressoCurso: 10,
         fotoPerfil: '',
         materias: [],
       });

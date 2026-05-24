@@ -144,12 +144,8 @@ const userSchema = new mongoose.Schema({
   fotoPerfil: {
     type: String,
   },
-  progressoCurso: {
-    type: Number,
-    min: 0,
-    max: 100,
-    default: 0,
-  },
+  // progressoCurso removido (PRD 04): campo nunca era mantido, agora é calculado
+  // on-the-fly em studentController a partir das matérias com P1/P2/P3 não-nulas.
 // N-3: createdAt/updatedAt gerenciados pelo Mongoose.
 }, { timestamps: true });
 
@@ -206,7 +202,8 @@ userSchema.methods.comparePassword = function (candidatePassword) {
 
 // S-2: cpf, ra e email já têm unique: true — índice único implícito do Mongoose.
 // Definir .index() explícito sobre os mesmos campos cria definições duplicadas.
-// Mantemos apenas role, que não tem unique e se beneficia do índice para filtros de listagem.
-userSchema.index({ role: 1 });
+// PRD 04: índice em curso suporta GET /api/admin/students?course=...
+// PRD 04: índice em role removido — query patterns reais não justificam (baixa seletividade).
+userSchema.index({ curso: 1 });
 
 module.exports = mongoose.model("User", userSchema);

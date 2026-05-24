@@ -73,7 +73,6 @@ describe('Authentication Integration Tests', () => {
       nome: 'João Silva Santos',
       email: 'joao.santos@fatec.sp.gov.br',
       curso: testCourse._id,
-      progressoCurso: 50,
       materias: [],
     });
   });

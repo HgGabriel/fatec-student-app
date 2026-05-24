@@ -75,4 +75,7 @@ subjectSchema.pre('save', async function(next) {
   next();
 });
 
-module.exports = mongoose.model('Subject', subjectSchema); 
+// PRD 04: índice em semestre suporta GET /api/subjects?semester=...
+subjectSchema.index({ semestre: 1 });
+
+module.exports = mongoose.model('Subject', subjectSchema);

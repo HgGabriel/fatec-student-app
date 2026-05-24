@@ -63,6 +63,7 @@ exports.getStudentData = async (req, res) => {
     let countNotas = 0;
     let totalAulas = 0;
     let totalFaltas = 0;
+    let materiasCompletas = 0;
 
     // Iterar sobre todas as matérias para calcular agregados
     student.materias.forEach((materiaMatriculada) => {
@@ -75,6 +76,15 @@ exports.getStudentData = async (req, res) => {
             countNotas++;
           }
         });
+
+        // PRD 04: matéria conta como completa quando P1, P2 e P3 estão presentes.
+        if (
+          notas.P1 !== null && notas.P1 !== undefined &&
+          notas.P2 !== null && notas.P2 !== undefined &&
+          notas.P3 !== null && notas.P3 !== undefined
+        ) {
+          materiasCompletas++;
+        }
       }
 
       // Calcular frequência e faltas
@@ -83,6 +93,12 @@ exports.getStudentData = async (req, res) => {
         totalFaltas += materiaMatriculada.presenca.faltas || 0;
       }
     });
+
+    // PRD 04: progressoCurso calculado on-the-fly (campo removido do schema User).
+    const progressoCurso =
+      student.materias.length > 0
+        ? Math.round((materiasCompletas / student.materias.length) * 100)
+        : 0;
 
     // Calcular média geral (ignorando notas null)
     const averageGrade =
@@ -102,7 +118,7 @@ exports.getStudentData = async (req, res) => {
       ra: student.ra,
       email: student.email,
       profilePhoto: student.fotoPerfil || "",
-      courseProgress: student.progressoCurso || 0,
+      courseProgress: progressoCurso,
       courseName: student.curso ? student.curso.nome : "",
       averageGrade: averageGrade,
       attendanceRate: attendanceRate,
@@ -197,7 +213,7 @@ exports.createStudent = async (req, res) => {
 };
 
 // B-2: campos editáveis por um admin via PUT /api/students/:id
-// Campos sensíveis (role, materias, curso, progressoCurso) ficam de fora para
+// Campos sensíveis (role, materias, curso) ficam de fora para
 // prevenir escalada de privilégio e corrupção acidental de dados.
 const ALLOWED_STUDENT_UPDATES = ['nome', 'email', 'fotoPerfil', 'senha', 'ra', 'cpf'];
 

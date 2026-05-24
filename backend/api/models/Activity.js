@@ -130,10 +130,10 @@ activitySchema.pre("save", async function (next) {
 });
 
 // Índices para otimização de queries
+// PRD 04: removidos `date: 1`, `type: 1` e `subject: 1` — sem query pattern real
+// (grep por Activity.find({subject|date|type}) em controllers não encontrou usos).
+// O composto {student, date} cobre a query principal por aluno + ordenação temporal.
 activitySchema.index({ student: 1, date: 1 });
 activitySchema.index({ student: 1, status: 1 }); // PRD 03 — queries por status do aluno
-activitySchema.index({ subject: 1 });
-activitySchema.index({ date: 1 });
-activitySchema.index({ type: 1 });
 
 module.exports = mongoose.model("Activity", activitySchema);
