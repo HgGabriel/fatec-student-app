@@ -61,13 +61,37 @@ exports.createCourse = async (req, res) => {
       return res.status(400).json({ message: 'Curso já existe.' });
     }
 
+    // Resolve coordenador reference. Aceita ObjectId string OU objeto com email/_id
+    // para conveniência do api-tester, mas NÃO cria User implicitamente — coordenador
+    // deve ser cadastrado previamente via /api/student com role="professor".
+    const User = require('../models/User');
+    let coordenadorId;
+    if (coordenador && typeof coordenador === 'object') {
+      if (coordenador._id) {
+        coordenadorId = coordenador._id;
+      } else if (coordenador.email) {
+        const emailKey = String(coordenador.email).toLowerCase().trim();
+        const prof = await User.findOne({ email: emailKey, role: 'professor' });
+        if (!prof) {
+          return res.status(400).json({
+            message: `Professor com email "${emailKey}" não encontrado. Cadastre o usuário primeiro com role="professor".`,
+          });
+        }
+        coordenadorId = prof._id;
+      } else {
+        return res.status(400).json({ message: 'Referência de coordenador inválida.' });
+      }
+    } else {
+      coordenadorId = coordenador;
+    }
+
     course = new Course({
       nome,
       codigo,
       duracao,
       descricao,
       materias,
-      ...(coordenador !== undefined && { coordenador }),
+      ...(coordenadorId !== undefined && { coordenador: coordenadorId }),
     });
 
     await course.save();

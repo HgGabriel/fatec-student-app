@@ -6,6 +6,7 @@ import {
   RefreshControl,
   Pressable,
   Alert,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertCircle, LogOut, Fingerprint, Sun, Moon, Smartphone } from 'lucide-react-native';
@@ -317,20 +318,22 @@ export default function PerfilScreen() {
             </View>
           </View>
 
-          <Pressable
-            onPress={async () => {
-              // B11: Delete push token from backend before clearing session
-              const pushTokenId = await getSavedPushTokenId();
-              if (pushTokenId) {
-                await deleteTokenFromBackend(pushTokenId);
-              }
-              await removeToken();
-              router.replace('/');
-            }}
-            className="mb-8 mt-8 flex-row items-center justify-center rounded-xl bg-destructive/10 p-4 min-h-[44px] w-full md:w-auto md:self-start md:px-8">
-            <LogOut size={20} color={colors[colorScheme].destructive} />
-            <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
-          </Pressable>
+          {Platform.OS !== 'web' && (
+            <Pressable
+              onPress={async () => {
+                // B11: Delete push token from backend before clearing session
+                const pushTokenId = await getSavedPushTokenId();
+                if (pushTokenId) {
+                  await deleteTokenFromBackend(pushTokenId);
+                }
+                await removeToken();
+                router.replace('/');
+              }}
+              className="mb-8 mt-8 flex-row items-center justify-center rounded-xl bg-destructive/10 p-4 min-h-[44px] w-full md:w-auto md:self-start md:px-8">
+              <LogOut size={20} color={colors[colorScheme].destructive} />
+              <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

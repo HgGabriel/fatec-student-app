@@ -27,14 +27,20 @@ const emptyForm = {
   codigo: '',
   descricao: '',
   duracao: '4',
-  coordenadorNome: '',
-  coordenadorEmail: '',
 };
+
+interface ProfessorRecord {
+  _id: string;
+  nome: string;
+  email: string;
+}
 
 export function Courses() {
   const [form, setForm] = useState(emptyForm);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedMaterias, setSelectedMaterias] = useState<string[]>([]);
+  const [professors, setProfessors] = useState<ProfessorRecord[]>([]);
+  const [selectedCoordenadorId, setSelectedCoordenadorId] = useState<string>('');
 
   const [createData, setCreateData] = useState<unknown>();
   const [createError, setCreateError] = useState<string | null>(null);
@@ -53,7 +59,18 @@ export function Courses() {
     apiFetch('/subjects', 'GET', undefined, true)
       .then((r) => setSubjects((r as { data?: Subject[] }).data ?? (r as Subject[]) ?? []))
       .catch(() => {});
+    loadProfessors();
   }, []);
+
+  async function loadProfessors() {
+    try {
+      const r = await apiFetch('/professors', 'GET', undefined, true);
+      const list = (r as { data?: ProfessorRecord[] }).data ?? (r as ProfessorRecord[]) ?? [];
+      setProfessors(list);
+    } catch {
+      /* silently fail */
+    }
+  }
 
   function setField(key: keyof typeof emptyForm, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -75,10 +92,9 @@ export function Courses() {
       codigo: random.codigo,
       descricao: random.descricao,
       duracao: String(random.duracao),
-      coordenadorNome: random.coordenadorNome,
-      coordenadorEmail: random.coordenadorEmail,
     });
     setSelectedMaterias([]);
+    setSelectedCoordenadorId(professors[0]?._id ?? '');
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -94,10 +110,8 @@ export function Courses() {
       codigo: form.codigo,
       descricao: form.descricao,
       duracao: parseInt(form.duracao, 10),
-      coordenador: {
-        nome: form.coordenadorNome,
-        email: form.coordenadorEmail,
-      },
+      // coordenador é opcional — só inclui se selecionado
+      ...(selectedCoordenadorId && { coordenador: selectedCoordenadorId }),
       materias: selectedMaterias,
     };
 
@@ -105,6 +119,7 @@ export function Courses() {
       const result = await apiFetch('/courses', 'POST', payload, true);
       setCreateData(result);
       resetForm();
+      await loadProfessors();
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Erro desconhecido');
     } finally {
@@ -115,6 +130,7 @@ export function Courses() {
   function resetForm() {
     setForm(emptyForm);
     setSelectedMaterias([]);
+    setSelectedCoordenadorId('');
   }
 
   async function fetchCourses(targetPage = page) {
@@ -178,13 +194,32 @@ export function Courses() {
                 <Label>Duração (semestres)</Label>
                 <Input type="number" min="1" value={form.duracao} onChange={(e) => setField('duracao', e.target.value)} required />
               </div>
-              <div className="space-y-1">
-                <Label>Coordenador</Label>
-                <Input value={form.coordenadorNome} onChange={(e) => setField('coordenadorNome', e.target.value)} required />
-              </div>
               <div className="col-span-2 space-y-1">
-                <Label>Email Coordenador</Label>
-                <Input type="email" value={form.coordenadorEmail} onChange={(e) => setField('coordenadorEmail', e.target.value)} required />
+                <Label>Selecionar Coordenador (opcional)</Label>
+                <Select
+                  value={selectedCoordenadorId}
+                  onValueChange={(val) => setSelectedCoordenadorId(val)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={
+                      professors.length === 0
+                        ? 'Nenhum professor cadastrado — crie em "Users"'
+                        : 'Selecione um coordenador (opcional)'
+                    } />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {professors.map((p) => (
+                      <SelectItem key={p._id} value={p._id}>
+                        {p.nome} ({p.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {professors.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Cadastre um usuário com <code>role=&quot;professor&quot;</code> na aba <strong>Users</strong> primeiro.
+                  </p>
+                )}
               </div>
             </div>
 

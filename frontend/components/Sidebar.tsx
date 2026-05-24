@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { Home, FileText, CheckSquare, BookOpen, Sparkles, LogOut, ChevronLeft, Menu, MessageCircle } from 'lucide-react-native';
+import { removeToken } from '@/lib/auth';
+import { getSavedPushTokenId, deleteTokenFromBackend } from '@/lib/notifications';
 
 const MENU_ITEMS = [
   { name: 'dashboard', title: 'Início', icon: Home, path: '/dashboard' },
@@ -15,6 +17,19 @@ const MENU_ITEMS = [
 export function Sidebar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(true);
+
+  const handleLogout = async () => {
+    try {
+      const pushTokenId = await getSavedPushTokenId();
+      if (pushTokenId) {
+        await deleteTokenFromBackend(pushTokenId);
+      }
+    } catch (error) {
+      console.error('Error during logout notifications cleanup:', error);
+    }
+    await removeToken();
+    router.replace('/');
+  };
 
   return (
     <View className={`bg-card border-r border-border/40 h-full flex-col hidden md:flex transition-all duration-300 ${isOpen ? 'w-64 p-4' : 'w-20 p-4 items-center'}`}>
@@ -54,7 +69,7 @@ export function Sidebar() {
       </View>
       
       <Pressable 
-        onPress={() => router.replace('/')} 
+        onPress={handleLogout} 
         className={`flex-row items-center hover:bg-destructive/10 rounded-xl mt-auto transition-colors w-full ${isOpen ? 'p-4 gap-4' : 'p-3 justify-center'}`}>
         <LogOut color="#d71921" size={24} />
         {isOpen && <Text className="text-base font-semibold text-destructive">Sair</Text>}

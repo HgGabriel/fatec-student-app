@@ -40,6 +40,8 @@
  * @property {mongoose.Types.ObjectId} [curso] - Referência ao curso (Course)
  * @property {MateriaMatriculada[]} [materias] - Matérias matriculadas
  * @property {string} [fotoPerfil] - URL da foto de perfil
+ * @property {string} [departamento] - Departamento (obrigatório quando role === "professor")
+ * @property {boolean} ativo - Indica se o usuário está ativo (default: true)
  * @property {Date} createdAt - Data de criação (gerado pelo Mongoose timestamps)
  * @property {Date} updatedAt - Data de atualização (gerado pelo Mongoose timestamps)
  * 
@@ -52,6 +54,7 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const { isValidCpf, format } = require("../utils/cpfValidator");
+const { DEPARTAMENTOS } = require("../constants/departamentos");
 
 // Schema para notas de uma matéria
 const notasSchema = new mongoose.Schema({
@@ -144,6 +147,19 @@ const userSchema = new mongoose.Schema({
   fotoPerfil: {
     type: String,
   },
+  // Campos específicos de professor (opcionais para alunos/admins).
+  // departamento é obrigatório quando role === "professor" (validado em pre-save).
+  departamento: {
+    type: String,
+    enum: {
+      values: DEPARTAMENTOS,
+      message: `Departamento deve ser um de: ${DEPARTAMENTOS.join(', ')}`,
+    },
+  },
+  ativo: {
+    type: Boolean,
+    default: true,
+  },
   // progressoCurso removido (PRD 04): campo nunca era mantido, agora é calculado
   // on-the-fly em studentController a partir das matérias com P1/P2/P3 não-nulas.
   // N-3: createdAt/updatedAt gerenciados pelo Mongoose.
@@ -161,6 +177,16 @@ userSchema.pre("save", async function (next) {
   } catch (err) {
     next(err);
   }
+});
+
+// Valida que professores tenham departamento definido
+userSchema.pre("save", function (next) {
+  if (this.role === "professor" && !this.departamento) {
+    const err = new Error("Departamento é obrigatório para professores");
+    err.statusCode = 400;
+    return next(err);
+  }
+  next();
 });
 
 // Valida integridade referencial de curso e matérias antes de salvar

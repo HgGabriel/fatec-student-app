@@ -17,7 +17,6 @@ const express = require('express');
 const User = require('../../models/User');
 const Course = require('../../models/Course');
 const Subject = require('../../models/Subject');
-const Professor = require('../../models/Professor');
 const { jwtSecret } = require('../../config/auth');
 const studentRoutes = require('../../routes/studentRoutes');
 const auth = require('../../middlewares/auth');
@@ -51,7 +50,6 @@ describe('Student Integration Tests', () => {
     await User.deleteMany({});
     await Course.deleteMany({});
     await Subject.deleteMany({});
-    await Professor.deleteMany({});
     await mongoose.connection.close();
   });
 
@@ -60,7 +58,6 @@ describe('Student Integration Tests', () => {
     await User.deleteMany({});
     await Course.deleteMany({});
     await Subject.deleteMany({});
-    await Professor.deleteMany({});
 
     // Create test course
     testCourse = await Course.create({
@@ -71,13 +68,19 @@ describe('Student Integration Tests', () => {
       materias: [],
     });
 
-    // PRD 03: professor agora é ref(Professor) — criar documento antes do Subject
-    const prof1 = await Professor.create({
+    // Unificação role-based: professor é User com role="professor"
+    const prof1 = await User.create({
+      role: 'professor',
+      cpf: '52998224725',
+      senha: 'senha123',
       nome: 'Prof. Dr. Carlos Mendes',
       email: 'carlos.mendes@fatec.sp.gov.br',
       departamento: 'Computação',
     });
-    const prof2 = await Professor.create({
+    const prof2 = await User.create({
+      role: 'professor',
+      cpf: '15350946056',
+      senha: 'senha123',
       nome: 'Prof. Dra. Ana Silva',
       email: 'ana.silva@fatec.sp.gov.br',
       departamento: 'Computação',
@@ -329,4 +332,62 @@ describe('Student Integration Tests', () => {
       expect(response.body).not.toHaveProperty('password');
     });
   });
+
+  describe('GET /api/student/:id', () => {
+    test('should return student details by ID', async () => {
+      const response = await request(app)
+        .get(`/api/student/${testStudent._id}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body._id).toBe(testStudent._id.toString());
+      expect(response.body.nome).toBe('João Silva Santos');
+      expect(response.body.curso._id).toBe(testCourse._id.toString());
+      expect(response.body.materias).toHaveLength(2);
+      expect(response.body.materias[0].materia.nome).toBe('Banco de Dados');
+    });
+
+    test('should return professor details with departamento and subjectsTaught', async () => {
+      const profUser = await User.create({
+        role: 'professor',
+        cpf: '12345678909',
+        senha: 'password123',
+        nome: 'Professor Teste',
+        email: 'prof.teste@fatec.sp.gov.br',
+        departamento: 'Eletrônica',
+      });
+
+      // Subject lecionada por este professor
+      await Subject.create({
+        nome: 'Eletrônica Digital',
+        codigo: 'ELD201',
+        descricao: 'Fundamentos de eletrônica digital',
+        cargaHoraria: 60,
+        semestre: 2,
+        professor: profUser._id,
+      });
+
+      const response = await request(app)
+        .get(`/api/student/${profUser._id}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body._id).toBe(profUser._id.toString());
+      expect(response.body.role).toBe('professor');
+      expect(response.body.departamento).toBe('Eletrônica');
+      expect(response.body).toHaveProperty('subjectsTaught');
+      expect(Array.isArray(response.body.subjectsTaught)).toBe(true);
+      expect(response.body.subjectsTaught).toHaveLength(1);
+      expect(response.body.subjectsTaught[0].codigo).toBe('ELD201');
+    });
+
+    test('should return 404 for non-existing user', async () => {
+      const nonExistingId = new mongoose.Types.ObjectId();
+      await request(app)
+        .get(`/api/student/${nonExistingId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(404);
+    });
+  });
 });
+

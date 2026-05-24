@@ -8,7 +8,7 @@ const mongoose = require('mongoose');
  * @property {string} codigo - Código do curso (obrigatório, único).
  * @property {string} descricao - Descrição do curso (obrigatória).
  * @property {number} duracao - Duração do curso em semestres (obrigatória, mínimo 1).
- * @property {mongoose.Types.ObjectId} [coordenador] - Referência ao modelo Professor (opcional).
+ * @property {mongoose.Types.ObjectId} [coordenador] - Referência ao User com role="professor" (opcional).
  * @property {Array.<mongoose.Types.ObjectId>} materias - Lista de IDs das matérias associadas (obrigatório).
  * @property {Date} createdAt - Data de criação do curso (padrão: data atual).
  * @property {Date} updatedAt - Data da última atualização do curso (padrão: data atual).
@@ -34,11 +34,11 @@ const courseSchema = new mongoose.Schema({
     required: [true, 'Duração do curso é obrigatória'],
     min: 1
   },
-  // coordenador era subdoc {nome, email} — migrado para ref.
+  // coordenador era subdoc {nome, email} → Professor → User (unificação role-based).
   // Não é required: cursos sem coordenador definido continuam válidos.
   coordenador: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Professor'
+    ref: 'User'
   },
   materias: [{
     type: mongoose.Schema.Types.ObjectId,
@@ -57,6 +57,17 @@ courseSchema.pre('save', async function(next) {
       const found = await Subject.countDocuments({ _id: { $in: this.materias } });
       if (found !== this.materias.length) {
         const err = new Error('Uma ou mais disciplinas não existem');
+        err.statusCode = 400;
+        return next(err);
+      }
+    }
+
+    // Valida coordenador: deve existir como User com role="professor"
+    if (this.isModified('coordenador') && this.coordenador) {
+      const User = require('./User');
+      const count = await User.countDocuments({ _id: this.coordenador, role: 'professor' });
+      if (count === 0) {
+        const err = new Error('Coordenador não existe ou usuário não tem role="professor"');
         err.statusCode = 400;
         return next(err);
       }

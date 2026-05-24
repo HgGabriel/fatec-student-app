@@ -1,8 +1,13 @@
 /**
- * Script ad-hoc — Migração de Professor (Fase 2 de 2)
+ * Script ad-hoc — Migração de Professor (Fase 2 de 2) — **HISTÓRICO/DEPRECATED**
  *
- * OBJETIVO
- * --------
+ * ⚠️  Este script foi superado pela Fase 3 (unificação Professor → User). Schemas
+ *     atuais referenciam `User` (com `role="professor"`), não mais `Professor`.
+ *     Para migrar dados, use [`migrate-professor-to-user.js`](./migrate-professor-to-user.js).
+ *     Mantido como registro histórico.
+ *
+ * OBJETIVO (original)
+ * -------------------
  * Atualizar documentos legados de Subject e Course no MongoDB que ainda armazenam
  * o professor/coordenador como subdocumento embutido `{ nome, email }`.
  *

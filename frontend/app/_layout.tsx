@@ -37,7 +37,7 @@ export default function RootLayout() {
   }
 
   return (
-    <PersistQueryClientProvider client={queryClient} persistOptions={{ persistor }}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: persistor }}>
       <SafeAreaProvider>
         <ThemeProvider value={NAV_THEME[colorScheme === 'dark' ? 'dark' : 'light']}>
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />

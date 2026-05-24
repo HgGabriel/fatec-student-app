@@ -17,7 +17,6 @@ const jwt = require('jsonwebtoken');
 const express = require('express');
 const User = require('../../models/User');
 const Subject = require('../../models/Subject');
-const Professor = require('../../models/Professor');
 const Activity = require('../../models/Activity');
 const { jwtSecret } = require('../../config/auth');
 const activityRoutes = require('../../routes/activityRoutes');
@@ -50,7 +49,6 @@ describe('Activity Integration Tests', () => {
     // Clean up and close connection
     await User.deleteMany({});
     await Subject.deleteMany({});
-    await Professor.deleteMany({});
     await Activity.deleteMany({});
     await mongoose.connection.close();
   });
@@ -59,11 +57,13 @@ describe('Activity Integration Tests', () => {
     // Clear collections before each test
     await User.deleteMany({});
     await Subject.deleteMany({});
-    await Professor.deleteMany({});
     await Activity.deleteMany({});
 
-    // PRD 03: Subject.professor é ref(Professor) — criar documento antes do Subject
-    const professor = await Professor.create({
+    // Unificação role-based: professor é User com role="professor"
+    const professor = await User.create({
+      role: 'professor',
+      cpf: '52998224725',
+      senha: 'senha123',
       nome: 'Prof. Dra. Ana Silva',
       email: 'ana.silva@fatec.sp.gov.br',
       departamento: 'Computação',

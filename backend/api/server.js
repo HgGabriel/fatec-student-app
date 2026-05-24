@@ -38,6 +38,7 @@ const uploadRoutes = require("./routes/uploadRoutes");
 const internalRoutes = require("./routes/internalRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const messageRoutes = require("./routes/messageRoutes");
+const professorRoutes = require("./routes/professorRoutes");
 
 const app = express();
 
@@ -63,6 +64,7 @@ app.use("/api/upload", uploadRoutes);
 app.use("/api/internal", internalRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/messages", messageRoutes);
+app.use("/api/professors", professorRoutes);
 
 app.use(errorHandler);
 

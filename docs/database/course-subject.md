@@ -15,8 +15,7 @@
 | `codigo` | String | ✓ | ✓ | |
 | `descricao` | String | ✓ | — | |
 | `duracao` | Number ≥ 1 | ✓ | — | Em semestres |
-| `coordenador.nome` | String | — | — | Subdoc inline; nenhum controller popula |
-| `coordenador.email` | String | — | — | `lowercase`, `trim` |
+| `coordenador` | ObjectId → `User` (com `role="professor"`) | — | — | Validado em `pre('save')`. Migrado de subdoc embedded → `ref: 'Professor'` → `ref: 'User'` (Fase 3) |
 | `materias` | `[ObjectId → Subject]` (cada elemento required) | — | — | Array das disciplinas do curso |
 | `createdAt`, `updatedAt` | Date | — | — | `updatedAt` por `pre('save')` |
 
@@ -30,8 +29,7 @@ Sem índices custom além dos `unique`.
 | `codigo` | String | ✓ | ✓ | |
 | `descricao` | String | ✓ | — | |
 | `cargaHoraria` | Number ≥ 1 | ✓ | — | |
-| `professor.nome` | String | ✓ | — | Subdoc inline |
-| `professor.email` | String | ✓ | — | `lowercase`, `trim` |
+| `professor` | ObjectId → `User` (com `role="professor"`) | ✓ | — | Validado em `pre('save')`. Migrado de subdoc embedded → `ref: 'Professor'` → `ref: 'User'` (Fase 3) |
 | `semestre` | Number ≥ 1 | ✓ | — | |
 | `preRequisitos` | `[ObjectId → Subject]` | — | — | Auto-referência. **Não usado por nenhum controller.** |
 | `createdAt`, `updatedAt` | Date | — | — | |
@@ -45,13 +43,13 @@ Sem índices custom.
 ## Invariantes e decisões
 
 - **Relação Curso→Matérias é unidirecional.** Para "quais cursos contém esta matéria", precisa `Course.find({ materias: subjectId })`. Não há campo reverso em `Subject`.
-- **`professor` é embedded em `Subject`**, não referência a `User` com `role: 'professor'`. Renomeação/atualização de professor exige update em N `Subject`s. Decisão simples para escopo atual.
+- **`professor` é referência ao `User` com `role: 'professor'`** (Fase 3 da migração — unificação role-based). Antes existia uma collection `Professor` separada (eliminada). Atualização de dados do professor ocorre num único documento `User`. Ver [database/user.md](./user.md) e o script [`migrate-professor-to-user.js`](../../backend/api/scripts/migrate-professor-to-user.js).
 - **`preRequisitos` é capacidade não usada.** Schema permite, mas nenhum endpoint cria/lê/valida. Considerar remover para evitar "feature fantasma".
 
 ## Pegadinhas conhecidas
 
 - **`createSubject` exige `semestre`** ([`subjectController.js:33`](../../backend/api/controllers/subjectController.js#L33)) — campo numérico, sem default. POST sem ele retorna 400.
-- **`createCourse` ignora `coordenador`** — controller aceita só `nome, codigo, duracao, descricao, materias` ([`courseController.js:38`](../../backend/api/controllers/courseController.js#L38)). Para preencher coordenador, atualizar via Mongo direto ou expandir o controller.
+- **`createSubject` e `createCourse` aceitam professor/coordenador como `_id`, `{email}` ou `{_id}` — mas NÃO criam User automaticamente** (Fase 3). Se passar `{email}` e o User não existir com `role="professor"`, retorna 400 pedindo cadastro prévio em `/api/student`.
 - **`Course.materias` exige array não-vazio na prática.** `materias: { required: true }` em cada elemento ([`Course.js:52`](../../backend/api/models/Course.js#L52)) significa que cada item do array é required — não que o array seja non-empty. Mas `createCourse` exige a chave `materias` no body ([`courseController.js:40`](../../backend/api/controllers/courseController.js#L40)), então na prática um curso sem disciplinas não é criado via API.
 - **Sem validação de existência de `materias`/`preRequisitos`.** Você cria `Course` apontando para ObjectIds inexistentes; o erro só aparece em `populate`.
 

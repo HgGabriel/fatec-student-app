@@ -17,7 +17,6 @@ const jwt = require('jsonwebtoken');
 const express = require('express');
 const User = require('../../models/User');
 const Subject = require('../../models/Subject');
-const Professor = require('../../models/Professor');
 const Message = require('../../models/Message');
 const { jwtSecret } = require('../../config/auth');
 const messageRoutes = require('../../routes/messageRoutes');
@@ -46,7 +45,6 @@ describe('Message Integration Tests', () => {
   afterAll(async () => {
     await User.deleteMany({});
     await Subject.deleteMany({});
-    await Professor.deleteMany({});
     await Message.deleteMany({});
     await mongoose.connection.close();
   });
@@ -54,10 +52,13 @@ describe('Message Integration Tests', () => {
   beforeEach(async () => {
     await User.deleteMany({});
     await Subject.deleteMany({});
-    await Professor.deleteMany({});
     await Message.deleteMany({});
 
-    const professor = await Professor.create({
+    // Unificação role-based: professor é User com role="professor"
+    const professor = await User.create({
+      role: 'professor',
+      cpf: '15350946056',
+      senha: 'senha123',
       nome: 'Prof. Dra. Ana Silva',
       email: 'ana.silva@fatec.sp.gov.br',
       departamento: 'Computação',

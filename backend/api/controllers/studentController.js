@@ -229,12 +229,22 @@ exports.createStudent = async (req, res) => {
       senha,
       ra,
       role: userRole,
+      curso: req.body.curso || undefined,
+      materias: req.body.materias || [],
+      fotoPerfil: req.body.fotoPerfil || "",
+      ...(userRole === "professor" && {
+        departamento: req.body.departamento || "Computação",
+      }),
     });
 
     await student.save();
 
     res.status(201).json({ message: "Usuário criado com sucesso." });
   } catch (err) {
+    // Propaga statusCode setado pelos pre-save hooks (departamento, FKs)
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ message: err.message });
+    }
     console.error("Erro ao criar usuário:", err.message);
     res.status(500).json(errorBody("Erro no servidor", err));
   }
@@ -242,7 +252,8 @@ exports.createStudent = async (req, res) => {
 
 // B-2: campos editáveis por um admin via PUT /api/students/:id
 // role adicionado para permitir manipulação de perfis no api-tester
-const ALLOWED_STUDENT_UPDATES = ['nome', 'email', 'fotoPerfil', 'senha', 'ra', 'cpf', 'role'];
+// departamento e ativo unificam metadados de professor diretamente em User (eliminou Professor collection)
+const ALLOWED_STUDENT_UPDATES = ['nome', 'email', 'fotoPerfil', 'senha', 'ra', 'cpf', 'role', 'curso', 'materias', 'departamento', 'ativo'];
 
 exports.updateStudent = async (req, res) => {
   const { id } = req.params;
@@ -272,10 +283,17 @@ exports.updateStudent = async (req, res) => {
         // Se for CPF, remove caracteres não numéricos
         if (key === "cpf") {
           student[key] = updates[key].replace(/\D/g, "");
+        } else if (key === "curso") {
+          student[key] = updates[key] ? updates[key] : undefined;
         } else {
           student[key] = updates[key];
         }
       });
+
+    // Garante que departamento seja preenchido ao virar professor (preserva default histórico)
+    if (student.role === "professor" && !student.departamento) {
+      student.departamento = "Computação";
+    }
 
     // O middleware pre('save') vai lidar com o hash da senha se ela foi modificada
     await student.save();
@@ -285,6 +303,10 @@ exports.updateStudent = async (req, res) => {
 
     res.json(studentResponse);
   } catch (err) {
+    // Propaga statusCode setado pelos pre-save hooks
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ message: err.message });
+    }
     console.error("Erro ao atualizar aluno:", err.message);
     res.status(500).json(errorBody("Erro no servidor", err));
   }
@@ -306,3 +328,33 @@ exports.deleteStudent = async (req, res) => {
     res.status(500).json(errorBody("Erro no servidor", err));
   }
 };
+
+exports.getStudentById = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const student = await User.findById(id)
+      .select("-senha")
+      .populate("curso")
+      .populate("materias.materia");
+
+    if (!student) {
+      return res.status(404).json({ message: "Usuário não encontrado." });
+    }
+
+    const response = student.toObject();
+
+    if (student.role === "professor") {
+      // departamento e ativo já vêm no documento User; basta complementar com subjectsTaught
+      const Subject = require("../models/Subject");
+      response.subjectsTaught = await Subject
+        .find({ professor: student._id })
+        .select("nome codigo semestre");
+    }
+
+    res.json(response);
+  } catch (err) {
+    console.error("Erro ao buscar detalhes do usuário:", err.message);
+    res.status(500).json(errorBody("Erro no servidor", err));
+  }
+};
+

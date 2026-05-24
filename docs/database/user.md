@@ -7,6 +7,8 @@
 
 Collection única para **alunos, professores e admins** (distinção por `role`). Aluno carrega `materias` como array embedded com notas e presença por matéria — não há collection separada de matrículas. Este desenho concentra toda agregação acadêmica num único documento.
 
+> **Unificação Professor → User (Fase 3).** Anteriormente existia uma collection `Professor` separada referenciada por `Subject.professor` e `Course.coordenador`. Foi eliminada: professor agora é `User` com `role="professor"` e campos opcionais `departamento` e `ativo`. Subject/Course referenciam diretamente `User._id`. Ver [migrate-professor-to-user.js](../../backend/api/scripts/migrate-professor-to-user.js).
+
 ## Campos
 
 ### Schema principal — `userSchema` ([`User.js:82-142`](../../backend/api/models/User.js#L82-L142))
@@ -22,6 +24,8 @@ Collection única para **alunos, professores e admins** (distinção por `role`)
 | `curso` | ObjectId → `Course` | — | — | Aluno tem um curso; admin/professor pode ficar sem |
 | `materias` | `[materiaMatriculadaSchema]` | — | — | Subdocs embedded (ver abaixo) |
 | `fotoPerfil` | String | — | — | URL pública do R2 (preenchido pelo upload) |
+| `departamento` | String enum | condicional | — | **Obrigatório quando `role="professor"`** — validado em `pre('save')`. Lista em [`constants/departamentos.js`](../../backend/api/constants/departamentos.js) |
+| `ativo` | Boolean | — | — | Default `true`. Usado por `GET /api/professors` para filtrar professores ativos |
 | `progressoCurso` | Number 0-100 | — | — | Default 0; sem trigger automático — só atualizado manualmente |
 | `createdAt`, `updatedAt` | Date | — | — | `updatedAt` é setado pelo `pre('save')` |
 

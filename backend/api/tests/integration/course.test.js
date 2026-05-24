@@ -4,7 +4,6 @@ const jwt = require('jsonwebtoken');
 const app = require('../../server');
 const Course = require('../../models/Course');
 const Subject = require('../../models/Subject');
-const Professor = require('../../models/Professor');
 const User = require('../../models/User');
 const { jwtSecret } = require('../../config/auth');
 
@@ -38,8 +37,7 @@ describe('Course API Tests', () => {
     // Limpar e fechar conexão
     await Course.deleteMany({});
     await Subject.deleteMany({});
-    await Professor.deleteMany({});
-    await User.deleteMany({ cpf: '11144477735' });
+    await User.deleteMany({ cpf: { $in: ['11144477735', '52998224725'] } });
     await mongoose.connection.close();
   });
 
@@ -47,7 +45,7 @@ describe('Course API Tests', () => {
     // Limpar dados antes de cada teste
     await Course.deleteMany({});
     await Subject.deleteMany({});
-    await Professor.deleteMany({});
+    await User.deleteMany({ role: 'professor' });
   });
 
   describe('GET /api/courses', () => {
@@ -158,8 +156,11 @@ describe('Course API Tests', () => {
     });
 
     test('deve criar curso com matéria existente com sucesso', async () => {
-      // PRD 03: Subject.professor é ref(Professor) — criar documento antes do Subject
-      const professor = await Professor.create({
+      // Unificação role-based: professor é User com role="professor"
+      const professor = await User.create({
+        role: 'professor',
+        cpf: '52998224725',
+        senha: 'senha123',
         nome: 'Prof. Carlos Lima',
         email: 'carlos.lima@fatec.sp.gov.br',
         departamento: 'Computação',

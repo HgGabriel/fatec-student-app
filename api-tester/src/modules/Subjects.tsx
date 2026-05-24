@@ -27,15 +27,21 @@ const emptyForm = {
   codigo: '',
   descricao: '',
   cargaHoraria: '60',
-  professorNome: '',
-  professorEmail: '',
   semestre: '1',
 };
+
+interface ProfessorRecord {
+  _id: string;
+  nome: string;
+  email: string;
+}
 
 export function Subjects() {
   const [form, setForm] = useState(emptyForm);
   const [subjects, setSubjects] = useState<SubjectRecord[]>([]);
   const [selectedPreRequisitos, setSelectedPreRequisitos] = useState<string[]>([]);
+  const [professors, setProfessors] = useState<ProfessorRecord[]>([]);
+  const [selectedProfessorId, setSelectedProfessorId] = useState<string>('');
 
   const [createData, setCreateData] = useState<unknown>();
   const [createError, setCreateError] = useState<string | null>(null);
@@ -52,6 +58,7 @@ export function Subjects() {
 
   useEffect(() => {
     loadSubjects();
+    loadProfessors();
   }, []);
 
   async function loadSubjects() {
@@ -59,6 +66,16 @@ export function Subjects() {
       const r = await apiFetch('/subjects', 'GET', undefined, true);
       const list = (r as { data?: SubjectRecord[] }).data ?? (r as SubjectRecord[]) ?? [];
       setSubjects(list);
+    } catch {
+      /* silently fail */
+    }
+  }
+
+  async function loadProfessors() {
+    try {
+      const r = await apiFetch('/professors', 'GET', undefined, true);
+      const list = (r as { data?: ProfessorRecord[] }).data ?? (r as ProfessorRecord[]) ?? [];
+      setProfessors(list);
     } catch {
       /* silently fail */
     }
@@ -84,11 +101,11 @@ export function Subjects() {
       codigo: random.codigo,
       descricao: random.descricao,
       cargaHoraria: String(random.cargaHoraria),
-      professorNome: random.professorNome,
-      professorEmail: random.professorEmail,
       semestre: String(random.semestre),
     });
     setSelectedPreRequisitos([]);
+    // Seleciona o primeiro professor disponível (se existir) — usuário pode trocar
+    setSelectedProfessorId(professors[0]?._id ?? '');
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -99,15 +116,18 @@ export function Subjects() {
 
     console.log('[API] Criando disciplina...');
 
+    if (!selectedProfessorId) {
+      setCreateError('Selecione um professor cadastrado. Cadastre-o em "Users" se necessário.');
+      setCreateLoading(false);
+      return;
+    }
+
     const payload = {
       nome: form.nome,
       codigo: form.codigo,
       descricao: form.descricao,
       cargaHoraria: parseInt(form.cargaHoraria, 10),
-      professor: {
-        nome: form.professorNome,
-        email: form.professorEmail,
-      },
+      professor: selectedProfessorId,
       semestre: parseInt(form.semestre, 10),
       preRequisitos: selectedPreRequisitos,
     };
@@ -116,7 +136,7 @@ export function Subjects() {
       const result = await apiFetch('/subjects', 'POST', payload, true);
       setCreateData(result);
       resetForm();
-      await loadSubjects();
+      await Promise.all([loadSubjects(), loadProfessors()]);
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Erro desconhecido');
     } finally {
@@ -127,6 +147,7 @@ export function Subjects() {
   function resetForm() {
     setForm(emptyForm);
     setSelectedPreRequisitos([]);
+    setSelectedProfessorId('');
   }
 
   async function fetchSubjects(targetPage = page) {
@@ -202,13 +223,32 @@ export function Subjects() {
                 <Label>Semestre</Label>
                 <Input type="number" min="1" max="8" value={form.semestre} onChange={(e) => setField('semestre', e.target.value)} required />
               </div>
-              <div className="space-y-1">
-                <Label>Professor</Label>
-                <Input value={form.professorNome} onChange={(e) => setField('professorNome', e.target.value)} required />
-              </div>
               <div className="col-span-2 space-y-1">
-                <Label>Email Professor</Label>
-                <Input type="email" value={form.professorEmail} onChange={(e) => setField('professorEmail', e.target.value)} required />
+                <Label>Selecionar Professor</Label>
+                <Select
+                  value={selectedProfessorId}
+                  onValueChange={(val) => setSelectedProfessorId(val)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={
+                      professors.length === 0
+                        ? 'Nenhum professor cadastrado — crie em "Users"'
+                        : 'Selecione um professor cadastrado'
+                    } />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {professors.map((p) => (
+                      <SelectItem key={p._id} value={p._id}>
+                        {p.nome} ({p.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {professors.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Cadastre um usuário com <code>role=&quot;professor&quot;</code> na aba <strong>Users</strong> primeiro.
+                  </p>
+                )}
               </div>
             </div>
 

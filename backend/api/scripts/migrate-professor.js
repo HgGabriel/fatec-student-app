@@ -1,8 +1,14 @@
 /**
- * Script ad-hoc — Migração de Professor (Fase 1 de 2)
+ * Script ad-hoc — Migração de Professor (Fase 1 de 2) — **HISTÓRICO/DEPRECATED**
  *
- * OBJETIVO
- * --------
+ * ⚠️  Este script foi superado pela Fase 3 (unificação Professor → User). O modelo
+ *     `Professor` foi removido em favor de `User` com `role="professor"`. Para
+ *     migrar dados, use [`migrate-professor-to-user.js`](./migrate-professor-to-user.js).
+ *     Mantido apenas como registro histórico — execução irá falhar com
+ *     "Cannot find module '../models/Professor'".
+ *
+ * OBJETIVO (original)
+ * -------------------
  * Extrair todos os subdocumentos `professor` (de Subject) e `coordenador` (de Course),
  * criar/encontrar um documento `Professor` por email e imprimir o mapa email → ObjectId
  * que será usado na Fase 2 (atualizar Subject.professor e Course.coordenador para refs).

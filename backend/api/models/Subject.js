@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
  * Mongoose schema for the Subject model.
  *
  * Represents a school subject with its details, including name, code, description,
- * workload, assigned professor (ref to Professor), semester, prerequisites, and timestamps.
+ * workload, assigned professor (ref to User com role="professor"), semester, prerequisites, and timestamps.
  *
  * Fields:
  * @typedef {Object} Subject
@@ -12,7 +12,7 @@ const mongoose = require('mongoose');
  * @property {string} codigo - Código da matéria (unique, required).
  * @property {string} descricao - Descrição da matéria (required).
  * @property {number} cargaHoraria - Carga horária da matéria (required, min: 1).
- * @property {mongoose.Types.ObjectId} professor - Referência ao modelo Professor (required).
+ * @property {mongoose.Types.ObjectId} professor - Referência ao User (role="professor"), required.
  * @property {number} semestre - Semestre da matéria (required, min: 1).
  * @property {Array<ObjectId>} preRequisitos - Lista de pré-requisitos (referências para outras matérias).
  * @property {Date} createdAt - Data de criação do registro.
@@ -41,7 +41,7 @@ const subjectSchema = new mongoose.Schema({
   },
   professor: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Professor',
+    ref: 'User',
     required: [true, 'Professor é obrigatório']
   },
   semestre: {
@@ -57,14 +57,14 @@ const subjectSchema = new mongoose.Schema({
 // Vantagem: updatedAt é atualizado também em findByIdAndUpdate/updateOne, não só em .save().
 }, { timestamps: true });
 
-// Valida integridade referencial: professor deve existir
+// Valida integridade referencial: professor deve existir como User com role="professor"
 subjectSchema.pre('save', async function(next) {
   if (this.isModified('professor') && this.professor) {
     try {
-      const Professor = require('./Professor');
-      const count = await Professor.countDocuments({ _id: this.professor });
+      const User = require('./User');
+      const count = await User.countDocuments({ _id: this.professor, role: 'professor' });
       if (count === 0) {
-        const err = new Error('Professor não existe');
+        const err = new Error('Professor não existe ou usuário não tem role="professor"');
         err.statusCode = 400;
         return next(err);
       }

@@ -38,13 +38,37 @@ exports.createSubject = async (req, res) => {
       return res.status(400).json({ message: "Matéria já existe." });
     }
 
+    // Resolve professor reference. Aceita ObjectId string OU objeto com email/_id
+    // para conveniência do api-tester, mas NÃO cria User implicitamente — professor
+    // deve ser cadastrado previamente via /api/student com role="professor".
+    const User = require("../models/User");
+    let professorId;
+    if (typeof professor === 'object' && professor !== null) {
+      if (professor._id) {
+        professorId = professor._id;
+      } else if (professor.email) {
+        const emailKey = String(professor.email).toLowerCase().trim();
+        const prof = await User.findOne({ email: emailKey, role: 'professor' });
+        if (!prof) {
+          return res.status(400).json({
+            message: `Professor com email "${emailKey}" não encontrado. Cadastre o usuário primeiro com role="professor".`,
+          });
+        }
+        professorId = prof._id;
+      } else {
+        return res.status(400).json({ message: "Referência de professor inválida." });
+      }
+    } else {
+      professorId = professor;
+    }
+
     // Cria uma nova matéria
     subject = new Subject({
       nome,
       codigo,
       descricao,
       cargaHoraria,
-      professor,
+      professor: professorId,
       semestre,
       ...(preRequisitos !== undefined && { preRequisitos }),
     });
