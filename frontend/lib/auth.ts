@@ -42,8 +42,17 @@ export const removeToken = async (): Promise<void> => {
     await AsyncStorage.removeItem(TOKEN_KEY);
     // Also remove token from API client
     setAuthToken(null);
+    
+    // Clear legacy biometric keys from AsyncStorage on logout
+    await AsyncStorage.removeItem('@biometric_enabled');
+    await AsyncStorage.removeItem('@biometric_offered');
+    
     // Also clear user session data
     await removeUserId();
+    
+    // Reset flags
+    setJustLoggedIn(false);
+    setBypassAutoLogin(false);
   } catch (error) {
     console.error('Error removing token:', error);
     throw new Error('Failed to remove authentication token');
@@ -84,3 +93,19 @@ export const initializeAuth = async (): Promise<void> => {
     console.error('Error initializing auth:', error);
   }
 };
+
+// Flags in-memory to manage biometric authentication flow and prevent loops
+let justLoggedIn = false;
+let bypassAutoLogin = false;
+
+export const setJustLoggedIn = (val: boolean) => {
+  justLoggedIn = val;
+};
+
+export const getJustLoggedIn = () => justLoggedIn;
+
+export const setBypassAutoLogin = (val: boolean) => {
+  bypassAutoLogin = val;
+};
+
+export const getBypassAutoLogin = () => bypassAutoLogin;

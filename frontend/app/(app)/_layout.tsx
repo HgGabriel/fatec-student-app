@@ -1,11 +1,15 @@
 import { Tabs, router } from 'expo-router';
 import { useColorScheme } from 'nativewind';
-import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles, MessageCircle } from 'lucide-react-native';
-import { View, Platform, useWindowDimensions } from 'react-native';
+import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles, MessageCircle, Fingerprint } from 'lucide-react-native';
+import { View, Platform, useWindowDimensions, ActivityIndicator, Alert } from 'react-native';
 import { Sidebar } from '@/components/Sidebar';
-import { useEffect, useRef } from 'react';
-import { isAuthenticated } from '@/lib/auth';
+import { useEffect, useRef, useState } from 'react';
+import { isAuthenticated, getJustLoggedIn, setJustLoggedIn, setBypassAutoLogin } from '@/lib/auth';
+import { isBiometricAvailable, isEnabled, authenticate } from '@/lib/biometric';
 import { registerForPushNotifications, registerTokenWithBackend, setupNotificationListeners } from '@/lib/notifications';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { colors } from '@/lib/colors';
 
 export default function AppLayout() {
   const { colorScheme } = useColorScheme();
@@ -13,6 +17,55 @@ export default function AppLayout() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
   const cleanupRef = useRef<(() => void) | null>(null);
+
+  const [isLocked, setIsLocked] = useState(false);
+  const [bioAvailable, setBioAvailable] = useState(true);
+  const [authenticating, setAuthenticating] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+
+  const runBiometricAuth = async () => {
+    if (authenticating) return;
+    setAuthenticating(true);
+    try {
+      const result = await authenticate('Acesse sua conta acadêmica');
+      if (result.success) {
+        setIsLocked(false);
+        setFailedAttempts(0);
+      } else {
+        // If the user cancelled or requested password fallback, do not count as a failed biometric attempt.
+        if (result.error !== 'user_cancel' && result.error !== 'user_fallback') {
+          setFailedAttempts((prev) => {
+            const next = prev + 1;
+            if (next >= 3) {
+              Alert.alert(
+                'Acesso Bloqueado',
+                'A autenticação biométrica falhou 3 vezes. Por favor, entre com seu CPF e senha.',
+                [
+                  {
+                    text: 'Ok',
+                    onPress: async () => {
+                      setBypassAutoLogin(true);
+                      router.replace('/');
+                    },
+                  },
+                ]
+              );
+            }
+            return next;
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Biometric auth error:', err);
+    } finally {
+      setAuthenticating(false);
+    }
+  };
+
+  const handleUsePassword = async () => {
+    setBypassAutoLogin(true);
+    router.replace('/');
+  };
 
   // N6: Single serialized effect for auth → push → listeners
   useEffect(() => {
@@ -22,6 +75,28 @@ export default function AppLayout() {
       if (!authenticated) {
         router.replace('/');
         return;
+      }
+
+      // Check biometrics availability and user settings
+      const bioAvailableResult = await isBiometricAvailable();
+      setBioAvailable(bioAvailableResult);
+      const bioEnabled = await isEnabled();
+      const skipBio = getJustLoggedIn();
+
+      // If biometric settings are enabled, lock the screen first.
+      if (bioEnabled && !skipBio) {
+        setIsLocked(true);
+        // Only trigger prompt if biometrics is available on the hardware/OS.
+        if (bioAvailableResult) {
+          setTimeout(() => {
+            runBiometricAuth();
+          }, 100);
+        }
+      } else {
+        // Clear recent login flag for future checks
+        if (skipBio) {
+          setJustLoggedIn(false);
+        }
       }
 
       // Register push notifications
@@ -44,6 +119,50 @@ export default function AppLayout() {
     };
   }, []);
 
+  if (isLocked) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background p-6">
+        <View className="items-center gap-2 mb-12">
+          <Text className="text-4xl font-extrabold text-primary">FATEC</Text>
+          <Text className="text-lg text-muted-foreground">Sistema Acadêmico</Text>
+        </View>
+
+        <View className="items-center gap-4 mb-12">
+          <View className="h-24 w-24 items-center justify-center rounded-full bg-primary/10">
+            <Fingerprint size={48} color={bioAvailable ? colors[colorScheme].primary : colors[colorScheme].mutedForeground} style={!bioAvailable ? { opacity: 0.5 } : undefined} />
+          </View>
+          <Text className="text-xl font-bold text-foreground text-center">
+            {bioAvailable ? 'Aplicativo Bloqueado' : 'Acesso Restrito'}
+          </Text>
+          <Text className="text-sm text-muted-foreground text-center px-6">
+            {bioAvailable
+              ? 'Use a biometria para desbloquear o acesso.'
+              : 'A autenticação biométrica está ativada nas configurações, mas não está disponível ou configurada no seu dispositivo. Por favor, acesse com sua senha.'}
+          </Text>
+        </View>
+
+        <View className="w-full max-w-xs gap-4">
+          {bioAvailable && (
+            <Button onPress={runBiometricAuth} className="h-12 w-full flex-row items-center justify-center gap-2" disabled={authenticating}>
+              {authenticating ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <>
+                  <Fingerprint size={20} color="white" />
+                  <Text className="text-lg font-medium text-white">Desbloquear</Text>
+                </>
+              )}
+            </Button>
+          )}
+
+          <Button variant={bioAvailable ? 'outline' : 'default'} onPress={handleUsePassword} className="h-12 w-full mt-2" disabled={authenticating}>
+            <Text className={bioAvailable ? 'text-lg font-medium' : 'text-lg font-medium text-white'}>Entrar com CPF e Senha</Text>
+          </Button>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1 flex-row bg-background">
       {isDesktop && <Sidebar />}
@@ -51,11 +170,11 @@ export default function AppLayout() {
         <Tabs
           screenOptions={{
             headerShown: false,
-            tabBarActiveTintColor: '#d71921',
-            tabBarInactiveTintColor: isDark ? '#a1a1aa' : '#737373',
+            tabBarActiveTintColor: colors[colorScheme].primary,
+            tabBarInactiveTintColor: colors[colorScheme].mutedForeground,
             tabBarStyle: isDesktop ? { display: 'none' } : {
-              backgroundColor: isDark ? '#1a1a1a' : '#ffffff',
-              borderTopColor: isDark ? '#262626' : '#e5e5e5',
+              backgroundColor: isDark ? colors.dark.background : colors.light.background,
+              borderTopColor: isDark ? colors.dark.border : colors.light.border,
               paddingTop: 8,
             },
 
@@ -89,10 +208,10 @@ export default function AppLayout() {
                 width: 56,
                 height: 56,
                 borderRadius: 28,
-                backgroundColor: '#d71921',
+                backgroundColor: colors[colorScheme].primary,
                 alignItems: 'center',
                 justifyContent: 'center',
-                shadowColor: '#d71921',
+                shadowColor: colors[colorScheme].primary,
                 shadowOffset: {
                   width: 0,
                   height: 4,

@@ -10,21 +10,37 @@ import { useColorScheme } from 'nativewind';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, persistor } from '@/lib/queryClient';
+import { useThemePreference } from '@/hooks/useThemePreference';
+import * as SplashScreen from 'expo-splash-screen';
 
 export { ErrorBoundary } from 'expo-router';
 
+// Prevent the splash screen from auto-hiding before theme assets are loaded.
+SplashScreen.preventAutoHideAsync().catch(() => {
+  /* ignore error in environments where it might not be supported */
+});
+
 export default function RootLayout() {
-  const { colorScheme, setColorScheme } = useColorScheme();
+  const { colorScheme } = useColorScheme();
+  const { loading } = useThemePreference(); // Loads preference and applies theme dynamically
 
   React.useEffect(() => {
-    setColorScheme('light');
-  }, []);
+    if (!loading) {
+      SplashScreen.hideAsync().catch(() => {
+        /* ignore error */
+      });
+    }
+  }, [loading]);
+
+  if (loading) {
+    return null;
+  }
 
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={{ persistor }}>
       <SafeAreaProvider>
-        <ThemeProvider value={NAV_THEME['light']}>
-          <StatusBar style="dark" />
+        <ThemeProvider value={NAV_THEME[colorScheme === 'dark' ? 'dark' : 'light']}>
+          <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
           <Stack>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(app)" options={{ headerShown: false }} />

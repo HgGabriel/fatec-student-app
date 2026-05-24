@@ -40,6 +40,7 @@ CPF formatado vem do `MaskInput` ([`index.tsx:114-137`](../../frontend/app/index
 - **Sem persistência de sessão prática.** `isAuthenticated()` e `initializeAuth()` existem em `lib/auth.ts` mas nunca são chamados. Toda vez que o app abre, o usuário vê a tela de login. Ver [architecture/data-flow.md](../architecture/data-flow.md).
 - **Botão "Entrar com Microsoft" é stub** — [`handleMicrosoftLogin` em index.tsx:91-93](../../frontend/app/index.tsx#L91-L93) só dispara `alert()`. Decisão consciente, integração não implementada.
 - **Sem logout estruturado.** `removeToken()` existe em [`auth.ts:39`](../../frontend/lib/auth.ts#L39) mas o consumidor é responsável por chamar + redirecionar manualmente. Procurar `removeToken` em `components/profile/` para a implementação atual.
+- **Login Biométrico.** Integrado via `expo-local-authentication`. Se habilitado no perfil, o app intercepta a reabertura no layout autenticado (`(app)/_layout.tsx`) exibindo uma tela de bloqueio e solicitando a digital/Face ID. Em caso de 3 falhas seguidas, o app faz fallback para login CPF/senha (usando a flag `bypassAutoLogin` para não entrar em loop infinito de login automático, enquanto mantém o token offline no dispositivo). A flag `justLoggedIn` é ativada no primeiro login manual com sucesso para evitar a solicitação imediata de biometria no redirecionamento.
 
 ## Dependências externas
 
@@ -47,6 +48,7 @@ CPF formatado vem do `MaskInput` ([`index.tsx:114-137`](../../frontend/app/index
 - `react-native-mask-input` — máscara de CPF.
 - `axios` (via `lib/api.ts`).
 - `expo-router` — para `router.replace`.
+- `expo-local-authentication` — para verificação e prompt de biometria local.
 
 ## Pegadinhas conhecidas
 
@@ -60,5 +62,5 @@ CPF formatado vem do `MaskInput` ([`index.tsx:114-137`](../../frontend/app/index
 - Validação de CPF (algoritmo) → [`backend/api/utils/cpfValidator.js`](../../backend/api/utils/cpfValidator.js).
 
 ---
-**Verificado contra:** `0c757b1` em 2026-05-18
-**Arquivos cobertos:** frontend/app/index.tsx, frontend/lib/auth.ts, frontend/lib/api.ts
+**Verificado contra:** `0c757b1` modificado em 2026-05-24
+**Arquivos cobertos:** frontend/app/index.tsx, frontend/lib/auth.ts, frontend/lib/api.ts, frontend/lib/biometric.ts

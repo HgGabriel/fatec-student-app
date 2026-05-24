@@ -1,7 +1,8 @@
 import { DarkTheme, DefaultTheme, type Theme } from '@react-navigation/native';
+import { colors } from './colors';
 
 // Cores base da identidade visual de São Paulo
-const spRed = 'hsl(2 69% 52%)'; // #d93732
+const spRed = colors.light.primary; // #d71921
 const spBlack = 'hsl(0 0% 3.9%)'; // Quase preto, melhor para texto
 const spWhite = 'hsl(0 0% 100%)';
 

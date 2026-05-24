@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,11 +18,67 @@ import { Timeline } from '@/components/dashboard/Timeline';
 import { HeaderRight } from '@/components/HeaderRight';
 import { CalendarWidget } from '@/components/dashboard/CalendarWidget';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  isBiometricAvailable,
+  isEnabled,
+  isOffered,
+  setOffered,
+  setEnabled,
+  authenticate,
+} from '@/lib/biometric';
 
 export default function DashboardScreen() {
   const { isConnected } = useNetworkStatus();
+
+  useEffect(() => {
+    const checkBiometricPrompt = async () => {
+      try {
+        const available = await isBiometricAvailable();
+        const enabled = await isEnabled();
+        const offered = await isOffered();
+
+        if (available && !enabled && !offered) {
+          Alert.alert(
+            'Ativar Biometria',
+            'Deseja habilitar a autenticação por biometria (digital/Face ID) para acessar o aplicativo de forma mais rápida nas próximas vezes?',
+            [
+              {
+                text: 'Agora não',
+                style: 'cancel',
+                onPress: async () => {
+                  await setOffered(true);
+                },
+              },
+              {
+                text: 'Ativar',
+                onPress: async () => {
+                  await setOffered(true);
+                  const { success } = await authenticate('Confirme sua biometria para ativar');
+                  if (success) {
+                    await setEnabled(true);
+                    Alert.alert('Sucesso', 'Autenticação biométrica ativada!');
+                  } else {
+                    Alert.alert('Erro', 'Falha ao autenticar a biometria.');
+                  }
+                },
+              },
+            ]
+          );
+        }
+      } catch (err) {
+        console.error('Error checking biometric onboarding:', err);
+      }
+    };
+
+    // Delay a bit to let student data load and screen render smoothly
+    const timer = setTimeout(() => {
+      checkBiometricPrompt();
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, []);
   const {
     student,
     loading: studentLoading,

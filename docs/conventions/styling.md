@@ -27,11 +27,13 @@ Já existem **3 fontes de cor**:
 - [`lib/colors.ts`](../../frontend/lib/colors.ts) — hex p/ APIs RN.
 - [`lib/theme.ts`](../../frontend/lib/theme.ts) — objeto `THEME` + `NAV_THEME` para `@react-navigation`.
 
-> ⚠️ **Divergência conhecida:** `global.css` e `colors.ts` usam `#d71921` (vermelho FATEC oficial). `lib/theme.ts` usa `hsl(2 69% 52%)` (≈ `#d93732`, "SP red"). Resultado: header/back arrow do React Navigation aparece em um vermelho ligeiramente diferente do que o resto do app. Consolidar é dívida ([`theme.ts:4`](../../frontend/lib/theme.ts#L4)).
+> ⚠️ **Divergência de vermelho resolvida:** `lib/theme.ts` importa diretamente de `lib/colors.ts` (`colors.light.primary`) garantindo um único tom `#d71921` para botões, textos e React Navigation (header/back arrow).
 
-### 4. Light mode é trancado em runtime
+### 4. Preferências de Tema e suporte a Dark Mode
 
-[`app/_layout.tsx:17-19`](../../frontend/app/_layout.tsx#L17-L19) força `setColorScheme('light')` no mount. A infraestrutura dark existe (`darkMode: 'class'` em [`tailwind.config.js:5`](../../frontend/tailwind.config.js#L5); `.dark:root` em [`global.css:47`](../../frontend/global.css#L47); `THEME.dark` em [`theme.ts:47-87`](../../frontend/lib/theme.ts#L47-L87)), mas não há toggle. **Não remover esse `setColorScheme` sem ativar o resto.**
+O aplicativo suporta temas Claro (Light), Escuro (Dark) e Automático (System). A preferência é persistida no AsyncStorage sob a chave `@color_scheme_pref` e gerenciada pelo hook `useThemePreference` (chamado no bootstrap em `app/_layout.tsx`).
+O toggle de tema está disponível nas configurações da tela de perfil (`perfil.tsx`).
+Todos os componentes devem herdar e respeitar as cores semânticas declaradas em `global.css` para garantir compatibilidade com ambos os modos.
 
 ### 5. Tokens existentes (não inventar novos)
 
@@ -52,13 +54,12 @@ Para adicionar token novo: declarar var em `global.css` (light + dark) **e** reg
 
 - **Tokens HSL exigem `hsl(var(--token))`** no `tailwind.config.js`. Mudar a sintaxe quebra todas as classes — não migrar para Tailwind v4 sem refatorar.
 - **`tailwindcss-animate`** ([`tailwind.config.js:75`](../../frontend/tailwind.config.js#L75)) registra `accordion-down`/`accordion-up`. Outras animações em RN usam `react-native-reanimated` ou `moti` — não Tailwind.
-- **`darkMode: 'class'`** + light forçado significa que se algum componente render-condiciona via `useColorScheme()` (ex.: [`app/(app)/_layout.tsx:9`](../../frontend/app/(app)/_layout.tsx#L9)), o branch escuro é dead code. Não escreva lógica nova baseada nisso.
+- **`darkMode: 'class'`** agora é controlado pelo hook de preferência de tema que escreve no NativeWind.
 
 ## Não coberto
 
 - Componentes prontos que já consomem tokens → [conventions/ui-primitives.md](./ui-primitives.md).
-- Como ativar dark mode → roadmap, não implementado.
 
 ---
-**Verificado contra:** `0c757b1` em 2026-05-18
-**Arquivos cobertos:** frontend/tailwind.config.js, frontend/global.css, frontend/lib/theme.ts, frontend/lib/colors.ts, frontend/app/_layout.tsx
+**Verificado contra:** `0c757b1` modificado em 2026-05-24
+**Arquivos cobertos:** frontend/tailwind.config.js, frontend/global.css, frontend/lib/theme.ts, frontend/lib/colors.ts, frontend/app/_layout.tsx, frontend/hooks/useThemePreference.ts

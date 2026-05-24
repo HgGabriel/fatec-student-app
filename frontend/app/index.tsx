@@ -13,7 +13,15 @@ import {
 } from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { login, fetchStudentData } from '@/lib/api';
-import { storeToken, initializeAuth, removeToken } from '@/lib/auth';
+import {
+  storeToken,
+  initializeAuth,
+  isAuthenticated,
+  removeToken,
+  getBypassAutoLogin,
+  setBypassAutoLogin,
+  setJustLoggedIn,
+} from '@/lib/auth';
 import { storeUserId } from '@/lib/userSession';
 
 import MaskInput from 'react-native-mask-input';
@@ -26,11 +34,29 @@ export default function LoginScreen() {
 
   useEffect(() => {
     const checkStoredSession = async () => {
+      if (getBypassAutoLogin()) {
+        setBypassAutoLogin(false);
+        setAuthChecking(false);
+        return;
+      }
       try {
         await initializeAuth();
+        const tokenExists = await isAuthenticated();
+        if (!tokenExists) {
+          setAuthChecking(false);
+          return;
+        }
         await fetchStudentData();
         router.replace('/dashboard');
       } catch (error: any) {
+        const tokenExists = await isAuthenticated();
+        // If there's an active token but the error is a network error (status 0), let the user access the dashboard
+        if (tokenExists && error?.status === 0) {
+          if (__DEV__) console.log('📶 [OFFLINE] Token detectado, mas servidor inacessível. Acessando com cache.');
+          router.replace('/dashboard');
+          return;
+        }
+
         // lib/api.ts normaliza erros do axios via interceptor:
         // AxiosError.response.status → ApiError.status (topo do objeto).
         // Usar error?.status (não error?.response?.status) é correto aqui.
@@ -77,6 +103,7 @@ export default function LoginScreen() {
       if (response.user?.id) {
         await storeUserId(response.user.id);
       }
+      setJustLoggedIn(true);
       router.replace('/dashboard');
     } catch (error: any) {
       if (__DEV__) console.error('❌ [LOGIN] Erro durante o login:', error);
