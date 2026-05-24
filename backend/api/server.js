@@ -39,7 +39,10 @@ const internalRoutes = require("./routes/internalRoutes");
 
 const app = express();
 
-connectDB();
+connectDB().catch((err) => {
+  console.error('Falha ao conectar MongoDB:', err.message);
+  process.exit(1);
+});
 
 app.use(cors());
 app.use(express.json());

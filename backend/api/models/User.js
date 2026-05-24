@@ -146,7 +146,7 @@ const userSchema = new mongoose.Schema({
   },
   // progressoCurso removido (PRD 04): campo nunca era mantido, agora é calculado
   // on-the-fly em studentController a partir das matérias com P1/P2/P3 não-nulas.
-// N-3: createdAt/updatedAt gerenciados pelo Mongoose.
+  // N-3: createdAt/updatedAt gerenciados pelo Mongoose.
 }, { timestamps: true });
 
 // Middleware para hash da senha antes de salvar

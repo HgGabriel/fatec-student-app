@@ -39,25 +39,32 @@ const attachSlowQueryProfiler = () => {
   const client = mongoose.connection.getClient();
   if (!client || typeof client.on !== 'function') return;
 
+  // commandStarted e commandSucceeded recebem objetos distintos; correlação
+  // tem que ser por requestId em um Map externo.
+  const pendingCommands = new Map();
+
   client.on('commandStarted', (event) => {
-    event.__startedAt = Date.now();
+    pendingCommands.set(event.requestId, Date.now());
   });
   client.on('commandSucceeded', (event) => {
-    const startedAt = event.__startedAt;
+    const startedAt = pendingCommands.get(event.requestId);
+    pendingCommands.delete(event.requestId);
     if (!startedAt) return;
     const elapsed = Date.now() - startedAt;
     if (elapsed > SLOW_QUERY_MS) {
       console.warn(
-        `[slow-query ${elapsed}ms] ${event.commandName} on ${event.databaseName}`
+        `[slow-query ${elapsed}ms] ${event.commandName} on ${event.databaseName ?? 'n/a'}`
       );
     }
+  });
+  client.on('commandFailed', (event) => {
+    pendingCommands.delete(event.requestId);
   });
 };
 
 const connectDB = async () => {
   if (!MONGODB_URI) {
-    console.error('MONGODB_URI não definida. Abortando.');
-    process.exit(1);
+    throw new Error('MONGODB_URI não definida.');
   }
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -76,8 +83,9 @@ const connectDB = async () => {
         err.message
       );
       if (isLast) {
-        console.error('Esgotadas as tentativas de conexão. Encerrando processo.');
-        process.exit(1);
+        throw new Error(
+          `Esgotadas ${MAX_ATTEMPTS} tentativas de conexão MongoDB: ${err.message}`
+        );
       }
       const delay = BACKOFF_BASE_MS * attempt;
       console.log(`Aguardando ${delay}ms antes da próxima tentativa...`);

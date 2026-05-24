@@ -23,6 +23,12 @@
 
 const User = require("../models/User");
 
+const IS_DEV = process.env.NODE_ENV !== "production";
+const errorBody = (message, err) => ({
+  message,
+  ...(IS_DEV && err && { error: err.message }),
+});
+
 // Recupera os dados do aluno autenticado
 exports.getStudentData = async (req, res) => {
   try {
@@ -155,13 +161,16 @@ exports.getStudentData = async (req, res) => {
   } catch (err) {
     // B-3: não loga req.user nem response completo para evitar vazamento de PII
     console.error("Erro em getStudentData:", err.message);
-    res.status(500).json({ message: "Erro no servidor", error: err.message });
+    res.status(500).json(errorBody("Erro no servidor", err));
   }
 };
 
+// PRD 04: índice `role: 1` removido por baixa seletividade no caso geral.
+// Esta query faz collection scan intencional — endpoint admin, não está no
+// hot path. Se volume de users > 100k, revisar adicionando índice composto
+// `{role: 1, nome: 1}` ou paginação cursor-based.
 exports.getAllStudents = async (req, res) => {
   try {
-    // Busca todos os documentos onde a role é 'aluno'
     const students = await User.find({ role: "aluno" })
       .select("-senha") // Exclui campos sensíveis para a listagem (mantendo CPF para edição)
       .populate("curso", "nome"); // Popula apenas o nome do curso para ser mais leve
@@ -169,7 +178,7 @@ exports.getAllStudents = async (req, res) => {
     res.json(students);
   } catch (err) {
     console.error("Erro ao buscar a lista de alunos:", err.message);
-    res.status(500).send("Erro no servidor");
+    res.status(500).json(errorBody("Erro no servidor", err));
   }
 };
 
@@ -208,7 +217,7 @@ exports.createStudent = async (req, res) => {
     res.status(201).json({ message: "Aluno criado com sucesso." });
   } catch (err) {
     console.error("Erro ao criar aluno:", err.message);
-    res.status(500).send("Erro no servidor");
+    res.status(500).json(errorBody("Erro no servidor", err));
   }
 };
 
@@ -259,7 +268,7 @@ exports.updateStudent = async (req, res) => {
     res.json(studentResponse);
   } catch (err) {
     console.error("Erro ao atualizar aluno:", err.message);
-    res.status(500).send("Erro no servidor");
+    res.status(500).json(errorBody("Erro no servidor", err));
   }
 };
 
@@ -276,6 +285,6 @@ exports.deleteStudent = async (req, res) => {
     res.json({ message: "Aluno removido com sucesso." });
   } catch (err) {
     console.error("Erro ao remover aluno:", err.message);
-    res.status(500).send("Erro no servidor");
+    res.status(500).json(errorBody("Erro no servidor", err));
   }
 };
