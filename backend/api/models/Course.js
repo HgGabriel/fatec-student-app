@@ -65,18 +65,22 @@ const courseSchema = new mongoose.Schema({
 courseSchema.pre('save', async function(next) {
   this.updatedAt = new Date();
 
-  if (this.materias && this.materias.length > 0) {
-    // require tardio evita circular dependency (Subject não depende de Course)
-    const Subject = require('./Subject');
-    const found = await Subject.countDocuments({ _id: { $in: this.materias } });
-    if (found !== this.materias.length) {
-      const err = new Error('Uma ou mais disciplinas não existem');
-      err.statusCode = 400;
-      return next(err);
+  try {
+    if (this.isModified('materias') && this.materias && this.materias.length > 0) {
+      // require tardio evita circular dependency (Subject não depende de Course)
+      const Subject = require('./Subject');
+      const found = await Subject.countDocuments({ _id: { $in: this.materias } });
+      if (found !== this.materias.length) {
+        const err = new Error('Uma ou mais disciplinas não existem');
+        err.statusCode = 400;
+        return next(err);
+      }
     }
-  }
 
-  next();
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 module.exports = mongoose.model('Course', courseSchema); 

@@ -1,21 +1,42 @@
 const request = require('supertest');
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 const app = require('../../server');
 const Course = require('../../models/Course');
 const Subject = require('../../models/Subject');
+const User = require('../../models/User');
+const { jwtSecret } = require('../../config/auth');
 
 describe('Course API Tests', () => {
+  let authToken;
+
   beforeAll(async () => {
     // Conectar ao banco de dados de teste
     if (mongoose.connection.readyState === 0) {
       await mongoose.connect(process.env.MONGODB_URI);
     }
+
+    // Criar usuário admin e gerar JWT para rotas protegidas
+    await User.deleteMany({ cpf: '11144477735' });
+    const admin = await User.create({
+      role: 'admin',
+      cpf: '11144477735',
+      senha: 'senha123',
+      nome: 'Admin Teste',
+      email: 'admin.teste@fatec.sp.gov.br',
+    });
+    authToken = jwt.sign(
+      { user: { id: admin._id.toString(), role: 'admin' } },
+      jwtSecret,
+      { expiresIn: '1h' }
+    );
   });
 
   afterAll(async () => {
     // Limpar e fechar conexão
     await Course.deleteMany({});
     await Subject.deleteMany({});
+    await User.deleteMany({ cpf: '11144477735' });
     await mongoose.connection.close();
   });
 
@@ -46,6 +67,7 @@ describe('Course API Tests', () => {
 
       const response = await request(app)
         .get('/api/courses')
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
       expect(Array.isArray(response.body)).toBe(true);
@@ -57,6 +79,7 @@ describe('Course API Tests', () => {
     it('deve retornar array vazio quando não há cursos', async () => {
       const response = await request(app)
         .get('/api/courses')
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
       expect(Array.isArray(response.body)).toBe(true);
@@ -76,6 +99,7 @@ describe('Course API Tests', () => {
 
       const response = await request(app)
         .post('/api/courses')
+        .set('Authorization', `Bearer ${authToken}`)
         .send(courseData)
         .expect(201);
 
@@ -96,6 +120,7 @@ describe('Course API Tests', () => {
 
       const response = await request(app)
         .post('/api/courses')
+        .set('Authorization', `Bearer ${authToken}`)
         .send(incompleteCourseData)
         .expect(400);
 
@@ -113,6 +138,7 @@ describe('Course API Tests', () => {
 
       const response = await request(app)
         .post('/api/courses')
+        .set('Authorization', `Bearer ${authToken}`)
         .send(courseData)
         .expect(400);
 
@@ -139,6 +165,7 @@ describe('Course API Tests', () => {
 
       const response = await request(app)
         .post('/api/courses')
+        .set('Authorization', `Bearer ${authToken}`)
         .send(courseData)
         .expect(201);
 
@@ -157,12 +184,14 @@ describe('Course API Tests', () => {
       // Criar o curso pela primeira vez
       await request(app)
         .post('/api/courses')
+        .set('Authorization', `Bearer ${authToken}`)
         .send(courseData)
         .expect(201);
 
       // Tentar criar o mesmo curso novamente
       const response = await request(app)
         .post('/api/courses')
+        .set('Authorization', `Bearer ${authToken}`)
         .send(courseData)
         .expect(400);
 

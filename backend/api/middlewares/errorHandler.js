@@ -59,7 +59,7 @@ module.exports = (err, req, res, next) => {
   }
 
   // Erros com statusCode explícito (ex: integridade referencial, regras de negócio)
-  if (err.statusCode) {
+  if (err.statusCode && err.statusCode >= 400 && err.statusCode < 600) {
     return res.status(err.statusCode).json({
       message: err.message
     });

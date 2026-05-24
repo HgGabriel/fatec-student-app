@@ -84,7 +84,7 @@ describe('Activity Integration Tests', () => {
 
     testStudent2 = await User.create({
       role: 'aluno',
-      cpf: '22233344455', // Valid CPF for testing
+      cpf: '52998224725', // CPF válido matematicamente (calculado pelo algoritmo)
       senha: 'senha123',
       ra: '0050482311002',
       nome: 'Maria Oliveira',
@@ -253,7 +253,7 @@ describe('Activity Integration Tests', () => {
       // Create new student with no activities
       const newStudent = await User.create({
         role: 'aluno',
-        cpf: '33344455566', // Valid CPF for testing
+        cpf: '98765432100', // CPF válido matematicamente
         senha: 'senha123',
         ra: '0050482311003',
         nome: 'Pedro Costa',
@@ -387,6 +387,26 @@ describe('Activity Integration Tests', () => {
         .post('/api/activities')
         .set('Authorization', `Bearer ${authToken1}`)
         .send(newActivity)
+        .expect(400);
+
+      expect(response.body.message).toBe('Disciplina não existe');
+    });
+  });
+
+  describe('PUT /api/activities/:id', () => {
+    test('should return 400 when updating activity with non-existent subject (FK validation)', async () => {
+      const activity = await Activity.create({
+        title: 'Atividade para Update FK',
+        type: 'exam',
+        date: new Date('2025-12-30'),
+        subject: testSubject._id,
+        student: testStudent1._id,
+      });
+
+      const response = await request(app)
+        .put(`/api/activities/${activity._id}`)
+        .set('Authorization', `Bearer ${authToken1}`)
+        .send({ subject: new mongoose.Types.ObjectId().toString() })
         .expect(400);
 
       expect(response.body.message).toBe('Disciplina não existe');

@@ -182,6 +182,9 @@ exports.updateActivity = async (req, res) => {
 
     res.json(formattedActivity);
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ message: err.message });
+    }
     console.error('Erro ao atualizar atividade:', err.message);
     res.status(500).json({ message: 'Erro no servidor', error: err.message });
   }
