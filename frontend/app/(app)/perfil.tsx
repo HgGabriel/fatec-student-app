@@ -32,6 +32,7 @@ export default function PerfilScreen() {
   const [uploading, setUploading] = useState(false);
 
   const { colorScheme } = useColorScheme();
+  const scheme = colorScheme ?? 'light';
   const { themePreference, setThemePreference } = useThemePreference();
   const [bioSupported, setBioSupported] = useState(false);
   const [bioActive, setBioActive] = useState(false);
@@ -167,7 +168,7 @@ export default function PerfilScreen() {
   if (loading && !student) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color={colors[colorScheme]?.primary || '#d71921'} />
+        <ActivityIndicator size="large" color={colors[scheme].primary} />
       </View>
     );
   }
@@ -175,7 +176,7 @@ export default function PerfilScreen() {
   if (error && !student) {
     return (
       <View className="flex-1 items-center justify-center bg-background p-6">
-        <AlertCircle className="mb-4 text-destructive" size={48} color={colors[colorScheme]?.destructive || '#ef4444'} />
+        <AlertCircle className="mb-4 text-destructive" size={48} color={colors[scheme].destructive} />
         <Text className="mb-2 text-xl font-bold text-foreground">Erro ao carregar perfil</Text>
         <Text className="mb-6 text-center text-muted-foreground">
           {error.message || 'Não foi possível carregar seus dados.'}
@@ -193,7 +194,7 @@ export default function PerfilScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       {uploading && (
         <View className="absolute z-50 h-full w-full items-center justify-center bg-black/50">
-          <ActivityIndicator size="large" color={colors[colorScheme]?.primary || '#d71921'} />
+          <ActivityIndicator size="large" color={colors[scheme].primary} />
           <Text className="mt-4 font-bold text-white">Enviando foto...</Text>
         </View>
       )}
@@ -202,7 +203,7 @@ export default function PerfilScreen() {
         contentContainerClassName="pb-24"
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={[colors[colorScheme]?.primary || '#d71921']} />
+          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={[colors[scheme].primary]} />
         }>
         
         <View className="w-full max-w-7xl mx-auto px-6 py-6">
@@ -234,7 +235,7 @@ export default function PerfilScreen() {
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-start flex-1 mr-4">
                     <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
-                      <Fingerprint size={16} className="text-muted-foreground" color={colors[colorScheme].mutedForeground} />
+                      <Fingerprint size={16} className="text-muted-foreground" color={colors[scheme].mutedForeground} />
                     </View>
                     <View className="flex-1">
                       <Text className="text-base font-semibold leading-tight text-foreground">Login Biométrico</Text>
@@ -255,11 +256,11 @@ export default function PerfilScreen() {
                 <View className="flex-row items-start">
                   <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
                     {themePreference === 'light' ? (
-                      <Sun size={16} className="text-muted-foreground" color={colors[colorScheme].mutedForeground} />
+                      <Sun size={16} className="text-muted-foreground" color={colors[scheme].mutedForeground} />
                     ) : themePreference === 'dark' ? (
-                      <Moon size={16} className="text-muted-foreground" color={colors[colorScheme].mutedForeground} />
+                      <Moon size={16} className="text-muted-foreground" color={colors[scheme].mutedForeground} />
                     ) : (
-                      <Smartphone size={16} className="text-muted-foreground" color={colors[colorScheme].mutedForeground} />
+                      <Smartphone size={16} className="text-muted-foreground" color={colors[scheme].mutedForeground} />
                     )}
                   </View>
                   <View className="flex-1">
@@ -278,7 +279,7 @@ export default function PerfilScreen() {
                       themePreference === 'light' ? 'bg-card shadow-sm border border-border/10' : 'active:opacity-75'
                     }`}
                   >
-                    <Sun size={14} color={themePreference === 'light' ? colors[colorScheme].primary : colors[colorScheme].mutedForeground} />
+                    <Sun size={14} color={themePreference === 'light' ? colors[scheme].primary : colors[scheme].mutedForeground} />
                     <Text className={`text-xs font-bold ${
                       themePreference === 'light' ? 'text-primary' : 'text-muted-foreground'
                     }`}>
@@ -292,7 +293,7 @@ export default function PerfilScreen() {
                       themePreference === 'dark' ? 'bg-card shadow-sm border border-border/10' : 'active:opacity-75'
                     }`}
                   >
-                    <Moon size={14} color={themePreference === 'dark' ? colors[colorScheme].primary : colors[colorScheme].mutedForeground} />
+                    <Moon size={14} color={themePreference === 'dark' ? colors[scheme].primary : colors[scheme].mutedForeground} />
                     <Text className={`text-xs font-bold ${
                       themePreference === 'dark' ? 'text-primary' : 'text-muted-foreground'
                     }`}>
@@ -306,7 +307,7 @@ export default function PerfilScreen() {
                       themePreference === 'system' ? 'bg-card shadow-sm border border-border/10' : 'active:opacity-75'
                     }`}
                   >
-                    <Smartphone size={14} color={themePreference === 'system' ? colors[colorScheme].primary : colors[colorScheme].mutedForeground} />
+                    <Smartphone size={14} color={themePreference === 'system' ? colors[scheme].primary : colors[scheme].mutedForeground} />
                     <Text className={`text-xs font-bold ${
                       themePreference === 'system' ? 'text-primary' : 'text-muted-foreground'
                     }`}>
@@ -330,7 +331,7 @@ export default function PerfilScreen() {
                 router.replace('/');
               }}
               className="mb-8 mt-8 flex-row items-center justify-center rounded-xl bg-destructive/10 p-4 min-h-[44px] w-full md:w-auto md:self-start md:px-8">
-              <LogOut size={20} color={colors[colorScheme].destructive} />
+              <LogOut size={20} color={colors[scheme].destructive} />
               <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
             </Pressable>
           )}
