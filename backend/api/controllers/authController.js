@@ -67,7 +67,16 @@ exports.login = async (req, res) => {
 
     jwt.sign(payload, jwtSecret, { expiresIn: jwtExpiration }, (err, token) => {
       if (err) throw err;
-      res.json({ token });
+      res.json({
+        token,
+        user: {
+          id: userId,
+          nome: user.nome,
+          name: user.nome, // For mobile app compatibility
+          email: user.email,
+          role: user.role,
+        },
+      });
     });
   } catch (err) {
     console.error("Erro no login:", err.message);

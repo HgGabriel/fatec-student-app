@@ -173,7 +173,14 @@ exports.getStudentData = async (req, res) => {
 exports.getAllStudents = async (req, res) => {
   try {
     const { page, limit, skip } = parsePagination(req.query);
-    const filter = { role: "aluno" };
+    const { role } = req.query;
+
+    const filter = {};
+    if (role && role !== "all") {
+      filter.role = role;
+    } else if (!role) {
+      filter.role = "aluno";
+    }
 
     const [students, total] = await Promise.all([
       User.find(filter)
@@ -193,10 +200,12 @@ exports.getAllStudents = async (req, res) => {
 };
 
 exports.createStudent = async (req, res) => {
-  const { nome, email, cpf, senha, ra } = req.body;
+  const { nome, email, cpf, senha, ra, role } = req.body;
+  const userRole = role || "aluno";
 
   // Validação básica
-  if (!nome || !email || !cpf || !senha || !ra) {
+  // RA é obrigatório apenas para alunos
+  if (!nome || !email || !cpf || !senha || (userRole === "aluno" && !ra)) {
     return res
       .status(400)
       .json({ message: "Todos os campos são obrigatórios." });
@@ -206,35 +215,34 @@ exports.createStudent = async (req, res) => {
   const cpfLimpo = cpf.replace(/\D/g, "");
 
   try {
-    // Verifica se o aluno já existe
+    // Verifica se o usuário já existe
     let student = await User.findOne({ cpf: cpfLimpo });
     if (student) {
-      return res.status(400).json({ message: "Aluno já existe." });
+      return res.status(400).json({ message: "Usuário já existe." });
     }
 
-    // Cria um novo aluno
+    // Cria um novo usuário
     student = new User({
       nome,
       email,
       cpf: cpfLimpo,
       senha,
       ra,
-      role: "aluno",
+      role: userRole,
     });
 
     await student.save();
 
-    res.status(201).json({ message: "Aluno criado com sucesso." });
+    res.status(201).json({ message: "Usuário criado com sucesso." });
   } catch (err) {
-    console.error("Erro ao criar aluno:", err.message);
+    console.error("Erro ao criar usuário:", err.message);
     res.status(500).json(errorBody("Erro no servidor", err));
   }
 };
 
 // B-2: campos editáveis por um admin via PUT /api/students/:id
-// Campos sensíveis (role, materias, curso) ficam de fora para
-// prevenir escalada de privilégio e corrupção acidental de dados.
-const ALLOWED_STUDENT_UPDATES = ['nome', 'email', 'fotoPerfil', 'senha', 'ra', 'cpf'];
+// role adicionado para permitir manipulação de perfis no api-tester
+const ALLOWED_STUDENT_UPDATES = ['nome', 'email', 'fotoPerfil', 'senha', 'ra', 'cpf', 'role'];
 
 exports.updateStudent = async (req, res) => {
   const { id } = req.params;

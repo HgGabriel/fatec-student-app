@@ -60,6 +60,7 @@ export function Users() {
   const [detailsUser, setDetailsUser] = useState<UserRecord | null>(null);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationMeta | null>(null);
+  const [roleFilter, setRoleFilter] = useState<string>('aluno');
   const LIMIT = 20;
 
   useEffect(() => {
@@ -187,14 +188,14 @@ export function Users() {
     }
   }
 
-  async function fetchUsers(targetPage = page) {
+  async function fetchUsers(targetPage = page, targetRole = roleFilter) {
     setListLoading(true);
     setListData(undefined);
     setListError(null);
     setDetailsUser(null);
     try {
       const result = await apiFetch(
-        `/student/all?page=${targetPage}&limit=${LIMIT}`,
+        `/student/all?page=${targetPage}&limit=${LIMIT}&role=${targetRole}`,
         'GET',
         undefined,
         true,
@@ -252,8 +253,8 @@ export function Users() {
                 <Input type="password" value={form.senha} onChange={(e) => setField('senha', e.target.value)} placeholder={editingId ? '(manter atual)' : ''} />
               </div>
               <div className="space-y-1">
-                <Label>RA</Label>
-                <Input value={form.ra} onChange={(e) => setField('ra', e.target.value)} required />
+                <Label>RA {form.role === 'aluno' && '*'}</Label>
+                <Input value={form.ra} onChange={(e) => setField('ra', e.target.value)} required={form.role === 'aluno'} />
               </div>
               <div className="space-y-1">
                 <Label>Role</Label>
@@ -367,9 +368,23 @@ export function Users() {
 
         {/* ─── Tab: Listar ─── */}
         <TabsContent value="listar" className="space-y-4 pt-2">
-          <Button onClick={() => fetchUsers(1)} disabled={listLoading}>
-            {listLoading ? 'Carregando...' : 'Listar Usuários'}
-          </Button>
+          <div className="flex items-center gap-4">
+            <Button onClick={() => fetchUsers(1)} disabled={listLoading}>
+              {listLoading ? 'Carregando...' : 'Listar Usuários'}
+            </Button>
+            <div className="flex items-center gap-2">
+              <Label className="text-xs shrink-0">Filtrar por Papel</Label>
+              <Select value={roleFilter} onValueChange={(v) => { setRoleFilter(v); fetchUsers(1, v); }}>
+                <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="aluno">Alunos</SelectItem>
+                  <SelectItem value="professor">Professores</SelectItem>
+                  <SelectItem value="admin">Admins</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
 
           <Pagination meta={pagination} loading={listLoading} onChange={fetchUsers} />
 

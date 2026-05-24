@@ -42,13 +42,28 @@ export function AppShell({ activeModule, onModuleChange, children }: AppShellPro
         <div className="p-3 border-b space-y-2">
           {isAuthenticated ? (
             <>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-xs text-green-600 border-green-600">
-                  Logado
-                </Badge>
-                <span className="text-xs text-muted-foreground truncate">
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Badge variant="outline" className="text-[10px] py-0 h-4 text-green-600 border-green-600">
+                    Logado
+                  </Badge>
+                  {userInfo?.role && (
+                    <Badge
+                      variant="secondary"
+                      className={[
+                        'text-[9px] uppercase font-bold py-0 px-1.5 h-4',
+                        userInfo.role === 'admin' && 'bg-red-100 text-red-700 border border-red-200 hover:bg-red-100 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50',
+                        userInfo.role === 'professor' && 'bg-blue-100 text-blue-700 border border-blue-200 hover:bg-blue-100 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900/50',
+                        userInfo.role === 'aluno' && 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-800',
+                      ].filter(Boolean).join(' ')}
+                    >
+                      {userInfo.role}
+                    </Badge>
+                  )}
+                </div>
+                <div className="text-xs font-medium text-muted-foreground truncate" title={userInfo?.nome ?? userInfo?.email ?? 'Usuário'}>
                   {userInfo?.nome ?? userInfo?.email ?? 'Usuário'}
-                </span>
+                </div>
               </div>
               <Button
                 variant="outline"
