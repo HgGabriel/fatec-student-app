@@ -49,6 +49,7 @@ const messageSchema = new mongoose.Schema({
   },
   readAt: {
     type: Date,
+    default: null,
   },
 }, { timestamps: true });
 

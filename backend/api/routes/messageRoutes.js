@@ -17,7 +17,7 @@ const messageController = require('../controllers/messageController');
 const messageRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 30,
-  keyGenerator: (req) => req.user?.id || req.ip,
+  keyGenerator: (req) => req.user.id,
   message: {
     message: 'Limite de mensagens atingido. Tente novamente em 1 minuto.',
   },

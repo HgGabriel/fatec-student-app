@@ -11,8 +11,6 @@ Esta doc consolida as features pendentes com prioridades implícitas observadas 
 
 Resumo de 2026-05-18:
 - Push notifications
-- Offline sync / local caching
-- Chat history persistence (⚠️ **parcialmente já implementado** — ver [modules/chat-ai.md](../modules/chat-ai.md), `@chat_messages` em AsyncStorage.)
 - Student-teacher messaging
 - Biometric authentication
 - Dark mode activation
@@ -29,7 +27,6 @@ Algumas features dependem de remediação prévia. Linkar antes de planejar impl
 | Dark mode activation | Infraestrutura existe (CSS vars + `THEME.dark` + `darkMode: 'class'`), mas `setColorScheme('light')` força light em runtime. Remover sem refatorar componentes que assumem light quebra UI. | [conventions/styling.md](../conventions/styling.md) |
 | Push notifications | Requer backend para registrar tokens — não há tabela/endpoint hoje | — |
 | Official SIGA integration | API/contrato SIGA não está acessível neste repo | — |
-| Offline sync | Hooks (`useStudent`/`useActivities`) não têm camada de cache — adicionar SWR/React Query antes | [architecture/data-flow.md](../architecture/data-flow.md) |
 
 ## Dívidas técnicas relacionadas (não-feature)
 

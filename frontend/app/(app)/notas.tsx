@@ -9,12 +9,14 @@ import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertTriangle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { GradeCard } from '@/components/grades/GradeCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 
 import { useCallback } from 'react';
 
 export default function NotasScreen() {
+  const { isConnected } = useNetworkStatus();
   const { student, loading, error, refetch } = useStudent();
 
   const onRefresh = useCallback(() => {
@@ -56,7 +58,19 @@ export default function NotasScreen() {
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
         }
-        ListHeaderComponent={<PageHeader title="Notas" subtitle="Desempenho por disciplina" />}
+        ListHeaderComponent={
+          <View>
+            <PageHeader title="Notas" subtitle="Desempenho por disciplina" />
+            {isConnected === false && (
+              <View className="mb-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 flex-row items-center justify-center gap-2">
+                <View className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+                <Text className="text-sm font-medium text-amber-700">
+                  Você está offline. Exibindo notas em cache.
+                </Text>
+              </View>
+            )}
+          </View>
+        }
         ListEmptyComponent={
           <View className="items-center justify-center py-10">
             <Text className="text-lg text-muted-foreground">Nenhuma disciplina encontrada.</Text>

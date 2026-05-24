@@ -15,6 +15,7 @@ const createLoginLimiter = () =>
     max: 5,
     standardHeaders: true,
     legacyHeaders: false,
+    validate: { keyGeneratorIpFallback: false },
     keyGenerator: (req) => req.body?.cpf || req.ip,
     handler: (req, res) => {
       res.status(429).json({ message: 'Muitas tentativas de login. Tente novamente em 15 minutos.' });

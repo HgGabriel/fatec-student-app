@@ -1,6 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Activity } from '@/types/student';
-import { fetchActivities, ApiError } from '@/lib/api';
+import {
+  fetchActivities,
+  createActivity,
+  updateActivity,
+  deleteActivity,
+  CreateActivityDto,
+  ApiError,
+} from '@/lib/api';
 
 /**
  * Return type for useActivities hook
@@ -8,64 +15,72 @@ import { fetchActivities, ApiError } from '@/lib/api';
 export interface UseActivitiesReturn {
   activities: Activity[];
   loading: boolean;
-  error: Error | null;
+  error: ApiError | null;
   refetch: () => Promise<void>;
 }
 
 /**
- * Custom hook for managing activities data state
- * Fetches student activities from the API and provides loading/error states
+ * Custom hook for managing activities data state with TanStack Query caching
  * 
  * @returns Object containing activities array, loading state, error state, and refetch function
- * 
- * @example
- * const { activities, loading, error, refetch } = useActivities();
- * 
- * if (loading) return <LoadingSpinner />;
- * if (error) return <ErrorDisplay error={error} onRetry={refetch} />;
- * return <ActivityList activities={activities} />;
  */
 export const useActivities = (): UseActivitiesReturn => {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<Error | null>(null);
+  const { data, error, isLoading, refetch } = useQuery<Activity[], ApiError>({
+    queryKey: ['activities'],
+    queryFn: fetchActivities,
+  });
 
   /**
-   * Fetch activities data from API
+   * Refetch activities data, wrapping TanStack Query refetch to match original signature
    */
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const data = await fetchActivities();
-      setActivities(data);
-    } catch (err) {
-      const apiError = err as ApiError;
-      setError(new Error(apiError.message || 'Failed to fetch activities'));
-      setActivities([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  /**
-   * Refetch activities data
-   * Can be called manually to reload data
-   */
-  const refetch = useCallback(async () => {
-    await fetchData();
-  }, [fetchData]);
-
-  // Fetch data on mount
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const handleRefetch = async () => {
+    await refetch();
+  };
 
   return {
-    activities,
-    loading,
+    activities: data || [],
+    loading: isLoading,
     error,
-    refetch,
+    refetch: handleRefetch,
   };
 };
+
+/**
+ * Hook for creating a new activity
+ */
+export const useCreateActivity = () => {
+  const queryClient = useQueryClient();
+  return useMutation<Activity, ApiError, CreateActivityDto>({
+    mutationFn: createActivity,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
+    },
+  });
+};
+
+/**
+ * Hook for updating an existing activity
+ */
+export const useUpdateActivity = () => {
+  const queryClient = useQueryClient();
+  return useMutation<Activity, ApiError, { id: string; activity: Partial<CreateActivityDto> }>({
+    mutationFn: ({ id, activity }) => updateActivity(id, activity),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
+    },
+  });
+};
+
+/**
+ * Hook for deleting an activity
+ */
+export const useDeleteActivity = () => {
+  const queryClient = useQueryClient();
+  return useMutation<void, ApiError, string>({
+    mutationFn: deleteActivity,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
+    },
+  });
+};
+

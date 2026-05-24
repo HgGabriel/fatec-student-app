@@ -1,3 +1,5 @@
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { useActivities } from '../useActivities';
 import * as api from '@/lib/api';
@@ -6,6 +8,20 @@ import { Activity } from '@/types/student';
 // Mock the API module
 jest.mock('@/lib/api');
 const mockedApi = api as jest.Mocked<typeof api>;
+
+// Helper to create a QueryClientWrapper for React Query testing (no JSX to support .ts file)
+const createWrapper = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        gcTime: Infinity, // Keep cache for transition/clear checks
+      },
+    },
+  });
+  return ({ children }: { children: React.ReactNode }) =>
+    React.createElement(QueryClientProvider, { client: queryClient }, children);
+};
 
 describe('useActivities Hook', () => {
   const mockActivities: Activity[] = [
@@ -35,7 +51,7 @@ describe('useActivities Hook', () => {
       () => new Promise(() => {}) // Never resolves
     );
 
-    const { result } = renderHook(() => useActivities());
+    const { result } = renderHook(() => useActivities(), { wrapper: createWrapper() });
 
     expect(result.current.loading).toBe(true);
     expect(result.current.activities).toEqual([]);
@@ -45,7 +61,7 @@ describe('useActivities Hook', () => {
   it('should fetch activities successfully', async () => {
     mockedApi.fetchActivities.mockResolvedValue(mockActivities);
 
-    const { result } = renderHook(() => useActivities());
+    const { result } = renderHook(() => useActivities(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -58,14 +74,11 @@ describe('useActivities Hook', () => {
   });
 
   it('should handle fetch error', async () => {
-    const mockError: api.ApiError = {
-      message: 'Failed to fetch activities',
-      status: 500,
-    };
+    const mockError = new Error('Failed to fetch activities');
 
     mockedApi.fetchActivities.mockRejectedValue(mockError);
 
-    const { result } = renderHook(() => useActivities());
+    const { result } = renderHook(() => useActivities(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -79,7 +92,7 @@ describe('useActivities Hook', () => {
   it('should refetch data when refetch is called', async () => {
     mockedApi.fetchActivities.mockResolvedValue(mockActivities);
 
-    const { result } = renderHook(() => useActivities());
+    const { result } = renderHook(() => useActivities(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -101,7 +114,7 @@ describe('useActivities Hook', () => {
   it('should handle empty activities array', async () => {
     mockedApi.fetchActivities.mockResolvedValue([]);
 
-    const { result } = renderHook(() => useActivities());
+    const { result } = renderHook(() => useActivities(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -112,15 +125,12 @@ describe('useActivities Hook', () => {
   });
 
   it('should clear error on successful refetch', async () => {
-    const mockError: api.ApiError = {
-      message: 'Network error',
-      status: 0,
-    };
+    const mockError = new Error('Network error');
 
     // First call fails
     mockedApi.fetchActivities.mockRejectedValueOnce(mockError);
 
-    const { result } = renderHook(() => useActivities());
+    const { result } = renderHook(() => useActivities(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -134,10 +144,9 @@ describe('useActivities Hook', () => {
     await result.current.refetch();
 
     await waitFor(() => {
-      expect(result.current.loading).toBe(false);
+      expect(result.current.error).toBeNull();
     });
 
-    expect(result.current.error).toBeNull();
     expect(result.current.activities).toEqual(mockActivities);
   });
 });

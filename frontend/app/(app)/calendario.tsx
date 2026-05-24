@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Activity } from '@/types/student';
 import { useActivities } from '@/hooks/useActivities';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import {
   FilePenLine,
   ClipboardList,
@@ -133,6 +134,7 @@ const ActivityItem = React.memo(({ activity, onPress }: { activity: Activity, on
 // --- Componente da Tela ---
 
 export default function CalendarioScreen() {
+  const { isConnected } = useNetworkStatus();
   const { activities, loading, error } = useActivities();
   const groupedActivities = groupActivities(activities);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
@@ -166,9 +168,18 @@ export default function CalendarioScreen() {
           <View className="mb-6">
             <Text className="text-3xl font-bold text-foreground">Calendário Acadêmico</Text>
             <Text className="text-lg text-muted-foreground">
-              Suas próximas atividades e prazos.
+            Suas próximas atividades e prazos.
             </Text>
           </View>
+
+          {isConnected === false && (
+            <View className="mb-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 flex-row items-center justify-center gap-2">
+              <View className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+              <Text className="text-sm font-medium text-amber-700">
+                Você está offline. Exibindo calendário em cache.
+              </Text>
+            </View>
+          )}
 
           {/* Acordeão com os grupos de atividades */}
           <Accordion

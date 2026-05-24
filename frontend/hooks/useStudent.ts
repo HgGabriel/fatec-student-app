@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Student } from '@/types/student';
 import { fetchStudentData, ApiError } from '@/lib/api';
 
@@ -8,64 +8,33 @@ import { fetchStudentData, ApiError } from '@/lib/api';
 export interface UseStudentReturn {
   student: Student | null;
   loading: boolean;
-  error: Error | null;
+  error: ApiError | null;
   refetch: () => Promise<void>;
 }
 
 /**
- * Custom hook for managing student data state
- * Fetches student data from the API and provides loading/error states
+ * Custom hook for managing student data state with TanStack Query caching
  * 
  * @returns Object containing student data, loading state, error state, and refetch function
- * 
- * @example
- * const { student, loading, error, refetch } = useStudent();
- * 
- * if (loading) return <LoadingSpinner />;
- * if (error) return <ErrorDisplay error={error} onRetry={refetch} />;
- * if (student) return <StudentProfile student={student} />;
  */
 export const useStudent = (): UseStudentReturn => {
-  const [student, setStudent] = useState<Student | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<Error | null>(null);
+  const { data, error, isLoading, refetch } = useQuery<Student, ApiError>({
+    queryKey: ['student'],
+    queryFn: fetchStudentData,
+  });
 
   /**
-   * Fetch student data from API
+   * Refetch student data, wrapping TanStack Query refetch to match original signature
    */
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const data = await fetchStudentData();
-      setStudent(data);
-    } catch (err) {
-      const apiError = err as ApiError;
-      setError(new Error(apiError.message || 'Failed to fetch student data'));
-      setStudent(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  /**
-   * Refetch student data
-   * Can be called manually to reload data
-   */
-  const refetch = useCallback(async () => {
-    await fetchData();
-  }, [fetchData]);
-
-  // Fetch data on mount
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const handleRefetch = async () => {
+    await refetch();
+  };
 
   return {
-    student,
-    loading,
+    student: data || null,
+    loading: isLoading,
     error,
-    refetch,
+    refetch: handleRefetch,
   };
 };
+

@@ -41,7 +41,7 @@ describe('API Service', () => {
 
       const result = await api.fetchStudentData();
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/student');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/api/student');
       expect(result).toEqual(mockStudent);
     });
 
@@ -82,7 +82,7 @@ describe('API Service', () => {
 
       const result = await api.fetchActivities();
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/activities');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/api/activities');
       expect(result).toEqual(mockActivities);
       expect(result).toHaveLength(2);
     });
@@ -116,7 +116,7 @@ describe('API Service', () => {
 
       const result = await api.login('12345678900', 'senha123');
 
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/auth/login', {
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/login', {
         cpf: '12345678900',
         senha: 'senha123',
       });

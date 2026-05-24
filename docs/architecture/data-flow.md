@@ -5,7 +5,7 @@
 
 ## Resumo
 
-Toda comunicação frontend↔backend segue o mesmo pipeline: tela monta → hook chama função em `lib/api.ts` → axios singleton envia request com `Authorization` header em `defaults` → middleware decoda JWT → controller responde. Não há cache, não há retry no cliente, não há refetch automático.
+Toda comunicação frontend↔backend segue o mesmo pipeline: tela monta → hook consome query do TanStack Query → se cache estiver stale, envia request via axios com `Authorization` header → middleware decoda JWT → controller responde. Os dados são mantidos em cache local persistente com revalidação automática em background e retry automático no cliente.
 
 ## Sequência: boot do app (sessão existente)
 
@@ -51,7 +51,7 @@ Toda comunicação frontend↔backend segue o mesmo pipeline: tela monta → hoo
 ## Invariantes e decisões
 
 - **Token vive em `apiClient.defaults.headers`, não em interceptor.** Decisão consciente: simplicidade. Consequência: depende de `setAuthToken` ter sido chamado antes do primeiro request — coberto por `storeToken` (login) e por `initializeAuth` (boot, via `checkStoredSession` em `index.tsx:26`).
-- **Hooks não fazem cache.** Cada `useStudent()` montado dispara `GET /api/student` novamente. `refetch` força refetch manual (pull-to-refresh). Não há SWR/React Query.
+- **Hooks fazem uso de cache local persistente.** Os hooks `useStudent` e `useActivities` utilizam **TanStack Query v5**. O cache é persistido no AsyncStorage sob a chave `@appfatec_query_cache` com `staleTime: 5min` e `gcTime: 24h`. Telas exibem dados locais imediatamente ao montar e atualizam em background. `refetch` força atualização manual (pull-to-refresh).
 - **Erros de API são normalizados** em [`api.ts:73-115`](../../frontend/lib/api.ts#L73-L115) para `ApiError { message, status, data }`. Hooks consomem só `message` (ver [useStudent.ts:44-46](../../frontend/hooks/useStudent.ts#L44-L46)).
 - **`storage key` é `@appfatec:token`** ([`auth.ts:5`](../../frontend/lib/auth.ts#L5)) — nome estável; mudar quebra sessões existentes.
 

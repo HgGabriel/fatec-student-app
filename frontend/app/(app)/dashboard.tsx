@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useStudent } from '@/hooks/useStudent';
 import { useActivities } from '@/hooks/useActivities';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { NewsCarousel } from '@/components/dashboard/NewsCarousel';
 import { StatsRow } from '@/components/dashboard/StatsRow';
 import { Timeline } from '@/components/dashboard/Timeline';
@@ -20,6 +21,7 @@ import { useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 
 export default function DashboardScreen() {
+  const { isConnected } = useNetworkStatus();
   const {
     student,
     loading: studentLoading,
@@ -77,6 +79,14 @@ export default function DashboardScreen() {
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
         }>
         <View className="mx-auto w-full max-w-7xl">
+          {isConnected === false && (
+            <View className="mb-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 flex-row items-center justify-center gap-2">
+              <View className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+              <Text className="text-sm font-medium text-amber-700">
+                Você está offline. Exibindo dados em cache.
+              </Text>
+            </View>
+          )}
           {/* Header */}
           <Card className="mb-4 shadow-sm border border-border/40">
             <CardContent className="p-4">
