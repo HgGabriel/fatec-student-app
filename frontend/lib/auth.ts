@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setAuthToken } from './api';
+import { removeUserId } from './userSession';
 
 // Storage key for JWT token
 const TOKEN_KEY = '@appfatec:token';
@@ -41,6 +42,8 @@ export const removeToken = async (): Promise<void> => {
     await AsyncStorage.removeItem(TOKEN_KEY);
     // Also remove token from API client
     setAuthToken(null);
+    // Also clear user session data
+    await removeUserId();
   } catch (error) {
     console.error('Error removing token:', error);
     throw new Error('Failed to remove authentication token');

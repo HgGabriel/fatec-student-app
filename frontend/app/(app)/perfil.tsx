@@ -18,7 +18,8 @@ import { InstitutionalInfo } from '@/components/profile/InstitutionalInfo';
 import { useCallback, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
-import { getToken } from '@/lib/auth';
+import { getToken, removeToken } from '@/lib/auth';
+import { getSavedPushTokenId, deleteTokenFromBackend } from '@/lib/notifications';
 
 export default function PerfilScreen() {
   const { student, loading, error, refetch } = useStudent();
@@ -186,9 +187,13 @@ export default function PerfilScreen() {
           </View>
 
           <Pressable
-            onPress={() => {
-              // Implement logout logic here (clear token, etc)
-              // For now just navigate to login
+            onPress={async () => {
+              // B11: Delete push token from backend before clearing session
+              const pushTokenId = await getSavedPushTokenId();
+              if (pushTokenId) {
+                await deleteTokenFromBackend(pushTokenId);
+              }
+              await removeToken();
               router.replace('/');
             }}
             className="mb-8 mt-8 flex-row items-center justify-center rounded-xl bg-destructive/10 p-4 min-h-[44px] w-full md:w-auto md:self-start md:px-8">

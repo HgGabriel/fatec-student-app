@@ -1,9 +1,9 @@
-import { Tabs, router, useNavigationContainerRef } from 'expo-router';
+import { Tabs, router } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles, MessageCircle } from 'lucide-react-native';
 import { View, Platform, useWindowDimensions } from 'react-native';
 import { Sidebar } from '@/components/Sidebar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { isAuthenticated } from '@/lib/auth';
 import { registerForPushNotifications, registerTokenWithBackend, setupNotificationListeners } from '@/lib/notifications';
 
@@ -12,35 +12,37 @@ export default function AppLayout() {
   const isDark = colorScheme === 'dark';
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
-  const navigationRef = useNavigationContainerRef();
+  const cleanupRef = useRef<(() => void) | null>(null);
 
+  // N6: Single serialized effect for auth → push → listeners
   useEffect(() => {
-    const checkAuth = async () => {
+    const init = async () => {
+      // Check auth
       const authenticated = await isAuthenticated();
       if (!authenticated) {
         router.replace('/');
+        return;
       }
-    };
-    checkAuth();
-  }, []);
 
-  useEffect(() => {
-    const setupPushNotifications = async () => {
+      // Register push notifications
       const token = await registerForPushNotifications();
       if (token) {
         await registerTokenWithBackend(token);
       }
-    };
-    setupPushNotifications();
-  }, []);
 
-  useEffect(() => {
-    if (navigationRef && navigationRef.isReady()) {
-      return setupNotificationListeners((screen, params) => {
+      // B6: Setup notification listeners unconditionally using router.push
+      // (Expo Router resolves by path — no need for navigationRef.isReady())
+      cleanupRef.current = setupNotificationListeners((screen, params) => {
         router.push({ pathname: `/(app)/${screen}`, params });
       });
-    }
-  }, [navigationRef]);
+    };
+
+    init();
+
+    return () => {
+      cleanupRef.current?.();
+    };
+  }, []);
 
   return (
     <View className="flex-1 flex-row bg-background">

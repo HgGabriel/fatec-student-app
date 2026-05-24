@@ -18,57 +18,73 @@ import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { MessageCircle } from 'lucide-react-native';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { api } from '@/lib/api';
+import { formatRelativeTime } from '@/lib/formatters';
 
 interface Thread {
   userId: string;
   userName: string;
+  userEmail: string;
+  subjectId: string;
+  subjectName: string;
   lastMessage: string;
-  lastMessageTime: Date;
+  lastMessageTime: string;
   unreadCount: number;
 }
 
 export default function MensagensScreen() {
   const [threads, setThreads] = useState<Thread[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    // TODO: Fetch threads from API after backend endpoint for listing is implemented
-    // For now, show empty state with instructions
-    setLoading(false);
+  const fetchThreads = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await api.get('/messages/threads');
+      setThreads(response.data.threads || []);
+    } catch (err: any) {
+      const message = err.response?.data?.message || 'Erro ao buscar conversas';
+      setError(message);
+      console.error('Error fetching threads:', message);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleThreadPress = (userId: string) => {
+  useEffect(() => {
+    fetchThreads();
+  }, [fetchThreads]);
+
+  // B10: Propagate subjectId via query param when navigating to thread
+  const handleThreadPress = (thread: Thread) => {
     router.push({
       pathname: '/(app)/mensagens/[userId]',
-      params: { userId },
+      params: { userId: thread.userId, subject: thread.subjectId },
     });
   };
 
-  const formatTime = (date: Date) => {
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMins / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffMins < 1) return 'Agora';
-    if (diffMins < 60) return `${diffMins}m atrás`;
-    if (diffHours < 24) return `${diffHours}h atrás`;
-    if (diffDays < 7) return `${diffDays}d atrás`;
-
-    return date.toLocaleDateString('pt-BR');
-  };
+  if (loading && threads.length === 0) {
+    return (
+      <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+        <PageHeader title="Mensagens" subtitle="Suas conversas com professores e colegas" />
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#d71921" />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <FlashList
         data={threads}
         estimatedItemSize={80}
-        keyExtractor={(item) => item.userId}
+        keyExtractor={(item) => `${item.userId}-${item.subjectId}`}
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => handleThreadPress(item.userId)}
+            onPress={() => handleThreadPress(item)}
             className="flex-row items-center border-b border-border bg-background px-4 py-4 active:bg-secondary"
           >
             {/* Avatar Placeholder */}
@@ -81,9 +97,10 @@ export default function MensagensScreen() {
               <View className="flex-row items-center justify-between">
                 <Text className="font-semibold text-foreground">{item.userName}</Text>
                 <Text className="text-xs text-muted-foreground">
-                  {formatTime(item.lastMessageTime)}
+                  {formatRelativeTime(new Date(item.lastMessageTime))}
                 </Text>
               </View>
+              <Text className="text-xs text-primary mb-0.5">{item.subjectName}</Text>
               <Text
                 numberOfLines={1}
                 className={`text-sm ${

@@ -9,13 +9,21 @@ import { router } from 'expo-router';
 import { LogOut, User, Moon, Sun } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import { useStudent } from '@/hooks/useStudent';
+import { removeToken } from '@/lib/auth';
+import { getSavedPushTokenId, deleteTokenFromBackend } from '@/lib/notifications';
 
 export function CustomDrawerContent(props: DrawerContentComponentProps) {
   const { colorScheme, toggleColorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { student, loading } = useStudent();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // B11: Delete push token from backend before clearing session
+    const pushTokenId = await getSavedPushTokenId();
+    if (pushTokenId) {
+      await deleteTokenFromBackend(pushTokenId);
+    }
+    await removeToken();
     router.replace('/');
   };
 

@@ -9,7 +9,12 @@
 
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
+import Constants from 'expo-constants';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { api } from './api';
+
+const PUSH_TOKEN_ID_KEY = '@appfatec:pushTokenId';
 
 /**
  * Requests user permission and registers the device for push notifications.
@@ -17,6 +22,8 @@ import { api } from './api';
  *
  * Non-blocking: permission denial or registration failure logs error but does not throw.
  * Safe to call multiple times — backend handles idempotent token registration.
+ *
+ * S9: Sets up Android notification channel for Android 8+.
  *
  * @async
  * @function registerForPushNotifications
@@ -28,6 +35,16 @@ export async function registerForPushNotifications(): Promise<string | null> {
     if (!Device.isDevice) {
       console.log('Push notifications: running on simulator/emulator, skipping');
       return null;
+    }
+
+    // S9: Create Android notification channel (required for Android 8+)
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Padrão',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#d71921',
+      });
     }
 
     // Request permission
@@ -44,11 +61,14 @@ export async function registerForPushNotifications(): Promise<string | null> {
       return null;
     }
 
-    // Get the token
-    const token = await Notifications.getExpoPushTokenAsync();
-    console.log('Expo push token:', token.data);
+    // S8: Get the token with projectId for EAS Build compatibility
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+    const tokenResponse = await Notifications.getExpoPushTokenAsync(
+      projectId ? { projectId } : undefined
+    );
+    console.log('Expo push token:', tokenResponse.data);
 
-    return token.data;
+    return tokenResponse.data;
   } catch (err) {
     console.error('Error registering for push notifications:', err);
     return null;
@@ -58,6 +78,8 @@ export async function registerForPushNotifications(): Promise<string | null> {
 /**
  * Registers the push token with the backend API.
  * Called after successful registerForPushNotifications().
+ *
+ * B11: Persists the backend tokenId in AsyncStorage for use during logout.
  *
  * @async
  * @function registerTokenWithBackend
@@ -75,6 +97,11 @@ export async function registerTokenWithBackend(
       deviceId,
     });
     console.log('Token registered with backend:', response.data);
+
+    // B11: Persist tokenId for logout cleanup
+    if (response.data?.token?.id) {
+      await AsyncStorage.setItem(PUSH_TOKEN_ID_KEY, response.data.token.id);
+    }
   } catch (err) {
     console.error('Error registering token with backend:', err);
     // Non-blocking: do not throw, allow app to continue
@@ -82,7 +109,23 @@ export async function registerTokenWithBackend(
 }
 
 /**
- * Unregisters the push token from the backend.
+ * Retrieves the persisted push token ID from AsyncStorage.
+ *
+ * @async
+ * @function getSavedPushTokenId
+ * @returns {Promise<string | null>} Token ID or null
+ */
+export async function getSavedPushTokenId(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(PUSH_TOKEN_ID_KEY);
+  } catch (err) {
+    console.error('Error reading push token ID:', err);
+    return null;
+  }
+}
+
+/**
+ * Unregisters the push token from the backend and clears local storage.
  * Called during logout.
  *
  * @async
@@ -97,6 +140,9 @@ export async function deleteTokenFromBackend(tokenId: string): Promise<void> {
   } catch (err) {
     console.error('Error deleting token from backend:', err);
     // Non-blocking: do not throw, allow logout to proceed
+  } finally {
+    // Always clear local storage
+    await AsyncStorage.removeItem(PUSH_TOKEN_ID_KEY);
   }
 }
 
@@ -110,13 +156,15 @@ export async function deleteTokenFromBackend(tokenId: string): Promise<void> {
  *   refId: string (reference ID for context)
  * }
  *
+ * B5: Returns cleanup function (not void) for useEffect compatibility.
+ *
  * @function setupNotificationListeners
  * @param {Function} navigateToScreen - Navigation function to route to screens
- * @returns {void}
+ * @returns {() => void} Cleanup function to remove listeners
  */
 export function setupNotificationListeners(
   navigateToScreen: (screen: string, params?: Record<string, any>) => void
-): void {
+): () => void {
   // Handle notification received while app is in foreground
   const foregroundSubscription = Notifications.addNotificationReceivedListener(
     (notification) => {

@@ -14,6 +14,7 @@ import {
 import React, { useState, useEffect } from 'react';
 import { login, fetchStudentData } from '@/lib/api';
 import { storeToken, initializeAuth, removeToken } from '@/lib/auth';
+import { storeUserId } from '@/lib/userSession';
 
 import MaskInput from 'react-native-mask-input';
 
@@ -71,8 +72,11 @@ export default function LoginScreen() {
         throw new Error('Token não recebido do servidor');
       }
 
-      // Armazena o token e redireciona
+      // Armazena o token e userId, e redireciona
       await storeToken(response.token);
+      if (response.user?.id) {
+        await storeUserId(response.user.id);
+      }
       router.replace('/dashboard');
     } catch (error: any) {
       if (__DEV__) console.error('❌ [LOGIN] Erro durante o login:', error);

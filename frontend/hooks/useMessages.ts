@@ -85,10 +85,11 @@ export function useMessages(withUserId: string, subjectId: string): UseMessagesR
   const markAsRead = async (messageId: string): Promise<void> => {
     try {
       const response = await api.patch(`/messages/${messageId}/read`);
-      // Update message in thread
+      // S14: Backend now returns only { id, readAt } — update local state accordingly
+      const { readAt } = response.data.data;
       setMessages((prev) =>
         prev.map((msg) =>
-          msg.id === messageId ? { ...msg, readAt: response.data.data.readAt } : msg
+          msg.id === messageId ? { ...msg, readAt } : msg
         )
       );
     } catch (err: any) {

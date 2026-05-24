@@ -31,7 +31,6 @@ const notificationTokenSchema = new mongoose.Schema({
   expoPushToken: {
     type: String,
     required: [true, 'Expo push token é obrigatório'],
-    unique: true,
   },
   deviceId: {
     type: String,
@@ -55,5 +54,10 @@ notificationTokenSchema.pre('save', async function (next) {
     next(err);
   }
 });
+
+// N5: Declare indexes explicitly via .index() for project consistency
+// S2: Index on user for efficient sendPushTo queries
+notificationTokenSchema.index({ user: 1 });
+notificationTokenSchema.index({ expoPushToken: 1 }, { unique: true });
 
 module.exports = mongoose.model('NotificationToken', notificationTokenSchema);

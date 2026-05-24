@@ -97,6 +97,9 @@ messageSchema.pre('save', async function (next) {
 // Index for efficient thread queries: get all messages between sender/recipient for a subject
 messageSchema.index({ sender: 1, recipient: 1, subject: 1, createdAt: -1 });
 
+// S3: Complementary index for the other direction of the $or query in getThread
+messageSchema.index({ recipient: 1, sender: 1, subject: 1, createdAt: -1 });
+
 // Index for getting unread messages for a user
 messageSchema.index({ recipient: 1, readAt: 1 });
 
