@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { router, usePathname } from 'expo-router';
-import { Home, FileText, CheckSquare, BookOpen, Sparkles, LogOut, ChevronLeft, Menu } from 'lucide-react-native';
+import { Home, FileText, CheckSquare, BookOpen, Sparkles, LogOut, ChevronLeft, Menu, MessageCircle } from 'lucide-react-native';
 
 const MENU_ITEMS = [
   { name: 'dashboard', title: 'Início', icon: Home, path: '/dashboard' },
   { name: 'notas', title: 'Notas', icon: FileText, path: '/notas' },
   { name: 'presenca', title: 'Presença', icon: CheckSquare, path: '/presenca' },
+  { name: 'mensagens', title: 'Mensagens', icon: MessageCircle, path: '/mensagens' },
   { name: 'disciplinas', title: 'Disciplinas', icon: BookOpen, path: '/disciplinas' },
   { name: 'chat', title: 'IA Fatec', icon: Sparkles, path: '/chat' },
 ];

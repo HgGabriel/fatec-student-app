@@ -71,3 +71,25 @@ export interface ChatState {
   isLoading: boolean;
   error: string | null;
 }
+
+// Messaging types
+export interface MessageUser {
+  id: string;
+  nome: string;
+  email: string;
+}
+
+export interface MessageSubject {
+  id: string;
+  nome: string;
+}
+
+export interface Message {
+  id: string;
+  sender: MessageUser;
+  recipient: MessageUser;
+  subject: MessageSubject;
+  content: string;
+  readAt: string | null;
+  createdAt: string;
+}
