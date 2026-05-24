@@ -260,7 +260,7 @@ describe('Activity Integration Tests', () => {
       // Create new student with no activities
       const newStudent = await User.create({
         role: 'aluno',
-        cpf: '98765432100', // CPF válido matematicamente
+        cpf: '98765432100', // CPF fictício; validação de formato é feita no controller, não no model
         senha: 'senha123',
         ra: '0050482311003',
         nome: 'Pedro Costa',

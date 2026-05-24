@@ -13,6 +13,7 @@ describe('Course API Tests', () => {
 
   beforeAll(async () => {
     // Conectar ao banco de dados de teste
+    require('dotenv').config({ path: '.env.test' });
     if (mongoose.connection.readyState === 0) {
       await mongoose.connect(process.env.MONGODB_URI);
     }
@@ -43,12 +44,14 @@ describe('Course API Tests', () => {
   });
 
   beforeEach(async () => {
-    // Limpar cursos antes de cada teste
+    // Limpar dados antes de cada teste
     await Course.deleteMany({});
+    await Subject.deleteMany({});
+    await Professor.deleteMany({});
   });
 
   describe('GET /api/courses', () => {
-    it('deve retornar todos os cursos', async () => {
+    test('deve retornar todos os cursos', async () => {
       // Criar alguns cursos de teste
       await Course.create([
         {
@@ -84,7 +87,7 @@ describe('Course API Tests', () => {
       });
     });
 
-    it('deve retornar array vazio quando não há cursos', async () => {
+    test('deve retornar array vazio quando não há cursos', async () => {
       const response = await request(app)
         .get('/api/courses')
         .set('Authorization', `Bearer ${authToken}`)
@@ -97,7 +100,7 @@ describe('Course API Tests', () => {
   });
 
   describe('POST /api/courses', () => {
-    it('deve criar um novo curso com sucesso', async () => {
+    test('deve criar um novo curso com sucesso', async () => {
       const courseData = {
         nome: 'Análise e Desenvolvimento de Sistemas',
         codigo: 'ADS001',
@@ -120,7 +123,7 @@ describe('Course API Tests', () => {
       expect(course.nome).toBe(courseData.nome);
     });
 
-    it('deve retornar erro 400 quando campos obrigatórios estão faltando', async () => {
+    test('deve retornar erro 400 quando campos obrigatórios estão faltando', async () => {
       const incompleteCourseData = {
         nome: 'Curso Incompleto',
         codigo: 'INC001'
@@ -136,7 +139,7 @@ describe('Course API Tests', () => {
       expect(response.body.message).toBe('Todos os campos são obrigatórios.');
     });
 
-    it('deve retornar 400 ao criar curso com matéria inexistente', async () => {
+    test('deve retornar 400 ao criar curso com matéria inexistente', async () => {
       const courseData = {
         nome: 'Curso com Matéria Inválida',
         codigo: 'CMI001',
@@ -154,7 +157,7 @@ describe('Course API Tests', () => {
       expect(response.body.message).toBe('Uma ou mais disciplinas não existem');
     });
 
-    it('deve criar curso com matéria existente com sucesso', async () => {
+    test('deve criar curso com matéria existente com sucesso', async () => {
       // PRD 03: Subject.professor é ref(Professor) — criar documento antes do Subject
       const professor = await Professor.create({
         nome: 'Prof. Carlos Lima',
@@ -187,7 +190,7 @@ describe('Course API Tests', () => {
       expect(response.body.message).toBe('Curso criado com sucesso.');
     });
 
-    it('deve retornar erro 400 quando o curso já existe', async () => {
+    test('deve retornar erro 400 quando o curso já existe', async () => {
       const courseData = {
         nome: 'Gestão Empresarial',
         codigo: 'GE001',

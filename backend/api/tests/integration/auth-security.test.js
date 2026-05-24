@@ -127,6 +127,8 @@ describe('Auth Security Tests', () => {
       rateLimitApp = express();
       rateLimitApp.use(express.json());
       rateLimitApp.post('/api/auth/login', testLimiter, authController.login);
+      // Sem `afterAll` necessário: nenhuma conexão HTTP é aberta
+      // (supertest usa http.createServer interno e limpa automaticamente)
     });
 
     test('deve retornar 429 na 6ª tentativa inválida', async () => {

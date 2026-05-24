@@ -29,4 +29,10 @@ const loginLimiter =
 router.post('/login', loginLimiter, authController.login);
 
 module.exports = router;
+
+/**
+ * @internal
+ * Factory exportada APENAS para testes de integração que precisam do limiter
+ * real com store isolado. Não chamar em código de produção.
+ */
 module.exports.createLoginLimiter = createLoginLimiter;
