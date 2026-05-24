@@ -25,46 +25,20 @@ const User = require("../models/User");
 
 // Recupera os dados do aluno autenticado
 exports.getStudentData = async (req, res) => {
-  console.log("\n========================================");
-  console.log("📥 [STUDENT] INÍCIO getStudentData");
-  console.log("🕐 [STUDENT] Timestamp:", new Date().toISOString());
-  console.log("🔍 [STUDENT] URL:", req.originalUrl);
-  console.log("🔍 [STUDENT] Method:", req.method);
-  console.log("========================================\n");
-
-  // Log ANTES do try para garantir que sempre aparece
-  console.log("🔍 [STUDENT] req.user (ANTES DO TRY):", req.user);
-  console.log("🔍 [STUDENT] Tipo de req.user:", typeof req.user);
-
   try {
-    console.log("📥 [STUDENT] Dentro do try-catch");
-    console.log(
-      "🔍 [STUDENT] req.user (DENTRO DO TRY):",
-      JSON.stringify(req.user, null, 2)
-    );
-    console.log("🔍 [STUDENT] req.user existe?", !!req.user);
-    console.log("🔍 [STUDENT] req.user.id:", req.user?.id);
-
     // Verifica se o usuário está autenticado
+    // (middleware auth.js já bloqueia antes de chegar aqui, mas verificamos por segurança)
     if (!req.user) {
-      console.error("❌ [STUDENT] req.user é undefined/null");
       return res.status(401).json({
         message: "Autenticação necessária. Token não fornecido ou inválido.",
       });
     }
 
     if (!req.user.id) {
-      console.error("❌ [STUDENT] req.user existe mas req.user.id é undefined");
-      console.error("❌ [STUDENT] Conteúdo de req.user:", req.user);
       return res
         .status(401)
         .json({ message: "ID do usuário não encontrado no token." });
     }
-
-    console.log(
-      "✅ [STUDENT] Autenticação OK. Buscando usuário com ID:",
-      req.user.id
-    );
 
     // O ID do usuário é extraído do token JWT pelo middleware de autenticação
     // e está disponível em req.user.id
@@ -72,15 +46,17 @@ exports.getStudentData = async (req, res) => {
     const student = await User.findById(req.user.id)
       .select("-senha -cpf") // Exclui campos sensíveis
       .populate("curso") // Popula o campo curso (referência)
-      .populate("materias.materia"); // Popula as matérias matriculadas (referência dentro de um array)
+      .populate({
+        path: "materias.materia",           // Popula cada Subject matriculado
+        populate: {
+          path: "professor",                // Populate aninhado: Subject.professor → Professor
+          select: "nome email",
+        },
+      });
 
     if (!student) {
-      console.error("❌ [STUDENT] Aluno não encontrado no banco de dados");
       return res.status(404).json({ message: "Aluno não encontrado." });
     }
-
-    console.log("✅ [STUDENT] Aluno encontrado:", student.nome);
-    console.log("📊 [STUDENT] Calculando dados agregados...");
 
     // Calcular dados agregados
     let totalNotas = 0;
@@ -152,23 +128,17 @@ exports.getStudentData = async (req, res) => {
           absences: materiaMatriculada.presenca?.faltas || 0,
         },
         professor: materiaMatriculada.materia?.professor?.nome || "",
+        // Campos de matrícula adicionados em PRD 03
+        status: materiaMatriculada.status || "ativo",
+        dataMatricula: materiaMatriculada.dataMatricula || null,
+        dataConclusao: materiaMatriculada.dataConclusao || null,
       })),
     };
 
-    console.log("✅ [STUDENT] Resposta preparada com sucesso");
-    console.log(
-      "📤 [STUDENT] Enviando resposta:",
-      JSON.stringify(response, null, 2)
-    );
-
     res.json(response);
   } catch (err) {
-    console.error("\n========================================");
-    console.error("❌ [STUDENT] ERRO CAPTURADO");
-    console.error("❌ [STUDENT] Mensagem:", err.message);
-    console.error("❌ [STUDENT] Stack:", err.stack);
-    console.error("❌ [STUDENT] req.user no catch:", req.user);
-    console.error("========================================\n");
+    // B-3: não loga req.user nem response completo para evitar vazamento de PII
+    console.error("Erro em getStudentData:", err.message);
     res.status(500).json({ message: "Erro no servidor", error: err.message });
   }
 };
@@ -226,6 +196,11 @@ exports.createStudent = async (req, res) => {
   }
 };
 
+// B-2: campos editáveis por um admin via PUT /api/students/:id
+// Campos sensíveis (role, materias, curso, progressoCurso) ficam de fora para
+// prevenir escalada de privilégio e corrupção acidental de dados.
+const ALLOWED_STUDENT_UPDATES = ['nome', 'email', 'fotoPerfil', 'senha', 'ra', 'cpf'];
+
 exports.updateStudent = async (req, res) => {
   const { id } = req.params;
   const updates = req.body;
@@ -237,25 +212,27 @@ exports.updateStudent = async (req, res) => {
       return res.status(404).json({ message: "Aluno não encontrado." });
     }
 
-    // Atualiza os campos fornecidos
-    Object.keys(updates).forEach((key) => {
-      // Ignora senha se for vazia, nula ou undefined para evitar hash de string vazia
-      if (
-        key === "senha" &&
-        (updates[key] === "" ||
-          updates[key] === null ||
-          updates[key] === undefined)
-      ) {
-        return;
-      }
+    // B-2: filtrar apenas campos da allowlist antes de aplicar
+    Object.keys(updates)
+      .filter((key) => ALLOWED_STUDENT_UPDATES.includes(key))
+      .forEach((key) => {
+        // Ignora senha se for vazia, nula ou undefined para evitar hash de string vazia
+        if (
+          key === "senha" &&
+          (updates[key] === "" ||
+            updates[key] === null ||
+            updates[key] === undefined)
+        ) {
+          return;
+        }
 
-      // Se for CPF, remove caracteres não numéricos
-      if (key === "cpf") {
-        student[key] = updates[key].replace(/\D/g, "");
-      } else {
-        student[key] = updates[key];
-      }
-    });
+        // Se for CPF, remove caracteres não numéricos
+        if (key === "cpf") {
+          student[key] = updates[key].replace(/\D/g, "");
+        } else {
+          student[key] = updates[key];
+        }
+      });
 
     // O middleware pre('save') vai lidar com o hash da senha se ela foi modificada
     await student.save();

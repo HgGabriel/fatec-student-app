@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
  * Mongoose schema for the Subject model.
  *
  * Represents a school subject with its details, including name, code, description,
- * workload, assigned professor, semester, prerequisites, and timestamps.
+ * workload, assigned professor (ref to Professor), semester, prerequisites, and timestamps.
  *
  * Fields:
  * @typedef {Object} Subject
@@ -12,9 +12,7 @@ const mongoose = require('mongoose');
  * @property {string} codigo - Código da matéria (unique, required).
  * @property {string} descricao - Descrição da matéria (required).
  * @property {number} cargaHoraria - Carga horária da matéria (required, min: 1).
- * @property {Object} professor - Dados do professor responsável.
- * @property {string} professor.nome - Nome do professor (required).
- * @property {string} professor.email - Email do professor (required, lowercase, trimmed).
+ * @property {mongoose.Types.ObjectId} professor - Referência ao modelo Professor (required).
  * @property {number} semestre - Semestre da matéria (required, min: 1).
  * @property {Array<ObjectId>} preRequisitos - Lista de pré-requisitos (referências para outras matérias).
  * @property {Date} createdAt - Data de criação do registro.
@@ -42,16 +40,9 @@ const subjectSchema = new mongoose.Schema({
     min: 1
   },
   professor: {
-    nome: {
-      type: String,
-      required: [true, 'Nome do professor é obrigatório']
-    },
-    email: {
-      type: String,
-      required: [true, 'Email do professor é obrigatório'],
-      lowercase: true,
-      trim: true
-    }
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Professor',
+    required: [true, 'Professor é obrigatório']
   },
   semestre: {
     type: Number,
@@ -62,19 +53,25 @@ const subjectSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Subject'
   }],
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now
-  }
-});
+// N-3: createdAt/updatedAt gerenciados pelo Mongoose (timestamps: true no options abaixo).
+// Vantagem: updatedAt é atualizado também em findByIdAndUpdate/updateOne, não só em .save().
+}, { timestamps: true });
 
-// Atualiza o updatedAt antes de salvar
-subjectSchema.pre('save', function(next) {
-  this.updatedAt = new Date();
+// Valida integridade referencial: professor deve existir
+subjectSchema.pre('save', async function(next) {
+  if (this.isModified('professor') && this.professor) {
+    try {
+      const Professor = require('./Professor');
+      const count = await Professor.countDocuments({ _id: this.professor });
+      if (count === 0) {
+        const err = new Error('Professor não existe');
+        err.statusCode = 400;
+        return next(err);
+      }
+    } catch (err) {
+      return next(err);
+    }
+  }
   next();
 });
 

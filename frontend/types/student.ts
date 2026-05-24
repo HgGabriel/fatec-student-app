@@ -20,6 +20,12 @@ export interface SubjectData {
   grades: Grade;
   attendance: Attendance;
   professor: string;
+  /** Situação atual da matrícula (espelha materiaMatriculadaSchema.status do backend) */
+  status?: 'ativo' | 'concluído' | 'reprovado' | 'desistido';
+  /** Data de início da matrícula (ISO string). Backend sempre envia null quando ausente — nunca omite o campo. */
+  dataMatricula: string | null;
+  /** Data de conclusão/encerramento da matrícula (ISO string). null quando matrícula ainda ativa. */
+  dataConclusao: string | null;
 }
 
 export interface Student {
@@ -42,6 +48,14 @@ export interface Activity {
   subject: string;
   date: string;
   type: 'exam' | 'assignment' | 'presentation';
+  /** Estado atual da atividade (espelha Activity.status do backend) */
+  status?: 'scheduled' | 'completed' | 'missed' | 'cancelled';
+  /** Nota de 0 a 10, presente apenas quando a atividade foi avaliada */
+  grade?: number | null;
+  /** Data-limite de entrega (ISO string); pode diferir de `date` */
+  dueDate?: string;
+  /** Data em que a atividade foi concluída (ISO string) */
+  completedDate?: string;
 }
 
 // Chat types

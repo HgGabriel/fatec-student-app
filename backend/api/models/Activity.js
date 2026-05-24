@@ -13,6 +13,10 @@
  * @property {mongoose.Types.ObjectId} subject - Referência à disciplina (required)
  * @property {mongoose.Types.ObjectId} student - Referência ao estudante (required)
  * @property {string} [description] - Descrição opcional da atividade
+ * @property {"scheduled"|"completed"|"missed"|"cancelled"} status - Estado da atividade (default: scheduled)
+ * @property {number} [grade] - Nota obtida (0–10, opcional)
+ * @property {Date} [dueDate] - Data limite de entrega (opcional)
+ * @property {Date} [completedDate] - Data em que foi concluída (opcional)
  * @property {Date} createdAt - Data de criação
  * @property {Date} updatedAt - Data de atualização
  */
@@ -51,20 +55,51 @@ const activitySchema = new mongoose.Schema({
     type: String,
     trim: true,
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
+  status: {
+    type: String,
+    enum: {
+      values: ["scheduled", "completed", "missed", "cancelled"],
+      message: "Status deve ser: scheduled, completed, missed ou cancelled",
+    },
+    default: "scheduled",
+    required: [true, "Status da atividade é obrigatório"],
   },
-  updatedAt: {
-    type: Date,
-    default: Date.now,
+  grade: {
+    type: Number,
+    min: [0, "Nota mínima é 0"],
+    max: [10, "Nota máxima é 10"],
+    // S-5: nota só faz sentido quando a atividade foi concluída
+    validate: {
+      validator: function (v) {
+        if (v !== undefined && v !== null) {
+          return this.status === "completed";
+        }
+        return true;
+      },
+      message: 'Nota só pode ser atribuída a atividades com status "completed"',
+    },
   },
-});
+  dueDate: {
+    type: Date,
+  },
+  completedDate: {
+    type: Date,
+    // S-5: data de conclusão só faz sentido quando a atividade foi concluída
+    validate: {
+      validator: function (v) {
+        if (v !== undefined && v !== null) {
+          return this.status === "completed";
+        }
+        return true;
+      },
+      message: 'Data de conclusão só pode ser definida para atividades com status "completed"',
+    },
+  },
+// N-3: createdAt/updatedAt gerenciados pelo Mongoose.
+}, { timestamps: true });
 
-// Atualiza updatedAt e valida integridade referencial antes de salvar
+// Valida integridade referencial antes de salvar
 activitySchema.pre("save", async function (next) {
-  this.updatedAt = new Date();
-
   try {
     // Valida subject apenas em novos documentos ou quando o campo foi alterado
     if (this.isNew || this.isModified("subject")) {
@@ -96,6 +131,7 @@ activitySchema.pre("save", async function (next) {
 
 // Índices para otimização de queries
 activitySchema.index({ student: 1, date: 1 });
+activitySchema.index({ student: 1, status: 1 }); // PRD 03 — queries por status do aluno
 activitySchema.index({ subject: 1 });
 activitySchema.index({ date: 1 });
 activitySchema.index({ type: 1 });

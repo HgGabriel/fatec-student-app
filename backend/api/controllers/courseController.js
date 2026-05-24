@@ -26,7 +26,10 @@ const Course = require('../models/Course');
  */
 exports.getAllCourses = async (req, res) => {
   try {
-    const courses = await Course.find().populate('materias');
+    // S-4: select limita os campos de Subject para evitar payload excessivo em listagem
+    const courses = await Course.find()
+      .populate('materias', 'nome codigo semestre')
+      .populate('coordenador', 'nome email');
     res.status(200).json(courses);
   } catch (err) {
     console.error('Erro ao buscar cursos:', err.message);
@@ -35,7 +38,8 @@ exports.getAllCourses = async (req, res) => {
 };
 
 exports.createCourse = async (req, res) => {
-  const { nome, codigo, duracao, descricao, materias } = req.body;
+  // S-3: coordenador incluído na extração para poder ser definido via API
+  const { nome, codigo, duracao, descricao, materias, coordenador } = req.body;
 
   if (!nome || !codigo || !descricao || !duracao || !materias) {
     return res.status(400).json({ message: 'Todos os campos são obrigatórios.' });
@@ -53,10 +57,11 @@ exports.createCourse = async (req, res) => {
       duracao,
       descricao,
       materias,
+      ...(coordenador !== undefined && { coordenador }),
     });
 
     await course.save();
-    res.status(201).json({ message: 'Curso criado com sucesso.' });
+    res.status(201).json({ message: 'Curso criado com sucesso.', course });
   } catch (err) {
     if (err.statusCode) {
       return res.status(err.statusCode).json({ message: err.message });

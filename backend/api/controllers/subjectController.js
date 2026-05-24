@@ -21,18 +21,11 @@
 const Subject = require("../models/Subject");
 
 exports.createSubject = async (req, res) => {
-  const { nome, codigo, descricao, cargaHoraria, professor, semestre } = req.body;
+  // N-8: preRequisitos incluído na extração do body
+  const { nome, codigo, descricao, cargaHoraria, professor, semestre, preRequisitos } = req.body;
 
   // Validação básica
-  if (
-    !nome ||
-    !codigo ||
-    !descricao ||
-    !cargaHoraria ||
-    !professor ||
-    !semestre
-    
-  ) {
+  if (!nome || !codigo || !descricao || !cargaHoraria || !professor || !semestre) {
     return res
       .status(400)
       .json({ message: "Todos os campos são obrigatórios." });
@@ -52,10 +45,17 @@ exports.createSubject = async (req, res) => {
       cargaHoraria,
       professor,
       semestre,
+      ...(preRequisitos !== undefined && { preRequisitos }),
     });
     await subject.save();
-    res.status(201).json({ message: "Matéria criada com sucesso." });
+    // N-7: retorna o recurso criado no 201 para evitar round-trip de GET
+    res.status(201).json({ message: "Matéria criada com sucesso.", subject });
   } catch (err) {
+    // B-1: propaga statusCode setado pelo hook pre('save') de Subject (FK 400)
+    // em vez de engolir como 500 — espelha o padrão de courseController
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ message: err.message });
+    }
     console.error("Erro ao criar matéria:", err.message);
     res.status(500).send("Erro no servidor");
   }
@@ -63,7 +63,7 @@ exports.createSubject = async (req, res) => {
 
 exports.getAllSubjects = async (req, res) => {
   try {
-    const subjects = await Subject.find();
+    const subjects = await Subject.find().populate('professor', 'nome email');
     res.status(200).json(subjects);
   } catch (err) {
     console.error("Erro ao buscar matérias:", err.message);

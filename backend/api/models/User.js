@@ -25,8 +25,10 @@
  * @typedef {Object} MateriaMatriculada
  * @property {mongoose.Types.ObjectId} materia - Referência à matéria (Subject)
  * @property {Notas} [notas] - Notas do aluno na matéria
- * @property {number} [faltas] - Faltas na matéria (default: 0)
- * @property {Presenca} presenca - Informações de presença
+ * @property {Presenca} presenca - Informações de presença (fonte canônica de faltas)
+ * @property {"ativo"|"concluído"|"reprovado"|"desistido"} status - Situação da matrícula (default: ativo)
+ * @property {Date} dataMatricula - Data de início da matrícula (default: Date.now)
+ * @property {Date} [dataConclusao] - Data de conclusão/encerramento da matrícula
  * 
  * @typedef {Object} User
  * @property {"aluno"|"professor"|"admin"} role - Papel do usuário
@@ -38,8 +40,8 @@
  * @property {mongoose.Types.ObjectId} [curso] - Referência ao curso (Course)
  * @property {MateriaMatriculada[]} [materias] - Matérias matriculadas
  * @property {string} [fotoPerfil] - URL da foto de perfil
- * @property {Date} [createdAt] - Data de criação
- * @property {Date} [updatedAt] - Data de atualização
+ * @property {Date} createdAt - Data de criação (gerado pelo Mongoose timestamps)
+ * @property {Date} updatedAt - Data de atualização (gerado pelo Mongoose timestamps)
  * 
  * @function comparePassword
  * @description Compara uma senha fornecida com o hash armazenado.
@@ -67,14 +69,25 @@ const materiaMatriculadaSchema = new mongoose.Schema({
     required: true,
   },
   notas: notasSchema,
-  faltas: {
-    type: Number,
-    min: 0,
-    default: 0,
-  },
+  // faltas raiz removido (PRD 03) — usar exclusivamente presenca.faltas
   presenca: {
     aulasTotais: { type: Number, required: true },
     faltas: { type: Number, default: 0, required: true },
+  },
+  // Campos adicionados em PRD 03 — normalização de matrícula
+  status: {
+    type: String,
+    enum: ["ativo", "concluído", "reprovado", "desistido"],
+    default: "ativo",
+    required: true,
+  },
+  dataMatricula: {
+    type: Date,
+    default: Date.now,
+    required: true,
+  },
+  dataConclusao: {
+    type: Date,
   },
 });
 
@@ -105,6 +118,7 @@ const userSchema = new mongoose.Schema({
   ra: {
     type: String,
     unique: true,
+    sparse: true, // S-1: sem sparse, dois usuários sem RA causam E11000 (null == null no índice único)
   },
   nome: {
     type: String,
@@ -116,6 +130,11 @@ const userSchema = new mongoose.Schema({
     unique: true,
     lowercase: true,
     trim: true,
+    // N-2: valida formato de email antes de persistir
+    validate: {
+      validator: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+      message: "Email inválido",
+    },
   },
   curso: {
     type: mongoose.Schema.Types.ObjectId,
@@ -131,15 +150,8 @@ const userSchema = new mongoose.Schema({
     max: 100,
     default: 0,
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now,
-  },
-});
+// N-3: createdAt/updatedAt gerenciados pelo Mongoose.
+}, { timestamps: true });
 
 // Middleware para hash da senha antes de salvar
 userSchema.pre("save", async function (next) {
@@ -153,12 +165,6 @@ userSchema.pre("save", async function (next) {
   } catch (err) {
     next(err);
   }
-});
-
-// Atualiza o updatedAt antes de salvar
-userSchema.pre("save", function (next) {
-  this.updatedAt = new Date();
-  next();
 });
 
 // Valida integridade referencial de curso e matérias antes de salvar
@@ -193,19 +199,14 @@ userSchema.pre("save", async function (next) {
   }
 });
 
-// Método para comparar senhas
-userSchema.methods.comparePassword = async function (candidatePassword) {
-  try {
-    return await bcrypt.compare(candidatePassword, this.senha);
-  } catch (err) {
-    throw err;
-  }
+// N-6: try/catch que apenas re-lançava sem transformar foi removido
+userSchema.methods.comparePassword = function (candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.senha);
 };
 
-// Índices para otimização de queries
-userSchema.index({ cpf: 1 });
-userSchema.index({ ra: 1 });
-userSchema.index({ email: 1 });
+// S-2: cpf, ra e email já têm unique: true — índice único implícito do Mongoose.
+// Definir .index() explícito sobre os mesmos campos cria definições duplicadas.
+// Mantemos apenas role, que não tem unique e se beneficia do índice para filtros de listagem.
 userSchema.index({ role: 1 });
 
 module.exports = mongoose.model("User", userSchema);

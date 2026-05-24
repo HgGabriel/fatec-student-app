@@ -8,9 +8,7 @@ const mongoose = require('mongoose');
  * @property {string} codigo - Código do curso (obrigatório, único).
  * @property {string} descricao - Descrição do curso (obrigatória).
  * @property {number} duracao - Duração do curso em semestres (obrigatória, mínimo 1).
- * @property {Object} coordenador - Informações do coordenador do curso.
- * @property {string} [coordenador.nome] - Nome do coordenador.
- * @property {string} [coordenador.email] - Email do coordenador (minúsculo, sem espaços).
+ * @property {mongoose.Types.ObjectId} [coordenador] - Referência ao modelo Professor (opcional).
  * @property {Array.<mongoose.Types.ObjectId>} materias - Lista de IDs das matérias associadas (obrigatório).
  * @property {Date} createdAt - Data de criação do curso (padrão: data atual).
  * @property {Date} updatedAt - Data da última atualização do curso (padrão: data atual).
@@ -36,35 +34,22 @@ const courseSchema = new mongoose.Schema({
     required: [true, 'Duração do curso é obrigatória'],
     min: 1
   },
+  // coordenador era subdoc {nome, email} — migrado para ref.
+  // Não é required: cursos sem coordenador definido continuam válidos.
   coordenador: {
-    nome: {
-      type: String,
-    },
-    email: {
-      type: String,
-      lowercase: true,
-      trim: true
-    }
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Professor'
   },
   materias: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Subject',
     required: true
   }],
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now
-  }
-});
+// N-3: createdAt/updatedAt gerenciados pelo Mongoose.
+}, { timestamps: true });
 
-// Atualiza updatedAt e valida integridade referencial antes de salvar
+// Valida integridade referencial antes de salvar
 courseSchema.pre('save', async function(next) {
-  this.updatedAt = new Date();
-
   try {
     if (this.isModified('materias') && this.materias && this.materias.length > 0) {
       // require tardio evita circular dependency (Subject não depende de Course)
