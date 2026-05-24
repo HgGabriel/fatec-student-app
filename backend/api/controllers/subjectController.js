@@ -19,6 +19,7 @@
  */
 
 const Subject = require("../models/Subject");
+const { parsePagination, buildEnvelope } = require("../utils/pagination");
 
 exports.createSubject = async (req, res) => {
   // N-8: preRequisitos incluído na extração do body
@@ -63,8 +64,18 @@ exports.createSubject = async (req, res) => {
 
 exports.getAllSubjects = async (req, res) => {
   try {
-    const subjects = await Subject.find().populate('professor', 'nome email');
-    res.status(200).json(subjects);
+    const { page, limit, skip } = parsePagination(req.query);
+
+    const [subjects, total] = await Promise.all([
+      Subject.find()
+        .populate('professor', 'nome email')
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Subject.countDocuments(),
+    ]);
+
+    res.status(200).json(buildEnvelope(subjects, total, page, limit));
   } catch (err) {
     console.error("Erro ao buscar matérias:", err.message);
     res.status(500).send("Erro no servidor");

@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { ResponsePanel } from '@/components/ResponsePanel';
 import { DebugConsole } from '@/components/DebugConsole';
+import { Pagination, type PaginationMeta } from '@/components/Pagination';
 
 interface Course { _id: string; nome: string }
 interface Subject { _id: string; nome: string }
@@ -57,6 +58,9 @@ export function Users() {
   const [listLoading, setListLoading] = useState(false);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [detailsUser, setDetailsUser] = useState<UserRecord | null>(null);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null);
+  const LIMIT = 20;
 
   useEffect(() => {
     apiFetch('/courses', 'GET', undefined, true)
@@ -183,15 +187,23 @@ export function Users() {
     }
   }
 
-  async function fetchUsers() {
+  async function fetchUsers(targetPage = page) {
     setListLoading(true);
     setListData(undefined);
     setListError(null);
     setDetailsUser(null);
     try {
-      const result = await apiFetch('/student/all', 'GET', undefined, true);
-      const list = (result as { data?: UserRecord[] }).data ?? (result as UserRecord[]) ?? [];
+      const result = await apiFetch(
+        `/student/all?page=${targetPage}&limit=${LIMIT}`,
+        'GET',
+        undefined,
+        true,
+      );
+      const envelope = result as { data?: UserRecord[]; pagination?: PaginationMeta };
+      const list = envelope.data ?? (result as UserRecord[]) ?? [];
       setUsers(list);
+      setPagination(envelope.pagination ?? null);
+      setPage(targetPage);
       setListData(result);
     } catch (err) {
       setListError(err instanceof Error ? err.message : 'Erro ao listar');
@@ -355,9 +367,11 @@ export function Users() {
 
         {/* ─── Tab: Listar ─── */}
         <TabsContent value="listar" className="space-y-4 pt-2">
-          <Button onClick={fetchUsers} disabled={listLoading}>
+          <Button onClick={() => fetchUsers(1)} disabled={listLoading}>
             {listLoading ? 'Carregando...' : 'Listar Usuários'}
           </Button>
+
+          <Pagination meta={pagination} loading={listLoading} onChange={fetchUsers} />
 
           {users.length > 0 && !listError && (
             <div className="overflow-x-auto rounded border text-sm">

@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const app = require('../../server');
 const Course = require('../../models/Course');
 const Subject = require('../../models/Subject');
+const Professor = require('../../models/Professor');
 const User = require('../../models/User');
 const { jwtSecret } = require('../../config/auth');
 
@@ -36,6 +37,7 @@ describe('Course API Tests', () => {
     // Limpar e fechar conexão
     await Course.deleteMany({});
     await Subject.deleteMany({});
+    await Professor.deleteMany({});
     await User.deleteMany({ cpf: '11144477735' });
     await mongoose.connection.close();
   });
@@ -70,10 +72,16 @@ describe('Course API Tests', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      expect(Array.isArray(response.body)).toBe(true);
-      expect(response.body.length).toBe(2);
-      expect(response.body[0].nome).toBeTruthy();
-      expect(response.body[0].codigo).toBeTruthy();
+      expect(Array.isArray(response.body.data)).toBe(true);
+      expect(response.body.data.length).toBe(2);
+      expect(response.body.data[0].nome).toBeTruthy();
+      expect(response.body.data[0].codigo).toBeTruthy();
+      expect(response.body.pagination).toMatchObject({
+        page: 1,
+        limit: 20,
+        total: 2,
+        totalPages: 1,
+      });
     });
 
     it('deve retornar array vazio quando não há cursos', async () => {
@@ -82,8 +90,9 @@ describe('Course API Tests', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      expect(Array.isArray(response.body)).toBe(true);
-      expect(response.body.length).toBe(0);
+      expect(Array.isArray(response.body.data)).toBe(true);
+      expect(response.body.data.length).toBe(0);
+      expect(response.body.pagination.total).toBe(0);
     });
   });
 
@@ -146,13 +155,19 @@ describe('Course API Tests', () => {
     });
 
     it('deve criar curso com matéria existente com sucesso', async () => {
+      // PRD 03: Subject.professor é ref(Professor) — criar documento antes do Subject
+      const professor = await Professor.create({
+        nome: 'Prof. Carlos Lima',
+        email: 'carlos.lima@fatec.sp.gov.br',
+        departamento: 'Computação',
+      });
       const subject = await Subject.create({
         nome: 'Algoritmos e Estrutura de Dados',
         codigo: 'AED101',
         descricao: 'Fundamentos de algoritmos',
         cargaHoraria: 80,
         semestre: 1,
-        professor: { nome: 'Prof. Carlos Lima', email: 'carlos.lima@fatec.sp.gov.br' }
+        professor: professor._id
       });
 
       const courseData = {

@@ -15,6 +15,7 @@ const User = require('../../models/User');
 const Course = require('../../models/Course');
 const studentRoutes = require('../../routes/studentRoutes');
 const authRoutes = require('../../routes/authRoutes');
+const authController = require('../../controllers/authController');
 
 // App para testes de rota protegida (auth já está nas rotas)
 const studentApp = express();
@@ -109,30 +110,23 @@ describe('Auth Security Tests', () => {
 
   describe('(b) Rate limit no login', () => {
     /**
-     * ⚠️ Fragilidade de design do teste:
+     * Em `NODE_ENV=test` (padrão do Jest), `authRoutes` substitui o `loginLimiter` por
+     * passthrough — para evitar 429 em suítes que disparam vários `/api/auth/login`.
+     * Para este teste específico precisamos do limiter REAL.
      *
-     * O `loginLimiter` (express-rate-limit) mantém seu contador em memória, vinculado
-     * à instância do módulo. Se este describe reutilizasse o `authApp` compartilhado
-     * no topo do arquivo, qualquer requisição prévia a `/api/auth/login` (de outros
-     * describes ou de runs anteriores no mesmo processo) consumiria cota do limiter —
-     * tornando o teste não-determinístico.
-     *
-     * Solução: `jest.isolateModules` força um novo require do módulo de rotas,
-     * criando uma instância nova do `loginLimiter` com contador zerado.
-     * Qualquer reutilização de `rateLimitApp` entre testes desta suite quebraria a
-     * isolação — nunca passe `rateLimitApp` para outros describes.
+     * Solução: `authRoutes` exporta `createLoginLimiter()`, uma factory que constrói uma
+     * instância nova do limiter (com store em memória zerado). Aqui montamos um app
+     * dedicado que une essa instância nova ao `authController.login` real — preservando
+     * a conexão Mongoose já estabelecida pelo `beforeAll` da suite (i.e. sem
+     * `jest.isolateModules`, que criava um mongoose paralelo desconectado).
      */
     let rateLimitApp;
 
     beforeAll(() => {
-      // Módulo isolado para garantir loginLimiter com contador zerado
-      jest.isolateModules(() => {
-        const e = require('express');
-        const freshAuthRoutes = require('../../routes/authRoutes');
-        rateLimitApp = e();
-        rateLimitApp.use(e.json());
-        rateLimitApp.use('/api/auth', freshAuthRoutes);
-      });
+      const testLimiter = authRoutes.createLoginLimiter();
+      rateLimitApp = express();
+      rateLimitApp.use(express.json());
+      rateLimitApp.post('/api/auth/login', testLimiter, authController.login);
     });
 
     test('deve retornar 429 na 6ª tentativa inválida', async () => {
@@ -182,7 +176,8 @@ describe('Auth Security Tests', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.pagination).toBeDefined();
     });
   });
 });

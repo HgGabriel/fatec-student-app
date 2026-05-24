@@ -12,7 +12,7 @@ Endpoints CRUD em torno do model `User` (que armazena alunos, professores e admi
 | Método | Path | Auth | Controller | Status codes |
 |---|---|---|---|---|
 | GET | `/api/student/` | JWT | [`getStudentData`](../../backend/api/controllers/studentController.js#L27) | 200, 401, 404, 500 |
-| GET | `/api/student/all` | **— (público)** | [`getAllStudents`](../../backend/api/controllers/studentController.js#L176) | 200, 500 |
+| GET | `/api/student/all` | JWT | [`getAllStudents`](../../backend/api/controllers/studentController.js#L173) | 200, 500 |
 | POST | `/api/student/` | **— (público)** | [`createStudent`](../../backend/api/controllers/studentController.js#L190) | 201, 400, 500 |
 | PUT | `/api/student/:id` | **— (público)** | [`updateStudent`](../../backend/api/controllers/studentController.js#L229) | 200, 404, 500 |
 | DELETE | `/api/student/:id` | **— (público)** | [`deleteStudent`](../../backend/api/controllers/studentController.js#L273) | 200, 404, 500 |
@@ -44,6 +44,21 @@ Shape exato montado em [`studentController.js:124-156`](../../backend/api/contro
 
 O tipo `Student` em [`frontend/types/student.ts`](../../frontend/types/student.ts) reflete este formato. Mudanças aqui exigem update do tipo manualmente.
 
+## Paginação — `GET /api/student/all` (PRD 05)
+
+Aceita `page` (default `1`, min `1`) e `limit` (default `20`, max `100`). Sanitização em [`utils/pagination.js`](../../backend/api/utils/pagination.js).
+
+Resposta:
+
+```json
+{
+  "data": [ /* alunos sem senha, com curso populado (nome) */ ],
+  "pagination": { "page": 1, "limit": 20, "total": 137, "totalPages": 7 }
+}
+```
+
+Usa `Promise.all([User.find({role: 'aluno'}).skip().limit().lean(), User.countDocuments({role: 'aluno'})])`. `.lean()` reduz overhead Mongoose em listagem.
+
 ## Invariantes e decisões
 
 - **Agregação acontece no backend, não no banco.** Loop em [`studentController.js:91-109`](../../backend/api/controllers/studentController.js#L91-L109) calcula `averageGrade`, `attendanceRate`, `totalAbsences`. Não é uma `$aggregate` do Mongo — é JS in-process.
@@ -53,6 +68,7 @@ O tipo `Student` em [`frontend/types/student.ts`](../../frontend/types/student.t
 
 ## Pegadinhas conhecidas
 
+- **`GET /api/student/all` retorna envelope `{data, pagination}` (PRD 05).** Clientes que esperavam array direto quebram; o `api-tester/Users.tsx` já trata ambos via `r.data ?? r`.
 - **`studentCheck` é importado mas nunca aplicado.** [`studentRoutes.js:5`](../../backend/api/routes/studentRoutes.js#L5) faz `require` do middleware mas nenhuma rota o usa. O controller depende só de `auth.js` + checks manuais de `req.user`. Removível.
 - **Rotas admin sem autenticação.** Qualquer cliente pode `POST /api/student` e criar usuários com `role: 'aluno'`. Risco crítico se for para produção.
 - **`createStudent` não valida formato de CPF** (só normaliza dígitos) — diferente do login. Aceita CPF inválido (ex: `"00000000000"`).
@@ -65,5 +81,5 @@ O tipo `Student` em [`frontend/types/student.ts`](../../frontend/types/student.t
 - Como o frontend consome via `useStudent` → [architecture/data-flow.md](../architecture/data-flow.md).
 
 ---
-**Verificado contra:** `0c757b1` em 2026-05-18
+**Verificado contra:** `29e387f` em 2026-05-24
 **Arquivos cobertos:** backend/api/routes/studentRoutes.js, backend/api/controllers/studentController.js, backend/api/middlewares/studentCheck.js

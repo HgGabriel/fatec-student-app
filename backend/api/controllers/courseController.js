@@ -12,6 +12,7 @@
  */
 
 const Course = require('../models/Course');
+const { parsePagination, buildEnvelope } = require('../utils/pagination');
 
 /**
  * Retorna todos os cursos cadastrados.
@@ -26,11 +27,20 @@ const Course = require('../models/Course');
  */
 exports.getAllCourses = async (req, res) => {
   try {
+    const { page, limit, skip } = parsePagination(req.query);
+
     // S-4: select limita os campos de Subject para evitar payload excessivo em listagem
-    const courses = await Course.find()
-      .populate('materias', 'nome codigo semestre')
-      .populate('coordenador', 'nome email');
-    res.status(200).json(courses);
+    const [courses, total] = await Promise.all([
+      Course.find()
+        .populate('materias', 'nome codigo semestre')
+        .populate('coordenador', 'nome email')
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Course.countDocuments(),
+    ]);
+
+    res.status(200).json(buildEnvelope(courses, total, page, limit));
   } catch (err) {
     console.error('Erro ao buscar cursos:', err.message);
     res.status(500).send('Erro no servidor');

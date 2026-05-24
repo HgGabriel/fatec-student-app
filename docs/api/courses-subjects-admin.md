@@ -11,14 +11,39 @@ Três grupos auxiliares para CRUD de cursos, disciplinas e usuários admin. **Ne
 
 | Método | Path | Auth | Controller | Status codes |
 |---|---|---|---|---|
-| GET | `/api/courses/` | **— (público)** | [`getAllCourses`](../../backend/api/controllers/courseController.js#L27) | 200, 500 |
-| POST | `/api/courses/` | **— (público)** | [`createCourse`](../../backend/api/controllers/courseController.js#L37) | 201, 400, 500 |
-| GET | `/api/subjects/` | **— (público)** | [`getAllSubjects`](../../backend/api/controllers/subjectController.js#L64) | 200, 500 |
-| POST | `/api/subjects/` | **— (público)** | [`createSubject`](../../backend/api/controllers/subjectController.js#L23) | 201, 400, 500 |
+| GET | `/api/courses/` | JWT | [`getAllCourses`](../../backend/api/controllers/courseController.js#L28) | 200, 500 |
+| POST | `/api/courses/` | JWT | [`createCourse`](../../backend/api/controllers/courseController.js#L47) | 201, 400, 500 |
+| GET | `/api/subjects/` | JWT | [`getAllSubjects`](../../backend/api/controllers/subjectController.js#L65) | 200, 500 |
+| POST | `/api/subjects/` | JWT | [`createSubject`](../../backend/api/controllers/subjectController.js#L24) | 201, 400, 500 |
 | POST | `/api/admin/` | **— (público)** | [`createAdmin`](../../backend/api/controllers/adminController.js#L24) | 201, 400, 500 |
 | DELETE | `/api/admin/` | **— (público)** | [`deleteAdmin`](../../backend/api/controllers/adminController.js#L57) | 200, 404, 500 |
 
 > 🚨 **`POST /api/admin` é o pior caso:** qualquer cliente cria usuário com `role: "admin"`. Bloqueio antes de produção é obrigatório.
+
+## Paginação (PRD 05)
+
+`GET /api/courses/` e `GET /api/subjects/` aceitam query params:
+
+| Param | Default | Min | Max | Sanitização |
+|---|---|---|---|---|
+| `page` | `1` | `1` | — | `Math.max(1, parseInt(...) \|\| 1)` |
+| `limit` | `20` | `1` | `100` | `Math.min(100, Math.max(1, parseInt(...) \|\| 20))` |
+
+Resposta paginada (envelope padrão de [`utils/pagination.js`](../../backend/api/utils/pagination.js)):
+
+```json
+{
+  "data": [ /* documentos do recurso */ ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 137,
+    "totalPages": 7
+  }
+}
+```
+
+Implementação usa `Promise.all([find().skip().limit().lean(), countDocuments()])`. Sem cursor pagination — apenas offset, suficiente para o volume TCC.
 
 ## Request bodies
 
@@ -51,6 +76,7 @@ Três grupos auxiliares para CRUD de cursos, disciplinas e usuários admin. **Ne
 
 ## Pegadinhas conhecidas
 
+- **Resposta de listagem mudou de array para envelope `{data, pagination}` (PRD 05).** Clientes legados que tratavam o corpo como array direto quebram. O `api-tester/` já faz fallback (`r.data ?? r`).
 - **`deleteAdmin` deleta qualquer `User`, não só admins.** A query `User.findOne({ cpf })` não filtra por `role`. Pode apagar um aluno via `DELETE /api/admin` se seu CPF for conhecido. Bug real.
 - **`createSubject` exige `semestre`** mas o model `Subject` provavelmente não tem esse campo (verificar em [database/course-subject.md](../database/course-subject.md)). Resultado: campo aceito mas descartado silenciosamente pelo Mongoose schema.
 - **`createCourse` exige `materias` no body** — array de ObjectIds de Subjects existentes. Não há validação de existência; ObjectId inválido aparece só ao popular em `getAllCourses`.
@@ -61,5 +87,5 @@ Três grupos auxiliares para CRUD de cursos, disciplinas e usuários admin. **Ne
 - Schemas Mongoose detalhados → [database/course-subject.md](../database/course-subject.md) e [database/user.md](../database/user.md).
 
 ---
-**Verificado contra:** `0c757b1` em 2026-05-18
+**Verificado contra:** `29e387f` em 2026-05-24
 **Arquivos cobertos:** backend/api/routes/courseRoutes.js, backend/api/controllers/courseController.js, backend/api/routes/subjectRoutes.js, backend/api/controllers/subjectController.js, backend/api/routes/adminRoutes.js, backend/api/controllers/adminController.js

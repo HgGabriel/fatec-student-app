@@ -22,6 +22,7 @@
  */
 
 const User = require("../models/User");
+const { parsePagination, buildEnvelope } = require("../utils/pagination");
 
 const IS_DEV = process.env.NODE_ENV !== "production";
 const errorBody = (message, err) => ({
@@ -171,11 +172,20 @@ exports.getStudentData = async (req, res) => {
 // `{role: 1, nome: 1}` ou paginação cursor-based.
 exports.getAllStudents = async (req, res) => {
   try {
-    const students = await User.find({ role: "aluno" })
-      .select("-senha") // Exclui campos sensíveis para a listagem (mantendo CPF para edição)
-      .populate("curso", "nome"); // Popula apenas o nome do curso para ser mais leve
+    const { page, limit, skip } = parsePagination(req.query);
+    const filter = { role: "aluno" };
 
-    res.json(students);
+    const [students, total] = await Promise.all([
+      User.find(filter)
+        .select("-senha")
+        .populate("curso", "nome")
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      User.countDocuments(filter),
+    ]);
+
+    res.json(buildEnvelope(students, total, page, limit));
   } catch (err) {
     console.error("Erro ao buscar a lista de alunos:", err.message);
     res.status(500).json(errorBody("Erro no servidor", err));

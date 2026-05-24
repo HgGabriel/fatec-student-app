@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { ResponsePanel } from '@/components/ResponsePanel';
 import { DebugConsole } from '@/components/DebugConsole';
+import { Pagination, type PaginationMeta } from '@/components/Pagination';
 
 interface SubjectRecord {
   _id: string;
@@ -45,6 +46,9 @@ export function Subjects() {
   const [listLoading, setListLoading] = useState(false);
   const [subjectsList, setSubjectsList] = useState<SubjectRecord[]>([]);
   const [detailsSubject, setDetailsSubject] = useState<SubjectRecord | null>(null);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null);
+  const LIMIT = 20;
 
   useEffect(() => {
     loadSubjects();
@@ -125,15 +129,23 @@ export function Subjects() {
     setSelectedPreRequisitos([]);
   }
 
-  async function fetchSubjects() {
+  async function fetchSubjects(targetPage = page) {
     setListLoading(true);
     setListData(undefined);
     setListError(null);
     setDetailsSubject(null);
     try {
-      const result = await apiFetch('/subjects', 'GET', undefined, true);
-      const list = (result as { data?: SubjectRecord[] }).data ?? (result as SubjectRecord[]) ?? [];
+      const result = await apiFetch(
+        `/subjects?page=${targetPage}&limit=${LIMIT}`,
+        'GET',
+        undefined,
+        true,
+      );
+      const envelope = result as { data?: SubjectRecord[]; pagination?: PaginationMeta };
+      const list = envelope.data ?? (result as SubjectRecord[]) ?? [];
       setSubjectsList(list);
+      setPagination(envelope.pagination ?? null);
+      setPage(targetPage);
       setListData(result);
     } catch (err) {
       setListError(err instanceof Error ? err.message : 'Erro ao listar');
@@ -265,9 +277,11 @@ export function Subjects() {
 
         {/* ─── Tab: Listar ─── */}
         <TabsContent value="listar" className="space-y-4 pt-2">
-          <Button onClick={fetchSubjects} disabled={listLoading}>
+          <Button onClick={() => fetchSubjects(1)} disabled={listLoading}>
             {listLoading ? 'Carregando...' : 'Listar Disciplinas'}
           </Button>
+
+          <Pagination meta={pagination} loading={listLoading} onChange={fetchSubjects} />
 
           {subjectsList.length > 0 && !listError && (
             <div className="overflow-x-auto rounded border text-sm">

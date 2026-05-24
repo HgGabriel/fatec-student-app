@@ -13,6 +13,7 @@ Setup e env vars ficam em [`../README.md`](../README.md). Esta pasta cobre **dec
 | Mexer em qualquer endpoint HTTP | [api/](api/) |
 | Mexer em qualquer schema Mongo | [database/](database/) |
 | Entender estratégia de migrations e transações | [database/migration-strategy.md](database/migration-strategy.md) |
+| Nomear campos/enums/collections novos no banco | [database/naming-conventions.md](database/naming-conventions.md) |
 | Mexer na tela de login | [modules/auth-frontend.md](modules/auth-frontend.md) |
 | Mexer no chat com IA | [modules/chat-ai.md](modules/chat-ai.md) |
 | Mexer no upload de foto | [modules/avatar-upload.md](modules/avatar-upload.md) |
@@ -40,6 +41,7 @@ Setup e env vars ficam em [`../README.md`](../README.md). Esta pasta cobre **dec
 - [course-subject.md](database/course-subject.md) — schemas `Course` e `Subject`
 - [user.md](database/user.md) — schema `User` (com `materias` embedded)
 - [migration-strategy.md](database/migration-strategy.md) — quando rodam, rollback, validação, backup, transações em dev local
+- [naming-conventions.md](database/naming-conventions.md) — pt-BR vs en, PascalCase, timestamps (PRD 05)
 
 ### Modules
 - [auth-frontend.md](modules/auth-frontend.md) — tela de login + AsyncStorage + axios
