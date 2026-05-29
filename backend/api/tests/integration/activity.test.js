@@ -29,9 +29,11 @@ app.use('/api/activities', activityRoutes);
 describe('Activity Integration Tests', () => {
   let testStudent1;
   let testStudent2;
+  let testProfessor;
   let testSubject;
   let authToken1;
   let authToken2;
+  let authTokenProf;
 
   beforeAll(async () => {
     // Load test environment variables
@@ -60,7 +62,7 @@ describe('Activity Integration Tests', () => {
     await Activity.deleteMany({});
 
     // Unificação role-based: professor é User com role="professor"
-    const professor = await User.create({
+    testProfessor = await User.create({
       role: 'professor',
       cpf: '52998224725',
       senha: 'senha123',
@@ -76,10 +78,10 @@ describe('Activity Integration Tests', () => {
       descricao: 'Disciplina sobre desenvolvimento web com tecnologias modernas',
       cargaHoraria: 80,
       semestre: 4,
-      professor: professor._id,
+      professor: testProfessor._id,
     });
 
-    // Create test students
+    // Create test students — student1 matriculado na disciplina (matrícula ativa)
     testStudent1 = await User.create({
       role: 'aluno',
       cpf: '11144477735', // Valid CPF for testing
@@ -87,6 +89,9 @@ describe('Activity Integration Tests', () => {
       ra: '0050482311001',
       nome: 'João Silva Santos',
       email: 'joao.santos@fatec.sp.gov.br',
+      materias: [
+        { materia: testSubject._id, presenca: { aulasTotais: 80, faltas: 0 } },
+      ],
     });
 
     testStudent2 = await User.create({
@@ -143,6 +148,14 @@ describe('Activity Integration Tests', () => {
       },
     };
     authToken2 = jwt.sign(payload2, jwtSecret, { expiresIn: '1h' });
+
+    const payloadProf = {
+      user: {
+        id: testProfessor._id.toString(),
+        role: testProfessor.role,
+      },
+    };
+    authTokenProf = jwt.sign(payloadProf, jwtSecret, { expiresIn: '1h' });
   });
 
   describe('GET /api/activities', () => {
@@ -417,6 +430,91 @@ describe('Activity Integration Tests', () => {
         .expect(400);
 
       expect(response.body.message).toBe('Disciplina não existe');
+    });
+  });
+
+  describe('Atividades da turma (broadcast)', () => {
+    test('professor cria atividade da turma (student=null), visível a alunos matriculados', async () => {
+      // Professor cria → atividade da turma (sem student no body)
+      const created = await request(app)
+        .post('/api/activities')
+        .set('Authorization', `Bearer ${authTokenProf}`)
+        .send({
+          title: 'Seminário da Turma',
+          type: 'presentation',
+          date: '2025-12-22',
+          subject: testSubject._id.toString(),
+        })
+        .expect(201);
+
+      expect(created.body.subject).toBe('Programação Web');
+
+      // Persistida sem dono (student=null)
+      const inDb = await Activity.findOne({ title: 'Seminário da Turma' });
+      expect(inDb.student).toBeNull();
+
+      // Aluno matriculado vê a atividade da turma + as 2 pessoais dele
+      const list = await request(app)
+        .get('/api/activities')
+        .set('Authorization', `Bearer ${authToken1}`)
+        .expect(200);
+
+      const titles = list.body.map((a) => a.title);
+      expect(titles).toContain('Seminário da Turma');
+      expect(list.body).toHaveLength(3);
+    });
+
+    test('aluno NÃO matriculado não vê a atividade da turma', async () => {
+      // student2 não está matriculado em testSubject
+      await Activity.create({
+        title: 'Aula Extra da Turma',
+        type: 'assignment',
+        date: new Date('2025-12-23'),
+        subject: testSubject._id,
+        student: null,
+      });
+
+      const list = await request(app)
+        .get('/api/activities')
+        .set('Authorization', `Bearer ${authToken2}`)
+        .expect(200);
+
+      const titles = list.body.map((a) => a.title);
+      expect(titles).not.toContain('Aula Extra da Turma');
+      expect(list.body).toHaveLength(1); // apenas a atividade pessoal dele
+    });
+
+    test('aluno não pode deletar atividade da turma (403)', async () => {
+      const classActivity = await Activity.create({
+        title: 'Atividade da Turma Protegida',
+        type: 'exam',
+        date: new Date('2025-12-24'),
+        subject: testSubject._id,
+        student: null,
+      });
+
+      await request(app)
+        .delete(`/api/activities/${classActivity._id}`)
+        .set('Authorization', `Bearer ${authToken1}`)
+        .expect(403);
+    });
+
+    test('professor pode deletar atividade da turma', async () => {
+      const classActivity = await Activity.create({
+        title: 'Atividade da Turma Removível',
+        type: 'exam',
+        date: new Date('2025-12-25'),
+        subject: testSubject._id,
+        student: null,
+      });
+
+      await request(app)
+        .delete(`/api/activities/${classActivity._id}`)
+        .set('Authorization', `Bearer ${authTokenProf}`)
+        .expect(200);
+
+      const inDb = await Activity.findById(classActivity._id);
+      expect(inDb).toBeNull();
     });
   });
 });

@@ -8,6 +8,24 @@
  */
 
 const Activity = require('../models/Activity');
+const User = require('../models/User');
+
+/**
+ * Verifica se o usuário pode gerenciar (editar/deletar) uma atividade.
+ * - Atividade pessoal (student preenchido): apenas o próprio dono.
+ * - Atividade da turma (student null): apenas professor ou admin.
+ *
+ * @param {Object} activity - Documento da atividade.
+ * @param {string} userId - ID do usuário autenticado (req.user.id).
+ * @returns {Promise<boolean>}
+ */
+async function canManageActivity(activity, userId) {
+  if (activity.student) {
+    return activity.student.toString() === userId;
+  }
+  const caller = await User.findById(userId).select('role');
+  return !!caller && (caller.role === 'professor' || caller.role === 'admin');
+}
 
 /**
  * Recupera as atividades do estudante autenticado.
@@ -25,8 +43,20 @@ const Activity = require('../models/Activity');
  */
 exports.getStudentActivities = async (req, res) => {
   try {
-    // Busca atividades do estudante autenticado
-    const activities = await Activity.find({ student: req.user.id })
+    // Disciplinas em que o aluno está matriculado (matrícula ativa)
+    const user = await User.findById(req.user.id).select('materias');
+    const enrolledSubjectIds = (user?.materias || [])
+      .filter((m) => m.status === 'ativo')
+      .map((m) => m.materia);
+
+    // Retorna atividades pessoais do aluno + atividades "da turma" (student=null)
+    // das disciplinas em que ele está matriculado.
+    const activities = await Activity.find({
+      $or: [
+        { student: req.user.id },
+        { student: null, subject: { $in: enrolledSubjectIds } },
+      ],
+    })
       .populate('subject', 'nome codigo') // Popula informações da disciplina
       .sort({ date: 1 }); // Ordena por data (crescente)
 
@@ -80,13 +110,22 @@ exports.createActivity = async (req, res) => {
       });
     }
 
-    // Cria a nova atividade associada ao estudante autenticado
+    // Define o escopo da atividade pela função do autor:
+    // - professor/admin → atividade da turma (student=null): visível a TODOS os
+    //   alunos matriculados na disciplina.
+    // - aluno → atividade pessoal (student = ele mesmo).
+    const caller = await User.findById(req.user.id).select('role');
+    if (!caller) {
+      return res.status(401).json({ message: 'Usuário autenticado não encontrado' });
+    }
+    const isStaff = caller.role === 'professor' || caller.role === 'admin';
+
     const activity = new Activity({
       title,
       type,
       date,
       subject,
-      student: req.user.id, // Associa ao estudante autenticado
+      student: isStaff ? null : req.user.id,
       description
     });
 
@@ -141,10 +180,10 @@ exports.updateActivity = async (req, res) => {
       return res.status(404).json({ message: 'Atividade não encontrada' });
     }
 
-    // Valida que a atividade pertence ao estudante autenticado
-    if (activity.student.toString() !== req.user.id) {
-      return res.status(403).json({ 
-        message: 'Acesso negado. Você só pode atualizar suas próprias atividades' 
+    // Atividade pessoal: só o dono edita. Atividade da turma: só professor/admin.
+    if (!(await canManageActivity(activity, req.user.id))) {
+      return res.status(403).json({
+        message: 'Acesso negado. Você só pode atualizar suas próprias atividades'
       });
     }
 
@@ -215,10 +254,10 @@ exports.deleteActivity = async (req, res) => {
       return res.status(404).json({ message: 'Atividade não encontrada' });
     }
 
-    // Valida que a atividade pertence ao estudante autenticado
-    if (activity.student.toString() !== req.user.id) {
-      return res.status(403).json({ 
-        message: 'Acesso negado. Você só pode deletar suas próprias atividades' 
+    // Atividade pessoal: só o dono deleta. Atividade da turma: só professor/admin.
+    if (!(await canManageActivity(activity, req.user.id))) {
+      return res.status(403).json({
+        message: 'Acesso negado. Você só pode deletar suas próprias atividades'
       });
     }
 

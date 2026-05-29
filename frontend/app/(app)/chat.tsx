@@ -7,26 +7,38 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import Markdown from 'react-native-markdown-display';
 import { useTopBar } from '@/lib/topBarContext';
-import { Sparkles, Send, AlertCircle } from 'lucide-react-native';
+import { Sparkles, Send, AlertCircle, Trash2 } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStudent } from '@/hooks/useStudent';
 import { ChatMessage } from '@/types/student';
 import { sendMessageToGeminiStream, generateMessageId, GeminiError } from '@/lib/gemini';
 import { THEME } from '@/lib/theme';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Text as UiText } from '@/components/ui/text';
 
 export default function ChatScreen() {
-  useTopBar({ title: 'IA Fatec', subtitle: 'Seu assistente acadêmico inteligente', collapsible: false });
   const { student, loading: studentLoading, error: studentError } = useStudent();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isClearAlertOpen, setIsClearAlertOpen] = useState(false);
   const flatListRef = useRef<FlatList>(null);
   const insets = useSafeAreaInsets();
   const { colorScheme } = useColorScheme();
@@ -57,14 +69,45 @@ export default function ChatScreen() {
     loadMessages();
   }, []);
 
-  // Save messages to memory
+  // Save messages to memory (including empty array to persist clears)
   useEffect(() => {
-    if (messages.length > 0) {
-      AsyncStorage.setItem('@chat_messages', JSON.stringify(messages)).catch((e) =>
-        console.error('Failed to save messages', e)
-      );
-    }
+    AsyncStorage.setItem('@chat_messages', JSON.stringify(messages)).catch((e) =>
+      console.error('Failed to save messages', e)
+    );
   }, [messages]);
+
+  const handleClearChat = useCallback(() => {
+    setIsClearAlertOpen(true);
+  }, []);
+
+  const confirmClearChat = useCallback(async () => {
+    setMessages([]);
+    await AsyncStorage.removeItem('@chat_messages');
+    setError(null);
+    setIsClearAlertOpen(false);
+  }, []);
+
+  const topBarActions = useMemo(
+    () =>
+      messages.length > 0 ? (
+        <Pressable
+          onPress={handleClearChat}
+          accessibilityRole="button"
+          accessibilityLabel="Limpar chat"
+          hitSlop={8}
+          className="h-9 w-9 items-center justify-center rounded-full">
+          <Trash2 size={20} color={inlineColors.mutedForeground} />
+        </Pressable>
+      ) : null,
+    [messages.length, handleClearChat, inlineColors.mutedForeground]
+  );
+
+  useTopBar({
+    title: 'IA Fatec',
+    subtitle: 'Seu assistente acadêmico inteligente',
+    collapsible: false,
+    actions: topBarActions,
+  });
 
   const handleSendMessage = async (textToSubmit?: string) => {
     const finalContent = typeof textToSubmit === 'string' ? textToSubmit.trim() : inputText.trim();
@@ -145,12 +188,12 @@ export default function ChatScreen() {
     const markdownStyles = {
       body: {
         color: isUser ? inlineColors.primaryForeground : inlineColors.foreground,
-        fontSize: 16,
-        fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
+        fontSize: 15,
+        lineHeight: 23,
       },
       paragraph: {
         marginTop: 0,
-        marginBottom: 0,
+        marginBottom: 12,
         flexWrap: 'wrap',
       },
       strong: {
@@ -166,10 +209,10 @@ export default function ChatScreen() {
         textDecorationLine: 'underline',
       },
       list_item: {
-        marginVertical: 2,
+        marginVertical: 4,
       },
       bullet_list: {
-        marginVertical: 4,
+        marginVertical: 8,
       },
       code_inline: {
         backgroundColor: isUser ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.05)',
@@ -302,7 +345,7 @@ export default function ChatScreen() {
           />
 
           {/* Input area */}
-          <View 
+          <View
             className="border-t border-border pt-3 px-2 flex-row items-end gap-2"
             style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
             <TextInput
@@ -335,6 +378,25 @@ export default function ChatScreen() {
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      <AlertDialog open={isClearAlertOpen} onOpenChange={setIsClearAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Limpar Histórico</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja apagar todo o histórico de mensagens? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <UiText>Cancelar</UiText>
+            </AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive active:bg-destructive/90" onPress={confirmClearChat}>
+              <UiText className="text-white font-semibold">Limpar</UiText>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SafeAreaView>
   );
 }

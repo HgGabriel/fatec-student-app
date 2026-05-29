@@ -9,15 +9,14 @@ import { FlashList } from '@shopify/flash-list';
 import { AlertTriangle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
 import { AttendanceCard } from '@/components/attendance/AttendanceCard';
-import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
-import Animated from 'react-native-reanimated';
+import { useTopBar, useTopBarScrollCallback } from '@/lib/topBarContext';
 import { useCallback } from 'react';
 
 export default function PresencaScreen() {
   const { student, loading, error, refetch } = useStudent();
 
   useTopBar({ title: 'Presença', subtitle: 'Acompanhe sua frequência em cada disciplina' });
-  const scrollHandler = useTopBarScrollHandler();
+  const scrollHandler = useTopBarScrollCallback();
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -56,7 +55,6 @@ export default function PresencaScreen() {
         contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
-        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
         onScroll={scrollHandler}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />

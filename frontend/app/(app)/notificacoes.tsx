@@ -4,9 +4,7 @@ import { Bell, AlertCircle, AlertTriangle } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import { useCallback } from 'react';
 import { useRouter } from 'expo-router';
-import Animated from 'react-native-reanimated';
-
-import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
+import { useTopBar, useTopBarScrollCallback } from '@/lib/topBarContext';
 import { useStudyPlans } from '@/hooks/useStudyPlans';
 import { StudyPlan } from '@/types/studyPlan';
 import { colors } from '@/lib/colors';
@@ -74,7 +72,7 @@ function StudyPlanItem({ item, onPress }: { item: StudyPlan; onPress: () => void
 
 export default function NotificacoesScreen() {
   useTopBar({ title: 'Notificações', subtitle: 'Avisos e atualizações', isNested: true });
-  const scrollHandler = useTopBarScrollHandler();
+  const scrollHandler = useTopBarScrollCallback();
   const { colorScheme } = useColorScheme();
   const router = useRouter();
   const { studyPlans, loading, error, refetch } = useStudyPlans();
@@ -108,7 +106,6 @@ export default function NotificacoesScreen() {
         contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
-        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
         onScroll={scrollHandler}
         refreshControl={
           <RefreshControl

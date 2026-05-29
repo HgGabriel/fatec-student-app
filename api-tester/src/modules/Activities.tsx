@@ -166,6 +166,11 @@ export function Activities() {
           <Card>
             <CardHeader>
               <CardTitle>{editingId ? 'Editar Atividade' : 'Criar Nova Atividade'}</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Logado como <strong>professor/admin</strong>, a atividade é <strong>da turma</strong>:
+                aparece para todos os alunos matriculados na disciplina selecionada. Logado como{' '}
+                <strong>aluno</strong>, a atividade é pessoal (só você a vê).
+              </p>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">

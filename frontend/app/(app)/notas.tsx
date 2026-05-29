@@ -10,8 +10,7 @@ import { AlertTriangle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { GradeCard } from '@/components/grades/GradeCard';
-import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
-import Animated from 'react-native-reanimated';
+import { useTopBar, useTopBarScrollCallback } from '@/lib/topBarContext';
 
 import { useCallback } from 'react';
 
@@ -20,7 +19,7 @@ export default function NotasScreen() {
   const { student, loading, error, refetch } = useStudent();
 
   useTopBar({ title: 'Notas', subtitle: 'Desempenho por disciplina' });
-  const scrollHandler = useTopBarScrollHandler();
+  const scrollHandler = useTopBarScrollCallback();
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -59,7 +58,6 @@ export default function NotasScreen() {
         contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
-        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
         onScroll={scrollHandler}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />

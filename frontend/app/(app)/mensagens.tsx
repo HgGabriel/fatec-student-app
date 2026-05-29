@@ -16,8 +16,7 @@ import {
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { MessageCircle } from 'lucide-react-native';
-import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
-import Animated from 'react-native-reanimated';
+import { useTopBar, useTopBarScrollCallback } from '@/lib/topBarContext';
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/formatters';
@@ -39,7 +38,7 @@ export default function MensagensScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useTopBar({ title: 'Mensagens', subtitle: 'Suas conversas com professores e colegas' });
-  const scrollHandler = useTopBarScrollHandler();
+  const scrollHandler = useTopBarScrollCallback();
 
   const fetchThreads = useCallback(async () => {
     setLoading(true);
@@ -83,7 +82,6 @@ export default function MensagensScreen() {
         estimatedItemSize={80}
         keyExtractor={(item) => `${item.userId}-${item.subjectId}`}
         scrollEventThrottle={16}
-        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
         onScroll={scrollHandler}
         renderItem={({ item }) => (
           <Pressable

@@ -9,8 +9,7 @@ import { FlashList } from '@shopify/flash-list';
 import { AlertCircle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
 import { SubjectListItem } from '@/components/disciplina/SubjectListItem';
-import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
-import Animated from 'react-native-reanimated';
+import { useTopBar, useTopBarScrollCallback } from '@/lib/topBarContext';
 import { useCallback } from 'react';
 import { useRouter } from 'expo-router';
 
@@ -19,7 +18,7 @@ export default function DisciplinasScreen() {
   const router = useRouter();
 
   useTopBar({ title: 'Disciplinas', subtitle: 'Matriculadas neste semestre' });
-  const scrollHandler = useTopBarScrollHandler();
+  const scrollHandler = useTopBarScrollCallback();
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -65,7 +64,6 @@ export default function DisciplinasScreen() {
         contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
-        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
         onScroll={scrollHandler}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />

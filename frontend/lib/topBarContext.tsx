@@ -1,5 +1,6 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -11,6 +12,7 @@ import {
   useAnimatedScrollHandler,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useIsFocused } from '@react-navigation/native';
 
 export interface TopBarConfig {
   title: string;
@@ -69,11 +71,14 @@ function useTopBarContext(): TopBarContextValue {
 export function useTopBar(config: TopBarConfig) {
   const { setConfig, scrollY } = useTopBarContext();
   const { title, subtitle, actions, collapsible, isNested } = config;
+  const isFocused = useIsFocused();
 
   useEffect(() => {
-    scrollY.value = 0;
-    setConfig({ title, subtitle, actions, collapsible, isNested });
-  }, [title, subtitle, actions, collapsible, isNested, setConfig, scrollY]);
+    if (isFocused) {
+      scrollY.value = 0;
+      setConfig({ title, subtitle, actions, collapsible, isNested });
+    }
+  }, [isFocused, title, subtitle, actions, collapsible, isNested, setConfig, scrollY]);
 }
 
 /**
@@ -110,6 +115,22 @@ export function useTopBarScrollHandler() {
       scrollY.value = e.contentOffset.y;
     },
   });
+}
+
+/**
+ * Returns a plain JS callback that updates the top bar scroll position.
+ * Use this with FlashList instead of `useTopBarScrollHandler`, because
+ * Reanimated worklet handlers are not callable via `.call()` on web
+ * (FlashList's RecyclerView does `onScroll.call(this, e)` internally).
+ */
+export function useTopBarScrollCallback() {
+  const { scrollY } = useTopBarContext();
+  return useCallback(
+    (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+      scrollY.value = e.nativeEvent.contentOffset.y;
+    },
+    [scrollY]
+  );
 }
 
 export function useTopBarState(): TopBarContextValue {

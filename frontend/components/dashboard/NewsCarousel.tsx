@@ -6,9 +6,11 @@ import {
   StyleSheet,
   useWindowDimensions,
   useColorScheme,
+  DimensionValue,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { ArrowRight } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ArrowRight, ArrowUpRight, Calendar, Clock } from 'lucide-react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import Carousel, { Pagination } from 'react-native-reanimated-carousel';
 import { BREAKPOINTS } from '@/constants/breakpoints';
@@ -17,55 +19,156 @@ import type { NewsItem } from '@/mocks/newsItems';
 
 const PRIMARY_COLOR = '#d71921';
 
-interface NewsCardProps {
+interface FeaturedHighlightCardProps {
   item: NewsItem;
-  isDesktop: boolean;
+  height?: DimensionValue;
 }
 
-const NewsCard = memo(function NewsCard({ item, isDesktop }: NewsCardProps) {
+const FeaturedHighlightCard = memo(function FeaturedHighlightCard({
+  item,
+  height = 420,
+}: FeaturedHighlightCardProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.subtitle}: ${item.title}`}
-      accessibilityHint="Toque para ler mais sobre este destaque"
-      style={({ pressed }) => [
-        { width: '100%', paddingBottom: 16 },
-        pressed && cardStyles.pressed,
-      ]}
-      className="flex-col"
+      accessibilityLabel={`Destaque Principal: ${item.subtitle} - ${item.title}`}
+      accessibilityHint="Toque para ler a matéria completa"
+      style={{ height, width: '100%' }}
     >
-      {/* Imagem em Destaque */}
-      <View className="w-full aspect-video md:aspect-auto md:h-60 rounded-[28px] overflow-hidden bg-muted border border-border/40 relative shadow-sm mb-3">
-        <Image
-          source={{ uri: item.image }}
-          style={StyleSheet.absoluteFillObject}
-          contentFit="cover"
-          transition={300}
-          accessible={false}
-          accessibilityIgnoresInvertColors
-        />
-        {/* Badge Flutuante Minimalista */}
-        <View className="absolute top-4 left-4 bg-background/95 px-4 py-1.5 rounded-full border border-border/40 shadow-sm backdrop-blur-md">
-          <Text className="text-xs font-semibold text-foreground tracking-tight">{item.date}</Text>
-        </View>
-      </View>
+      {({ pressed }) => (
+        <View 
+          style={{ height }}
+          className={`w-full relative rounded-[28px] overflow-hidden bg-muted border border-border/40 shadow-sm ${
+            pressed ? 'opacity-95 scale-[0.99]' : ''
+          }`}
+        >
+          {/* Imagem de Fundo Completa */}
+          <Image
+            source={{ uri: item.image }}
+            style={StyleSheet.absoluteFillObject}
+            contentFit="cover"
+            transition={300}
+            accessible={false}
+            accessibilityIgnoresInvertColors
+          />
 
-      {/* Tipografia e Informações */}
-      <View className="px-2">
-        <View className="flex-row items-center mb-2">
-          <View className="w-1.5 h-1.5 rounded-full bg-primary mr-2" />
-          <Text className="text-xs font-bold uppercase tracking-widest text-primary">
-            {item.subtitle}
-          </Text>
+          {/* Gradiente de Contraste Escuro */}
+          <LinearGradient
+            colors={['transparent', 'rgba(0, 0, 0, 0.35)', 'rgba(0, 0, 0, 0.85)']}
+            locations={[0, 0.4, 1]}
+            style={StyleSheet.absoluteFillObject}
+          />
+
+          {/* Badges Flutuantes Superiores */}
+          <View className="absolute top-4 left-4 right-4 flex-row items-center justify-between">
+            {/* Categoria/Subtitle Badge */}
+            <View className="bg-primary px-3 py-1.5 rounded-full shadow-sm">
+              <Text className="text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
+                {item.subtitle}
+              </Text>
+            </View>
+
+            {/* Data Badge (Glassmorphic) */}
+            <View className="bg-black/40 border border-white/20 px-2.5 py-1.5 rounded-full flex-row items-center gap-1 shadow-sm">
+              <Calendar size={11} color="#ffffff" />
+              <Text className="text-[10px] font-semibold text-white tracking-tight">
+                {item.date}
+              </Text>
+            </View>
+          </View>
+
+          {/* Conteúdo de Texto Inferior */}
+          <View className="absolute bottom-0 left-0 right-0 p-5 md:p-6">
+            <Text className="text-white/80 text-[10px] font-bold uppercase tracking-wider mb-1">
+              Em Destaque
+            </Text>
+            <Text className="text-xl md:text-2xl font-bold tracking-tight text-white leading-snug mb-2" numberOfLines={2}>
+              {item.title}
+            </Text>
+            <Text className="text-xs md:text-sm text-white/70 leading-relaxed mb-4" numberOfLines={2}>
+              {item.description}
+            </Text>
+
+            {/* CTA Link */}
+            <View className="flex-row items-center justify-between border-t border-white/10 pt-3">
+              <View className="flex-row items-center gap-1.5">
+                <Text className="text-[11px] font-bold text-white uppercase tracking-wider">Ler matéria completa</Text>
+                <ArrowUpRight size={14} color="#ffffff" />
+              </View>
+              <View className="bg-white/10 p-2 rounded-full border border-white/10">
+                <ArrowRight size={14} color="#ffffff" />
+              </View>
+            </View>
+          </View>
         </View>
-        <Text className="text-xl md:text-2xl font-bold tracking-tight text-foreground leading-snug mb-3" numberOfLines={2}>
-          {item.title}
-        </Text>
-        <View className="flex-row items-center">
-          <Text className="text-sm font-bold text-muted-foreground mr-1.5">Ler matéria</Text>
-          <ArrowRight size={14} className="text-muted-foreground" color="currentColor" />
+      )}
+    </Pressable>
+  );
+});
+
+interface ListNewsCardProps {
+  item: NewsItem;
+}
+
+const ListNewsCard = memo(function ListNewsCard({ item }: ListNewsCardProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Notícia: ${item.subtitle} - ${item.title}`}
+      accessibilityHint="Toque para ler esta matéria"
+      className="w-full"
+    >
+      {({ pressed }) => (
+        <View 
+          className={`flex-row items-center p-3 rounded-2xl bg-card border border-border/40 hover:bg-accent/40 active:bg-accent/60 transition-all w-full ${
+            pressed ? 'opacity-90 scale-[0.99]' : ''
+          }`}
+        >
+          {/* Miniatura Quadrada */}
+          <View className="w-20 h-20 md:w-24 md:h-24 rounded-xl overflow-hidden bg-muted border border-border/20 relative shadow-sm mr-4">
+            <Image
+              source={{ uri: item.image }}
+              style={StyleSheet.absoluteFillObject}
+              contentFit="cover"
+              transition={300}
+              accessible={false}
+              accessibilityIgnoresInvertColors
+            />
+            {/* Pequena tag de data flutuante na miniatura para Mobile/List */}
+            <View className="absolute bottom-1 right-1 bg-black/60 px-1.5 py-0.5 rounded-md">
+              <Text className="text-[9px] font-semibold text-white">{item.date}</Text>
+            </View>
+          </View>
+
+          {/* Conteúdo de Texto à Direita */}
+          <View className="flex-1 justify-center py-0.5">
+            <View className="flex-row items-center mb-1">
+              <Text className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                {item.subtitle}
+              </Text>
+            </View>
+
+            <Text className="text-sm font-bold tracking-tight text-foreground leading-snug mb-1" numberOfLines={2}>
+              {item.title}
+            </Text>
+
+            <Text className="text-xs text-muted-foreground leading-normal mb-2" numberOfLines={1}>
+              {item.description}
+            </Text>
+
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center gap-1">
+                <Calendar size={11} className="text-muted-foreground" color="currentColor" />
+                <Text className="text-[10px] text-muted-foreground font-medium">{item.date}</Text>
+              </View>
+              <View className="flex-row items-center">
+                <Text className="text-xs font-bold text-primary mr-1">Ler matéria</Text>
+                <ArrowRight size={12} className="text-primary" color="currentColor" />
+              </View>
+            </View>
+          </View>
         </View>
-      </View>
+      )}
     </Pressable>
   );
 });
@@ -112,11 +215,9 @@ export function NewsCarousel() {
     return isDesktop ? widthBase : widthBase - 48;
   }, [containerWidth, windowWidth, isDesktop]);
 
-  // Calcula a altura ideal do carrossel para mobile baseado na proporção da tela
-  // Usa 16:9 (0.5625) para a imagem + um offset fixo generoso (~115px) para comportar os textos
+  // Para mobile, o card agora é imersivo (texto sobre a imagem), então adotamos uma proporção vertical elegante (4:3)
   const carouselMobileHeight = useMemo(() => {
-    const imageHeight = carouselWidth * 0.5625;
-    return Math.max(290, Math.floor(imageHeight + 115));
+    return Math.max(280, Math.floor(carouselWidth * 0.75));
   }, [carouselWidth]);
 
   if (!NEWS_ITEMS.length) return null;
@@ -126,7 +227,7 @@ export function NewsCarousel() {
   return (
     <View className="mb-4" onLayout={onContainerLayout}>
       <View className="mb-6 flex-row items-center justify-between px-6 mx-auto w-full max-w-7xl">
-        <Text className="text-lg font-medium tracking-tight text-foreground">Destaques</Text>
+        <Text className="text-lg font-semibold tracking-tight text-foreground">Destaques</Text>
 
         <Pressable
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -143,21 +244,28 @@ export function NewsCarousel() {
 
       {isDesktop ? (
         <View className="mx-auto w-full max-w-7xl px-6">
-          <View className="flex-row flex-wrap gap-8">
-            {NEWS_ITEMS.map((item) => (
-              <View key={item.id} className="w-[calc(50%-16px)] lg:w-[calc(33.333%-22px)]" style={{ flex: 1, minHeight: 380 }}>
-                <NewsCard item={item} isDesktop />
-              </View>
-            ))}
+          <View className="flex-row gap-6 lg:gap-8">
+            {/* Destaque Principal (Esquerda - 58%) */}
+            <View className="w-[55%] lg:w-[58%]">
+              <FeaturedHighlightCard item={NEWS_ITEMS[0]} height={460} />
+            </View>
+
+            {/* Outras Notícias (Direita - 42%) */}
+            <View className="w-[45%] lg:w-[42%] flex-col gap-3 justify-between" style={{ height: 460 }}>
+              {NEWS_ITEMS.slice(1, 5).map((item) => (
+                <ListNewsCard key={item.id} item={item} />
+              ))}
+            </View>
           </View>
         </View>
       ) : (
-        <View className="items-center">
+        <View className="items-center" style={{ height: carouselMobileHeight + 36 }}>
           <Carousel
             ref={carouselRef}
             loop
             width={carouselWidth + 24}
             height={carouselMobileHeight}
+            style={{ width: carouselWidth + 24, height: carouselMobileHeight }}
             autoPlay={true}
             autoPlayInterval={5000}
             data={NEWS_ITEMS}
@@ -167,7 +275,7 @@ export function NewsCarousel() {
             }}
             renderItem={({ item }) => (
               <View style={{ width: carouselWidth, marginHorizontal: 12, flex: 1 }}>
-                <NewsCard item={item} isDesktop={false} />
+                <FeaturedHighlightCard item={item} height="100%" />
               </View>
             )}
           />
@@ -175,18 +283,22 @@ export function NewsCarousel() {
           <Pagination.Basic
             progress={progress}
             data={NEWS_ITEMS}
-            size={10}
+            size={8}
             dotStyle={{
-              borderRadius: 100,
+              width: 8,
+              height: 8,
+              borderRadius: 4,
               backgroundColor: dotInactiveColor,
             }}
             activeDotStyle={{
-              borderRadius: 100,
+              width: 18,
+              height: 8,
+              borderRadius: 4,
               backgroundColor: PRIMARY_COLOR,
             }}
             containerStyle={{
               gap: 6,
-              marginTop: 12,
+              marginTop: 14,
             }}
             horizontal
             onPress={onPressPagination}

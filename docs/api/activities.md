@@ -5,7 +5,11 @@
 
 ## Resumo
 
-CRUD escopado ao usuário autenticado. Todas as rotas exigem JWT — único grupo da API onde isso é aplicado via `router.use(auth)` global, não por rota.
+CRUD de atividades escopado ao usuário autenticado. Todas as rotas exigem JWT — único grupo da API onde isso é aplicado via `router.use(auth)` global, não por rota.
+
+Uma atividade tem **dois escopos** conforme o campo `student`:
+- **pessoal** (`student` = um aluno): visível só a esse aluno.
+- **da turma** (`student: null`): visível a **todos os alunos com matrícula ativa** na disciplina (`subject`). Criada por professor/admin. Não há fan-out — é **um único documento** entregue na leitura. Ver [database/activity.md](../database/activity.md#escopo-atividade-pessoal-vs-atividade-da-turma).
 
 ## Endpoints
 
@@ -32,6 +36,8 @@ Auth global em [`activityRoutes.js:24`](../../backend/api/routes/activityRoutes.
 
 PUT aceita parcial — apenas campos presentes são atualizados ([`activityController.js:158-163`](../../backend/api/controllers/activityController.js#L158-L163)).
 
+> ⚠️ **`student` não é lido do body.** No POST, o escopo é definido pelo **papel do autor** (consultado no banco, pois o JWT só carrega `id`): professor/admin → atividade **da turma** (`student: null`); aluno → atividade **pessoal** (`student = req.user.id`).
+
 ## Response shape
 
 ```json
@@ -45,7 +51,16 @@ PUT aceita parcial — apenas campos presentes são atualizados ([`activityContr
 }
 ```
 
-GET retorna array desse shape ordenado por `date` ascendente ([`activityController.js:31`](../../backend/api/controllers/activityController.js#L31)).
+GET retorna array desse shape ordenado por `date` ascendente. A query une atividades pessoais do aluno com as atividades da turma de suas disciplinas matriculadas ([`activityController.js`](../../backend/api/controllers/activityController.js)):
+
+```js
+$or: [
+  { student: req.user.id },                               // pessoais do aluno
+  { student: null, subject: { $in: enrolledSubjectIds } } // da turma das suas disciplinas
+]
+```
+
+`enrolledSubjectIds` vem de `user.materias` filtrado por `status === 'ativo'`. Um aluno **não-matriculado** (ou com matrícula não-ativa) não recebe a atividade da turma.
 
 > ⚠️ **Discrepância com tipo do frontend:** [`types/student.ts`](../../frontend/types/student.ts) tipa `type: 'exam' | 'assignment' | 'presentation'`. Backend valida o mesmo conjunto em [`activityController.js:76`](../../backend/api/controllers/activityController.js#L76). README raiz cita também `'seminar'` — **inexistente no código**, ignorar.
 
@@ -53,8 +68,8 @@ GET retorna array desse shape ordenado por `date` ascendente ([`activityControll
 
 - **`subject` na resposta é a string `nome` da disciplina**, não o ObjectId. Vem de `populate('subject', 'nome codigo')` + fallback `'Disciplina não encontrada'` se a disciplina referenciada foi deletada ([`activityController.js:30,37`](../../backend/api/controllers/activityController.js#L30-L37)).
 - **`date` é serializada para `YYYY-MM-DD`** via `toISOString().split('T')[0]` ([`activityController.js:38`](../../backend/api/controllers/activityController.js#L38)). Hora e timezone perdidos na resposta — se a feature exigir horário, é necessário expor outro campo.
-- **Ownership verificada via comparação string** ([`activityController.js:142,213`](../../backend/api/controllers/activityController.js#L142)) — `activity.student.toString() !== req.user.id`. Sem isso, qualquer JWT poderia editar qualquer atividade.
-- **Sem validação de existência da `subject` referenciada.** POST aceita qualquer ObjectId; a falha aparece tarde, na resposta GET com `'Disciplina não encontrada'`.
+- **Ownership delegada a `canManageActivity`** ([`activityController.js`](../../backend/api/controllers/activityController.js)) em PUT/DELETE: atividade **pessoal** → só o dono (`activity.student === req.user.id`); atividade **da turma** (`student: null`) → só professor/admin (papel buscado no banco). Caso contrário, **403**.
+- **`subject` é validada como FK no model** ([`Activity.js`](../../backend/api/models/Activity.js) pre-save) → POST/PUT com disciplina inexistente retorna **400 "Disciplina não existe"**. O fallback `'Disciplina não encontrada'` na resposta GET cobre apenas documentos órfãos (disciplina deletada após a criação).
 
 ## Pegadinhas conhecidas
 

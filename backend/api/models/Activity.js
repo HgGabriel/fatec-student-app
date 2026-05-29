@@ -46,10 +46,13 @@ const activitySchema = new mongoose.Schema({
     ref: "Subject",
     required: [true, "Disciplina é obrigatória"],
   },
+  // student opcional: quando ausente/null, a atividade é "da turma" (broadcast),
+  // visível a todos os alunos matriculados na disciplina (subject). Quando
+  // preenchido, é uma atividade pessoal daquele aluno.
   student: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
-    required: [true, "Estudante é obrigatório"],
+    default: null,
   },
   description: {
     type: String,
@@ -112,8 +115,8 @@ activitySchema.pre("save", async function (next) {
       }
     }
 
-    // Valida student apenas em novos documentos ou quando o campo foi alterado
-    if (this.isNew || this.isModified("student")) {
+    // Valida student apenas quando preenchido (null = atividade da turma)
+    if ((this.isNew || this.isModified("student")) && this.student) {
       const User = require("./User");
       const count = await User.countDocuments({ _id: this.student });
       if (count === 0) {
@@ -135,5 +138,8 @@ activitySchema.pre("save", async function (next) {
 // O composto {student, date} cobre a query principal por aluno + ordenação temporal.
 activitySchema.index({ student: 1, date: 1 });
 activitySchema.index({ student: 1, status: 1 }); // PRD 03 — queries por status do aluno
+// Suporta o branch "atividade da turma": { student: null, subject: { $in: [...] } }
+// usado em getStudentActivities para entregar atividades aos matriculados na disciplina.
+activitySchema.index({ student: 1, subject: 1 });
 
 module.exports = mongoose.model("Activity", activitySchema);

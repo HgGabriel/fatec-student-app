@@ -153,14 +153,14 @@ export default function DashboardScreen() {
           {/* News Carousel */}
           <NewsCarousel />
 
-          <View className="flex-row flex-wrap md:flex-nowrap md:gap-6 mt-2">
+          <View className="flex-col md:flex-row md:gap-6 mt-2">
             <View className="w-full md:w-2/3">
               {/* Stats Row */}
               <StatsRow student={student} />
               {/* Timeline */}
               <Timeline activities={activities} />
             </View>
-            <View className="w-full md:w-1/3">
+            <View className="w-full md:w-1/3 px-6 md:pl-0 md:pr-6 mt-6 md:mt-12">
               {/* Calendar Widget */}
               <CalendarWidget />
             </View>
