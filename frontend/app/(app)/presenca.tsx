@@ -9,12 +9,15 @@ import { FlashList } from '@shopify/flash-list';
 import { AlertTriangle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
 import { AttendanceCard } from '@/components/attendance/AttendanceCard';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
+import Animated from 'react-native-reanimated';
 import { useCallback } from 'react';
 
 export default function PresencaScreen() {
   const { student, loading, error, refetch } = useStudent();
+
+  useTopBar({ title: 'Presença', subtitle: 'Acompanhe sua frequência em cada disciplina' });
+  const scrollHandler = useTopBarScrollHandler();
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -44,7 +47,7 @@ export default function PresencaScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <View className="flex-1 bg-background">
       <FlashList
         data={student?.subjects || []}
         estimatedItemSize={150}
@@ -52,11 +55,11 @@ export default function PresencaScreen() {
         renderItem={({ item }: { item: any }) => <AttendanceCard subjectData={item} />}
         contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
+        onScroll={scrollHandler}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
-        }
-        ListHeaderComponent={
-          <PageHeader title="Presença" subtitle="Acompanhe sua frequência em cada disciplina" />
         }
         ListEmptyComponent={
           <View className="items-center justify-center py-10">
@@ -64,6 +67,6 @@ export default function PresencaScreen() {
           </View>
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }

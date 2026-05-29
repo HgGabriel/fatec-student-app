@@ -148,6 +148,51 @@ exports.deleteToken = async (req, res) => {
 };
 
 /**
+ * Internal helper: resolves all tokens for a user, POSTs to the Expo Push API
+ * and cleans up dead tokens (DeviceNotRegistered, S1). Non-blocking.
+ *
+ * @async
+ * @param {string} userId - User ID (ObjectId as string)
+ * @param {Object} message - Expo message fields merged with `to` (e.g. { data }, { title, body, data })
+ * @returns {Promise<void>} Fire-and-forget; errors logged to console
+ */
+async function dispatchPush(userId, message) {
+  const tokens = await NotificationToken.find({ user: userId });
+
+  if (tokens.length === 0) {
+    console.log(`🔔 [PUSH] Nenhum token encontrado para user ${userId}`);
+    return;
+  }
+
+  const pushPayload = {
+    to: tokens.map((t) => t.expoPushToken),
+    ...message,
+  };
+
+  const response = await axios.post(EXPO_PUSH_URL, pushPayload);
+  console.log(`🔔 [PUSH] Notificação enviada para user ${userId}:`, response.data);
+
+  // S1: Cleanup dead tokens (DeviceNotRegistered)
+  if (response.data && Array.isArray(response.data.data)) {
+    const deadTokenIds = [];
+    response.data.data.forEach((ticket, index) => {
+      if (
+        ticket.status === 'error' &&
+        ticket.details &&
+        ticket.details.error === 'DeviceNotRegistered'
+      ) {
+        deadTokenIds.push(tokens[index]._id);
+      }
+    });
+
+    if (deadTokenIds.length > 0) {
+      await NotificationToken.deleteMany({ _id: { $in: deadTokenIds } });
+      console.log(`🔔 [PUSH] ${deadTokenIds.length} token(s) morto(s) removido(s) para user ${userId}`);
+    }
+  }
+}
+
+/**
  * Helper function to send push notification to a user.
  * Fetches all tokens for the user and sends via Expo Push API.
  * Non-blocking: logs errors but does not throw.
@@ -165,44 +210,42 @@ exports.deleteToken = async (req, res) => {
  */
 exports.sendPushTo = async (userId, payload) => {
   try {
-    const tokens = await NotificationToken.find({ user: userId });
-
-    if (tokens.length === 0) {
-      console.log(`🔔 [PUSH] Nenhum token encontrado para user ${userId}`);
-      return;
-    }
-
     // B12/PRD: Only send { type, refId } in data — no title/body with sensitive content
-    const pushPayload = {
-      to: tokens.map((t) => t.expoPushToken),
+    await dispatchPush(userId, {
       data: {
         type: payload.type,
         refId: payload.refId,
       },
-    };
-
-    const response = await axios.post(EXPO_PUSH_URL, pushPayload);
-    console.log(`🔔 [PUSH] Notificação enviada para user ${userId}:`, response.data);
-
-    // S1: Cleanup dead tokens (DeviceNotRegistered)
-    if (response.data && Array.isArray(response.data.data)) {
-      const deadTokenIds = [];
-      response.data.data.forEach((ticket, index) => {
-        if (
-          ticket.status === 'error' &&
-          ticket.details &&
-          ticket.details.error === 'DeviceNotRegistered'
-        ) {
-          deadTokenIds.push(tokens[index]._id);
-        }
-      });
-
-      if (deadTokenIds.length > 0) {
-        await NotificationToken.deleteMany({ _id: { $in: deadTokenIds } });
-        console.log(`🔔 [PUSH] ${deadTokenIds.length} token(s) morto(s) removido(s) para user ${userId}`);
-      }
-    }
+    });
   } catch (err) {
     console.error(`🔔 [PUSH] Erro ao enviar push para user ${userId}:`, err.message);
+  }
+};
+
+/**
+ * Sends a rich push notification (with visible title/body) to a user.
+ *
+ * Unlike `sendPushTo` (which intentionally strips title/body per B12), this is
+ * meant for trusted server-to-server callers (internal routes / n8n) that need
+ * a user-facing notification. Reuses the same dead-token cleanup (S1).
+ *
+ * @async
+ * @function sendRichPushTo
+ * @param {string} userId - User ID (ObjectId as string)
+ * @param {Object} payload - Notification payload
+ * @param {string} payload.title - Visible notification title
+ * @param {string} payload.body - Visible notification body
+ * @param {Object} [payload.data] - Arbitrary data delivered to the app
+ * @returns {Promise<void>} Fire-and-forget; errors logged to console
+ */
+exports.sendRichPushTo = async (userId, { title, body, data } = {}) => {
+  try {
+    await dispatchPush(userId, {
+      title,
+      body,
+      data: data || {},
+    });
+  } catch (err) {
+    console.error(`🔔 [PUSH] Erro ao enviar push (rich) para user ${userId}:`, err.message);
   }
 };

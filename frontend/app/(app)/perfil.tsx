@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertCircle, LogOut, Fingerprint, Sun, Moon, Smartphone } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useStudent } from '@/hooks/useStudent';
+import { useTopBar } from '@/lib/topBarContext';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { CourseProgress } from '@/components/profile/CourseProgress';
 import { AcademicSummary } from '@/components/profile/AcademicSummary';
@@ -22,12 +23,13 @@ import axios from 'axios';
 import { getToken, removeToken } from '@/lib/auth';
 import { getSavedPushTokenId, deleteTokenFromBackend } from '@/lib/notifications';
 import { Switch } from '@/components/ui/switch';
-import { useThemePreference } from '@/hooks/useThemePreference';
+import { useThemePreference } from '@/lib/themePreferenceContext';
 import { useColorScheme } from 'nativewind';
 import { isBiometricAvailable, isEnabled, setEnabled, authenticate } from '@/lib/biometric';
 import { colors } from '@/lib/colors';
 
 export default function PerfilScreen() {
+  useTopBar({ title: 'Perfil', subtitle: 'Sua conta e preferências', isNested: true });
   const { student, loading, error, refetch } = useStudent();
   const [uploading, setUploading] = useState(false);
 
@@ -95,7 +97,7 @@ export default function PerfilScreen() {
           return;
         }
         result = await ImagePicker.launchCameraAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          mediaTypes: ['images'],
           allowsEditing: true,
           aspect: [1, 1],
           quality: 0.8,
@@ -107,7 +109,7 @@ export default function PerfilScreen() {
           return;
         }
         result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          mediaTypes: ['images'],
           allowsEditing: true,
           aspect: [1, 1],
           quality: 0.8,
@@ -275,8 +277,8 @@ export default function PerfilScreen() {
                 <View className="flex-row bg-muted/60 p-1 rounded-xl w-full">
                   <Pressable
                     onPress={() => setThemePreference('light')}
-                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg ${
-                      themePreference === 'light' ? 'bg-card shadow-sm border border-border/10' : 'active:opacity-75'
+                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
+                      themePreference === 'light' ? 'bg-card shadow-sm border border-border/10' : ''
                     }`}
                   >
                     <Sun size={14} color={themePreference === 'light' ? colors[scheme].primary : colors[scheme].mutedForeground} />
@@ -289,8 +291,8 @@ export default function PerfilScreen() {
 
                   <Pressable
                     onPress={() => setThemePreference('dark')}
-                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg ${
-                      themePreference === 'dark' ? 'bg-card shadow-sm border border-border/10' : 'active:opacity-75'
+                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
+                      themePreference === 'dark' ? 'bg-card shadow-sm border border-border/10' : ''
                     }`}
                   >
                     <Moon size={14} color={themePreference === 'dark' ? colors[scheme].primary : colors[scheme].mutedForeground} />
@@ -303,8 +305,8 @@ export default function PerfilScreen() {
 
                   <Pressable
                     onPress={() => setThemePreference('system')}
-                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg ${
-                      themePreference === 'system' ? 'bg-card shadow-sm border border-border/10' : 'active:opacity-75'
+                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
+                      themePreference === 'system' ? 'bg-card shadow-sm border border-border/10' : ''
                     }`}
                   >
                     <Smartphone size={14} color={themePreference === 'system' ? colors[scheme].primary : colors[scheme].mutedForeground} />

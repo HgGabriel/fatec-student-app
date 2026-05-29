@@ -18,5 +18,6 @@ router.get(
   internalController.getDiagnostic
 );
 router.post("/study-plans", internalController.createStudyPlan);
+router.post("/notifications/push", internalController.sendNotification);
 
 module.exports = router;

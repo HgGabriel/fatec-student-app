@@ -79,6 +79,7 @@ Atalho `a` → Android emulator, `i` → iOS simulator, `w` → web, QR code →
 ## Pegadinhas conhecidas
 
 - **`EXPO_PUBLIC_API_URL` precisa do IP da máquina para Expo Go em device físico** — `localhost` não funciona. Ver [`README.md`](../../README.md).
+- **Notificações Push não funcionam no Expo Go (SDK 53+)** — A funcionalidade de notificações push remotas foi removida do app padrão **Expo Go** a partir do SDK 53. Para testá-las, é necessário utilizar builds de desenvolvimento (`npx expo run:android` / `run:ios` ou através de builds de desenvolvimento do EAS).
 - **EAS Build é em nuvem (gratuito até quota).** Pode demorar dezenas de minutos em horário de pico.
 - **App Engine F1 hiberna depois de N minutos sem requisições.** Primeira request após dormir tem latência alta (cold start de 5–10s). Não confundir com bug.
 - **Mongo Atlas free tier** (referenciado em [`app.yaml:16`](../../backend/api/app.yaml#L16)) tem cap de conexões — em produção real, isso aperta rápido.

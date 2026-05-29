@@ -9,14 +9,17 @@ import { FlashList } from '@shopify/flash-list';
 import { AlertCircle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
 import { SubjectListItem } from '@/components/disciplina/SubjectListItem';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
+import Animated from 'react-native-reanimated';
 import { useCallback } from 'react';
 import { useRouter } from 'expo-router';
 
 export default function DisciplinasScreen() {
   const { student, loading, error, refetch } = useStudent();
   const router = useRouter();
+
+  useTopBar({ title: 'Disciplinas', subtitle: 'Matriculadas neste semestre' });
+  const scrollHandler = useTopBarScrollHandler();
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -46,7 +49,7 @@ export default function DisciplinasScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <View className="flex-1 bg-background">
       <FlashList
         data={student?.subjects || []}
         estimatedItemSize={120}
@@ -61,11 +64,11 @@ export default function DisciplinasScreen() {
         )}
         contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
+        onScroll={scrollHandler}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
-        }
-        ListHeaderComponent={
-          <PageHeader title="Disciplinas" subtitle="Matriculadas neste semestre" />
         }
         ListEmptyComponent={
           <View className="items-center justify-center py-10">
@@ -73,6 +76,6 @@ export default function DisciplinasScreen() {
           </View>
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }

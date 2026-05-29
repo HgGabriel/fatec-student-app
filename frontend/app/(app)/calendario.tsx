@@ -22,6 +22,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Activity } from '@/types/student';
 import { useActivities } from '@/hooks/useActivities';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { useTopBar } from '@/lib/topBarContext';
 import {
   FilePenLine,
   ClipboardList,
@@ -134,6 +135,7 @@ const ActivityItem = React.memo(({ activity, onPress }: { activity: Activity, on
 // --- Componente da Tela ---
 
 export default function CalendarioScreen() {
+  useTopBar({ title: 'Calendário', subtitle: 'Suas atividades por data', isNested: true });
   const { isConnected } = useNetworkStatus();
   const { activities, loading, error } = useActivities();
   const groupedActivities = groupActivities(activities);

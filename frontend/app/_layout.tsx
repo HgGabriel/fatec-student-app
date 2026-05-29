@@ -1,5 +1,5 @@
 import '@/global.css';
-import React from 'react';
+import React, { useMemo } from 'react';
 
 import { NAV_THEME } from '@/lib/theme';
 import { ThemeProvider } from '@react-navigation/native';
@@ -10,7 +10,10 @@ import { useColorScheme } from 'nativewind';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, persistor } from '@/lib/queryClient';
-import { useThemePreference } from '@/hooks/useThemePreference';
+import {
+  ThemePreferenceProvider,
+  useThemePreference,
+} from '@/lib/themePreferenceContext';
 import * as SplashScreen from 'expo-splash-screen';
 
 export { ErrorBoundary } from 'expo-router';
@@ -20,9 +23,17 @@ SplashScreen.preventAutoHideAsync().catch(() => {
   /* ignore error in environments where it might not be supported */
 });
 
-export default function RootLayout() {
+/**
+ * Inner layout — rendered inside ThemePreferenceProvider so it can read the
+ * shared loading state to hide the splash screen at the right moment.
+ */
+function RootLayoutInner() {
   const { colorScheme } = useColorScheme();
-  const { loading } = useThemePreference(); // Loads preference and applies theme dynamically
+  const { loading } = useThemePreference();
+  const navTheme = useMemo(
+    () => NAV_THEME[colorScheme === 'dark' ? 'dark' : 'light'],
+    [colorScheme]
+  );
 
   React.useEffect(() => {
     if (!loading) {
@@ -32,14 +43,16 @@ export default function RootLayout() {
     }
   }, [loading]);
 
-  if (loading) {
-    return null;
-  }
+  // Do NOT return null while loading — that would unmount the <Stack> and destroy the
+  // navigation context, causing "Couldn't find a navigation context" errors in any
+  // component that uses usePathname() or router hooks (e.g. TopBar).
+  // SplashScreen.preventAutoHideAsync() keeps the splash visible until hideAsync() is
+  // called above, so users never see a flash of unstyled content.
 
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: persistor }}>
       <SafeAreaProvider>
-        <ThemeProvider value={NAV_THEME[colorScheme === 'dark' ? 'dark' : 'light']}>
+        <ThemeProvider value={navTheme}>
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
           <Stack>
             <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -49,5 +62,13 @@ export default function RootLayout() {
         </ThemeProvider>
       </SafeAreaProvider>
     </PersistQueryClientProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemePreferenceProvider>
+      <RootLayoutInner />
+    </ThemePreferenceProvider>
   );
 }

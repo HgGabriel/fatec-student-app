@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { Student, Activity } from '@/types/student';
+import { StudyPlan } from '@/types/studyPlan';
 
 // API Configuration
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
@@ -39,6 +40,8 @@ const apiClient: AxiosInstance = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+export const api = apiClient;
 
 // Check for Mixed Content issues on Web
 if (
@@ -215,6 +218,33 @@ export const updateActivity = async (
 export const deleteActivity = async (id: string): Promise<void> => {
   try {
     await apiClient.delete(`/api/activities/${id}`);
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Fetch study plans (planos de recuperação) of the authenticated student
+ * @returns Array of study plans, most recent first
+ */
+export const fetchStudyPlans = async (): Promise<StudyPlan[]> => {
+  try {
+    const response = await apiClient.get<StudyPlan[]>('/api/study-plans');
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Fetch a single study plan by id. The backend marks it as read (`lidoEm`).
+ * @param id Study plan ID
+ * @returns Study plan detail
+ */
+export const fetchStudyPlan = async (id: string): Promise<StudyPlan> => {
+  try {
+    const response = await apiClient.get<StudyPlan>(`/api/study-plans/${id}`);
+    return response.data;
   } catch (error) {
     throw error;
   }

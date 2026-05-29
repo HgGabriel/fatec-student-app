@@ -9,6 +9,7 @@
 const User = require("../models/User");
 const StudyPlan = require("../models/StudyPlan");
 const thresholds = require("../config/thresholds");
+const notificationController = require("./notificationController");
 
 // MVP: limita a 1 aluno durante desenvolvimento. Trocar/remover quando estabilizar.
 const MVP_STUDENT_RA = process.env.MVP_STUDENT_RA || null;
@@ -128,6 +129,51 @@ exports.createStudyPlan = async (req, res) => {
     if (err.name === "ValidationError") {
       return res.status(400).json({ message: err.message });
     }
+    return res.status(500).json({ message: "Erro no servidor" });
+  }
+};
+
+/**
+ * POST /api/internal/notifications/push
+ * Dispara push visível para o aluno. Consumido pelo nó "POST push notification" do n8n.
+ *
+ * Body: { studentId, title, body, data? }
+ * O `data` é normalizado com `type: 'study_plan'` para o app rotear o toque;
+ * se vier `studyPlanId`, também é exposto como `refId`.
+ */
+exports.sendNotification = async (req, res) => {
+  const { studentId, title, body, data } = req.body || {};
+
+  if (!studentId || !title || !body) {
+    return res
+      .status(400)
+      .json({ message: "studentId, title e body são obrigatórios." });
+  }
+
+  try {
+    const exists = await User.exists({ _id: studentId });
+    if (!exists) {
+      return res.status(404).json({ message: "Aluno não encontrado." });
+    }
+
+    const payloadData = {
+      type: "study_plan",
+      ...(data || {}),
+    };
+    if (payloadData.studyPlanId && !payloadData.refId) {
+      payloadData.refId = payloadData.studyPlanId;
+    }
+
+    // Fire-and-forget: não falha o fluxo do n8n se o Expo estiver indisponível.
+    await notificationController.sendRichPushTo(studentId, {
+      title,
+      body,
+      data: payloadData,
+    });
+
+    return res.json({ message: "Notificação enviada." });
+  } catch (err) {
+    console.error("❌ [INTERNAL] sendNotification:", err.message);
     return res.status(500).json({ message: "Erro no servidor" });
   }
 };

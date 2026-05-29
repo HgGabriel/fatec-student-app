@@ -1,5 +1,4 @@
 import {
-  ScrollView,
   View,
   Text,
   ActivityIndicator,
@@ -7,7 +6,7 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated from 'react-native-reanimated';
 
 import { useStudent } from '@/hooks/useStudent';
 import { useActivities } from '@/hooks/useActivities';
@@ -15,11 +14,10 @@ import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { NewsCarousel } from '@/components/dashboard/NewsCarousel';
 import { StatsRow } from '@/components/dashboard/StatsRow';
 import { Timeline } from '@/components/dashboard/Timeline';
-import { HeaderRight } from '@/components/HeaderRight';
 import { CalendarWidget } from '@/components/dashboard/CalendarWidget';
+import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
 
 import { useCallback, useEffect } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   isBiometricAvailable,
   isEnabled,
@@ -99,6 +97,13 @@ export default function DashboardScreen() {
 
   const loading = studentLoading || activitiesLoading;
   const error = studentError || activitiesError;
+  const firstName = student?.name?.split(' ')[0];
+
+  useTopBar({
+    title: 'Início',
+    subtitle: firstName ? `Bem-vindo, ${firstName}` : undefined,
+  });
+  const scrollHandler = useTopBarScrollHandler();
 
   if (loading && !student) {
     return (
@@ -124,14 +129,14 @@ export default function DashboardScreen() {
 
   if (!student) return null;
 
-  const firstName = student.name.split(' ')[0];
-
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScrollView
+    <View className="flex-1 bg-background">
+      <Animated.ScrollView
         className="flex-1 px-4 pt-2"
         contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={scrollHandler}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
         }>
@@ -144,21 +149,6 @@ export default function DashboardScreen() {
               </Text>
             </View>
           )}
-          {/* Header */}
-          <Card className="mb-4 shadow-sm border border-border/40">
-            <CardContent className="p-4">
-              <View className="flex-row items-center justify-between">
-                <View>
-                  <Text className="text-base font-normal text-muted-foreground/80">Bem-vindo de volta,</Text>
-                  <Text className="mt-1 text-3xl font-bold tracking-tight text-foreground">
-                    {firstName}
-                  </Text>
-                </View>
-                <HeaderRight />
-              </View>
-            </CardContent>
-          </Card>
-
 
           {/* News Carousel */}
           <NewsCarousel />
@@ -176,7 +166,7 @@ export default function DashboardScreen() {
             </View>
           </View>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </Animated.ScrollView>
+    </View>
   );
 }

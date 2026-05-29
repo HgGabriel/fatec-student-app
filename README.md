@@ -152,7 +152,8 @@ O SIGA FATEC Mobile resolve esses problemas com uma interface nativa, rápida e 
 
 - **Node.js** 18+ ([Download](https://nodejs.org/))
 - **npm** ou **yarn**
-- **Expo Go** app no seu smartphone ([iOS](https://apps.apple.com/app/expo-go/id982107779) | [Android](https://play.google.com/store/apps/details?id=host.exp.exponent))
+- **Expo Go** app no seu smartphone ([iOS](https://apps.apple.com/app/expo-go/id982107779) | [Android](https://play.google.com/store/apps/details?id=host.exp.exponent)) (para visualização básica de UI)
+- **Development Build** ou emuladores nativos configurados (necessário para testar a funcionalidade de notificações push remotas, já que o Expo Go não suporta mais push notifications a partir do SDK 53)
 
 ### Para o Backend
 
@@ -301,6 +302,28 @@ npm run ios
 ```bash
 npm run web
 ```
+
+#### Opção 3: Development Build (Obrigatório para Push Notifications)
+
+A partir do Expo SDK 53 (o projeto usa SDK 54), a funcionalidade de notificações push remotas não pode ser executada ou testada dentro do app padrão **Expo Go**. Para testar o fluxo de notificações push, você deve criar e rodar um **development build**:
+
+1. **Instale as dependências necessárias**:
+   ```bash
+   cd frontend
+   npx expo install expo-dev-client
+   ```
+
+2. **Execute e compile o build de desenvolvimento localmente**:
+   - Para **Android** (requer Android Studio / Android SDK configurado):
+     ```bash
+     npx expo run:android
+     ```
+   - Para **iOS** (requer macOS e Xcode):
+     ```bash
+     npx expo run:ios
+     ```
+
+Isso irá compilar os códigos nativos do projeto e gerar uma versão customizada do cliente Expo que suporta `expo-notifications` nativamente, instalando-a no seu dispositivo físico conectado ou emulador.
 
 ---
 

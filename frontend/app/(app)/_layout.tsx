@@ -1,8 +1,11 @@
 import { Tabs, router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles, MessageCircle, Fingerprint } from 'lucide-react-native';
 import { View, Platform, useWindowDimensions, ActivityIndicator, Alert } from 'react-native';
 import { Sidebar } from '@/components/Sidebar';
+import { TopBar } from '@/components/ui/TopBar';
+import { TopBarProvider } from '@/lib/topBarContext';
 import { useEffect, useRef, useState } from 'react';
 import { isAuthenticated, getJustLoggedIn, setJustLoggedIn, setBypassAutoLogin } from '@/lib/auth';
 import { isBiometricAvailable, isEnabled, authenticate } from '@/lib/biometric';
@@ -164,12 +167,15 @@ export default function AppLayout() {
   }
 
   return (
-    <View className="flex-1 flex-row bg-background">
-      {isDesktop && <Sidebar />}
-      <View className="flex-1">
-        <Tabs
-          screenOptions={{
-            headerShown: false,
+    <TopBarProvider>
+      <StatusBar style="auto" />
+      <View className="flex-1 flex-row bg-background">
+        {isDesktop && <Sidebar />}
+        <View className="flex-1">
+          <TopBar />
+          <Tabs
+            screenOptions={{
+              headerShown: false,
             tabBarActiveTintColor: colors[colorScheme].primary,
             tabBarInactiveTintColor: colors[colorScheme].mutedForeground,
             tabBarStyle: isDesktop ? { display: 'none' } : {
@@ -269,8 +275,21 @@ export default function AppLayout() {
           href: null,
         }}
       />
+      <Tabs.Screen
+        name="notificacoes"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="plano/[id]"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
+        </View>
       </View>
-    </View>
+    </TopBarProvider>
   );
 }

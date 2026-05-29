@@ -1492,7 +1492,8 @@ O aplicativo está pronto para evoluir e se tornar a principal ferramenta de aco
 
 - Node.js 18+ instalado
 - npm, yarn, pnpm ou bun
-- Expo Go app (para teste em dispositivo físico)
+- Expo Go app (para testes de interface em dispositivo físico)
+- Cliente de desenvolvimento (Expo Dev Client) / Builds de desenvolvimento (obrigatório para testar notificações push no SDK 53/54+)
 - Xcode (para iOS - apenas Mac)
 - Android Studio (para Android)
 
@@ -1571,10 +1572,22 @@ npm run web      # Abre no navegador
 
 ### Testando em Dispositivo Real
 
-1. Instale o app **Expo Go** no seu smartphone
-2. Execute `npm run dev`
-3. Escaneie o QR code exibido no terminal
-4. O app será carregado no seu dispositivo
+#### Para testes rápidos (sem Push Notifications)
+1. Instale o app **Expo Go** no seu smartphone.
+2. Execute `npm run dev`.
+3. Escaneie o QR code exibido no terminal.
+4. O app será carregado no seu dispositivo.
+
+#### Para testar Push Notifications (Obrigatório)
+Como o app utiliza o Expo SDK 54, notificações push remotas não funcionam no **Expo Go**. Para testar:
+1. Instale o `expo-dev-client`:
+   ```bash
+   npx expo install expo-dev-client
+   ```
+2. Compile e execute um build de desenvolvimento local no seu dispositivo físico conectado (ou emulador):
+   - **Android**: `npx expo run:android`
+   - **iOS**: `npx expo run:ios` (requer Mac/Xcode)
+3. Isso instalará uma versão de desenvolvimento customizada do app que suporta push notifications.
 
 ---
 

@@ -41,6 +41,10 @@ O seu IP local identificado é: **192.168.18.5**
 3. Escaneie o QR Code que apareceu no terminal.
 4. O app deve carregar e conseguir fazer login.
 
+> [!WARNING]
+> **Push Notifications no Expo Go (SDK 53+):** A funcionalidade de notificações push remotas (usando `expo-notifications`) foi removida do app padrão **Expo Go** a partir do SDK 53 (o projeto usa o SDK 54). Para testar o recebimento de notificações push no dispositivo físico, você precisará gerar e instalar um **development build** (build de desenvolvimento) do app. Consulte a seção de builds de desenvolvimento em [README.md](./README.md#fazer-um-development-build-para-testar-push-notifications) ou a [documentação do Expo](https://docs.expo.dev/develop/development-builds/introduction/).
+
+
 ## 6. Acessar pela Web (Computador)
 
 1. No terminal do Expo, pressione a tecla `w`.

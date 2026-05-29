@@ -92,7 +92,7 @@ export async function registerTokenWithBackend(
   deviceId?: string
 ): Promise<void> {
   try {
-    const response = await api.post('/notifications/register', {
+    const response = await api.post('/api/notifications/register', {
       expoPushToken: token,
       deviceId,
     });
@@ -135,7 +135,7 @@ export async function getSavedPushTokenId(): Promise<string | null> {
  */
 export async function deleteTokenFromBackend(tokenId: string): Promise<void> {
   try {
-    const response = await api.delete(`/notifications/register/${tokenId}`);
+    const response = await api.delete(`/api/notifications/register/${tokenId}`);
     console.log('Token deleted from backend:', response.data);
   } catch (err) {
     console.error('Error deleting token from backend:', err);
@@ -152,8 +152,9 @@ export async function deleteTokenFromBackend(tokenId: string): Promise<void> {
  *
  * Notification payload structure:
  * {
- *   type: 'activity' | 'message' | 'grade',
- *   refId: string (reference ID for context)
+ *   type: 'activity' | 'message' | 'grade' | 'study_plan',
+ *   refId: string (reference ID for context),
+ *   studyPlanId?: string (when type === 'study_plan')
  * }
  *
  * B5: Returns cleanup function (not void) for useEffect compatibility.
@@ -176,8 +177,8 @@ export function setupNotificationListeners(
   // Handle user interaction with notification (tap)
   const backgroundSubscription = Notifications.addNotificationResponseReceivedListener(
     (response) => {
-      const { type, refId } = response.notification.request.content.data;
-      console.log('Notification tapped:', { type, refId });
+      const { type, refId, studyPlanId } = response.notification.request.content.data;
+      console.log('Notification tapped:', { type, refId, studyPlanId });
 
       // Route based on notification type
       if (type === 'activity') {
@@ -186,6 +187,8 @@ export function setupNotificationListeners(
         navigateToScreen('mensagens', { userId: refId });
       } else if (type === 'grade') {
         navigateToScreen('notas');
+      } else if (type === 'study_plan') {
+        navigateToScreen('plano/[id]', { id: studyPlanId ?? refId });
       }
     }
   );

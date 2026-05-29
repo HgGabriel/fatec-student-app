@@ -2,9 +2,9 @@ import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert } fr
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useStudent } from '@/hooks/useStudent';
 import { ScheduleCard } from '@/components/disciplina/ScheduleCard';
+import { useTopBar } from '@/lib/topBarContext';
 import {
   BookOpen,
-  ChevronLeft,
   Download,
   TrendingUp,
   AlertTriangle,
@@ -129,6 +129,12 @@ export default function SubjectDetailsScreen() {
 
   const subjectData = student?.subjects.find((s) => s.subject.code === id);
 
+  useTopBar({
+    title: subjectData?.subject.name ?? 'Disciplina',
+    subtitle: subjectData?.professor,
+    isNested: true,
+  });
+
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
@@ -161,14 +167,8 @@ export default function SubjectDetailsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}>
-        {/* Header */}
-        <View className="mb-6 rounded-b-[32px] bg-primary px-6 pb-8 pt-14 shadow-md">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            className="mb-4 h-10 w-10 items-center justify-center rounded-full bg-white/20">
-            <ChevronLeft color="white" size={24} />
-          </TouchableOpacity>
-
+        {/* Hero card — kept for visual emphasis; back/title now live in the TopBar */}
+        <View className="mb-6 rounded-b-[32px] bg-primary px-6 pb-8 pt-8 shadow-md">
           <Text className="mb-1 text-2xl font-bold leading-tight text-white">
             {subjectData.subject.name}
           </Text>

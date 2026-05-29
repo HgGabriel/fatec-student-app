@@ -11,13 +11,13 @@ import {
   View,
   Text,
   Pressable,
-  SafeAreaView,
   ActivityIndicator,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { MessageCircle } from 'lucide-react-native';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
+import Animated from 'react-native-reanimated';
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/formatters';
@@ -37,6 +37,9 @@ export default function MensagensScreen() {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useTopBar({ title: 'Mensagens', subtitle: 'Suas conversas com professores e colegas' });
+  const scrollHandler = useTopBarScrollHandler();
 
   const fetchThreads = useCallback(async () => {
     setLoading(true);
@@ -67,21 +70,21 @@ export default function MensagensScreen() {
 
   if (loading && threads.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-        <PageHeader title="Mensagens" subtitle="Suas conversas com professores e colegas" />
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#d71921" />
-        </View>
-      </SafeAreaView>
+      <View className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator size="large" color="#d71921" />
+      </View>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <View className="flex-1 bg-background">
       <FlashList
         data={threads}
         estimatedItemSize={80}
         keyExtractor={(item) => `${item.userId}-${item.subjectId}`}
+        scrollEventThrottle={16}
+        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
+        onScroll={scrollHandler}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => handleThreadPress(item)}
@@ -121,9 +124,6 @@ export default function MensagensScreen() {
         )}
         contentContainerStyle={{ paddingBottom: 100 }}
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <PageHeader title="Mensagens" subtitle="Suas conversas com professores e colegas" />
-        }
         ListEmptyComponent={
           <View className="flex-1 items-center justify-center px-6 py-20">
             <MessageCircle color="#a1a1aa" size={48} className="mb-4" />
@@ -135,6 +135,6 @@ export default function MensagensScreen() {
           </View>
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import Markdown from 'react-native-markdown-display';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { useTopBar } from '@/lib/topBarContext';
 import { Sparkles, Send, AlertCircle } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useRef, useEffect } from 'react';
@@ -21,6 +21,7 @@ import { sendMessageToGeminiStream, generateMessageId, GeminiError } from '@/lib
 import { THEME } from '@/lib/theme';
 
 export default function ChatScreen() {
+  useTopBar({ title: 'IA Fatec', subtitle: 'Seu assistente acadêmico inteligente', collapsible: false });
   const { student, loading: studentLoading, error: studentError } = useStudent();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
@@ -275,7 +276,6 @@ export default function ChatScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
         <View className="w-full max-w-3xl mx-auto flex-1 px-4 pt-2">
-          <PageHeader title="IA Fatec" subtitle="Seu assistente acadêmico inteligente" />
 
           {/* Error banner */}
           {error && (

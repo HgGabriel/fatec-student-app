@@ -6,18 +6,21 @@ import {
   Pressable,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertTriangle } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { GradeCard } from '@/components/grades/GradeCard';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
+import Animated from 'react-native-reanimated';
 
 import { useCallback } from 'react';
 
 export default function NotasScreen() {
   const { isConnected } = useNetworkStatus();
   const { student, loading, error, refetch } = useStudent();
+
+  useTopBar({ title: 'Notas', subtitle: 'Desempenho por disciplina' });
+  const scrollHandler = useTopBarScrollHandler();
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -47,7 +50,7 @@ export default function NotasScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <View className="flex-1 bg-background">
       <FlashList
         data={student?.subjects || []}
         estimatedItemSize={150}
@@ -55,21 +58,21 @@ export default function NotasScreen() {
         renderItem={({ item }: { item: any }) => <GradeCard subjectData={item} />}
         contentContainerStyle={{ padding: 24, paddingBottom: 100, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        renderScrollComponent={(props) => <Animated.ScrollView {...props} />}
+        onScroll={scrollHandler}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
         }
         ListHeaderComponent={
-          <View>
-            <PageHeader title="Notas" subtitle="Desempenho por disciplina" />
-            {isConnected === false && (
-              <View className="mb-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 flex-row items-center justify-center gap-2">
-                <View className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                <Text className="text-sm font-medium text-amber-700">
-                  Você está offline. Exibindo notas em cache.
-                </Text>
-              </View>
-            )}
-          </View>
+          isConnected === false ? (
+            <View className="mb-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 flex-row items-center justify-center gap-2">
+              <View className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+              <Text className="text-sm font-medium text-amber-700">
+                Você está offline. Exibindo notas em cache.
+              </Text>
+            </View>
+          ) : null
         }
         ListEmptyComponent={
           <View className="items-center justify-center py-10">
@@ -77,6 +80,6 @@ export default function NotasScreen() {
           </View>
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }
