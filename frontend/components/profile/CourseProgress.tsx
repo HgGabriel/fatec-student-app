@@ -26,7 +26,7 @@ export function CourseProgress({ progress }: CourseProgressProps) {
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <Defs>
             <LinearGradient id="progressGradient" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0%" stopColor="#d71921" />
+              <Stop offset="0%" stopColor="#B20000" />
               <Stop offset="100%" stopColor="#991b1b" />
             </LinearGradient>
           </Defs>
@@ -59,7 +59,7 @@ export function CourseProgress({ progress }: CourseProgressProps) {
 
         {/* Center Content */}
         <View className="absolute inset-0 items-center justify-center">
-          <GraduationCap size={24} color="#d71921" className="mb-1" />
+          <GraduationCap size={24} color="#B20000" className="mb-1" />
           <Text className="text-xs font-medium text-muted-foreground">Conclusão</Text>
           <Text className="text-3xl font-bold text-foreground">{progress}%</Text>
         </View>

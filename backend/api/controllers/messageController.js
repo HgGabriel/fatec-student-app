@@ -6,8 +6,106 @@
  * @module controllers/messageController
  */
 
+const mongoose = require('mongoose');
 const Message = require('../models/Message');
+const User = require('../models/User');
 const { sendPushTo } = require('./notificationController');
+
+/**
+ * Aggregates message threads for a user, grouped by (counterparty, subject).
+ * Shared by getThreads and getConversations to avoid duplicating the pipeline (S15).
+ *
+ * @param {string} currentUserId - Authenticated user's id
+ * @returns {Promise<Array>} Thread summaries: { userId, userName, userEmail, subjectId, subjectName, lastMessage, lastMessageTime, unreadCount }
+ */
+async function aggregateThreads(currentUserId) {
+  const userId = new mongoose.Types.ObjectId(currentUserId);
+
+  return Message.aggregate([
+    // Match messages where current user is sender or recipient
+    {
+      $match: {
+        $or: [{ sender: userId }, { recipient: userId }],
+      },
+    },
+    // Sort by newest first for $first
+    { $sort: { createdAt: -1 } },
+    // Determine the counterparty
+    {
+      $addFields: {
+        counterparty: {
+          $cond: {
+            if: { $eq: ['$sender', userId] },
+            then: '$recipient',
+            else: '$sender',
+          },
+        },
+      },
+    },
+    // Group by (counterparty, subject)
+    {
+      $group: {
+        _id: {
+          counterparty: '$counterparty',
+          subject: '$subject',
+        },
+        lastMessage: { $first: '$content' },
+        lastMessageTime: { $first: '$createdAt' },
+        lastMessageId: { $first: '$_id' },
+        unreadCount: {
+          $sum: {
+            $cond: {
+              if: {
+                $and: [
+                  { $eq: ['$recipient', userId] },
+                  { $eq: ['$readAt', null] },
+                ],
+              },
+              then: 1,
+              else: 0,
+            },
+          },
+        },
+      },
+    },
+    // Sort threads by most recent message
+    { $sort: { lastMessageTime: -1 } },
+    // Populate counterparty user info
+    {
+      $lookup: {
+        from: 'users',
+        localField: '_id.counterparty',
+        foreignField: '_id',
+        as: 'counterpartyInfo',
+      },
+    },
+    { $unwind: '$counterpartyInfo' },
+    // Populate subject info
+    {
+      $lookup: {
+        from: 'subjects',
+        localField: '_id.subject',
+        foreignField: '_id',
+        as: 'subjectInfo',
+      },
+    },
+    { $unwind: '$subjectInfo' },
+    // Project final shape
+    {
+      $project: {
+        _id: 0,
+        userId: '$_id.counterparty',
+        userName: '$counterpartyInfo.nome',
+        userEmail: '$counterpartyInfo.email',
+        subjectId: '$_id.subject',
+        subjectName: '$subjectInfo.nome',
+        lastMessage: { $substrCP: ['$lastMessage', 0, 80] },
+        lastMessageTime: 1,
+        unreadCount: 1,
+      },
+    },
+  ]);
+}
 
 /**
  * Formats a populated Message document into a consistent DTO.
@@ -115,100 +213,112 @@ exports.getThread = async (req, res) => {
  */
 exports.getThreads = async (req, res) => {
   try {
-    const currentUserId = req.user.id;
-    const mongoose = require('mongoose');
-    const userId = new mongoose.Types.ObjectId(currentUserId);
-
-    const threads = await Message.aggregate([
-      // Match messages where current user is sender or recipient
-      {
-        $match: {
-          $or: [{ sender: userId }, { recipient: userId }],
-        },
-      },
-      // Sort by newest first for $first/$last
-      { $sort: { createdAt: -1 } },
-      // Determine the counterparty
-      {
-        $addFields: {
-          counterparty: {
-            $cond: {
-              if: { $eq: ['$sender', userId] },
-              then: '$recipient',
-              else: '$sender',
-            },
-          },
-        },
-      },
-      // Group by (counterparty, subject)
-      {
-        $group: {
-          _id: {
-            counterparty: '$counterparty',
-            subject: '$subject',
-          },
-          lastMessage: { $first: '$content' },
-          lastMessageTime: { $first: '$createdAt' },
-          lastMessageId: { $first: '$_id' },
-          unreadCount: {
-            $sum: {
-              $cond: {
-                if: {
-                  $and: [
-                    { $eq: ['$recipient', userId] },
-                    { $eq: ['$readAt', null] },
-                  ],
-                },
-                then: 1,
-                else: 0,
-              },
-            },
-          },
-        },
-      },
-      // Sort threads by most recent message
-      { $sort: { lastMessageTime: -1 } },
-      // Populate counterparty user info
-      {
-        $lookup: {
-          from: 'users',
-          localField: '_id.counterparty',
-          foreignField: '_id',
-          as: 'counterpartyInfo',
-        },
-      },
-      { $unwind: '$counterpartyInfo' },
-      // Populate subject info
-      {
-        $lookup: {
-          from: 'subjects',
-          localField: '_id.subject',
-          foreignField: '_id',
-          as: 'subjectInfo',
-        },
-      },
-      { $unwind: '$subjectInfo' },
-      // Project final shape
-      {
-        $project: {
-          _id: 0,
-          userId: '$_id.counterparty',
-          userName: '$counterpartyInfo.nome',
-          userEmail: '$counterpartyInfo.email',
-          subjectId: '$_id.subject',
-          subjectName: '$subjectInfo.nome',
-          lastMessage: { $substrCP: ['$lastMessage', 0, 80] },
-          lastMessageTime: 1,
-          unreadCount: 1,
-        },
-      },
-    ]);
-
+    const threads = await aggregateThreads(req.user.id);
     res.json({ threads });
   } catch (err) {
     console.error('Erro ao listar threads:', err.message);
     res.status(500).json({
       message: 'Erro ao listar threads',
+      error: err.message,
+    });
+  }
+};
+
+/**
+ * Lists conversation entries for the authenticated student, pre-loading ALL
+ * teachers derived from enrolled subjects — even with zero messages exchanged.
+ *
+ * For each enrolled subject (any status) whose subject has a professor, emits one
+ * conversation (professor + subject). Existing message metadata (last message,
+ * unread count) is left-joined; subjects without messages return empty defaults.
+ * Threads with a counterparty/subject not in the roster are unioned in so no
+ * existing history is ever hidden.
+ *
+ * @async
+ * @function getConversations
+ * @param {Object} req - Express request object with authenticated user
+ * @param {Object} res - Express response object
+ * @returns {Promise<void>} Returns { conversations: Conversation[] }
+ */
+exports.getConversations = async (req, res) => {
+  try {
+    const currentUserId = req.user.id;
+
+    // Load the authenticated student with enrolled subjects + each subject's professor
+    const student = await User.findById(currentUserId).populate({
+      path: 'materias.materia',
+      populate: { path: 'professor', select: 'nome email' },
+    });
+
+    if (!student) {
+      return res.status(404).json({ message: 'Aluno não encontrado.' });
+    }
+
+    // Message metadata keyed by `${counterpartyId}_${subjectId}`
+    const threads = await aggregateThreads(currentUserId);
+    const threadMap = new Map(
+      threads.map((t) => [`${t.userId}_${t.subjectId}`, t])
+    );
+
+    // Build roster from enrolled subjects (all statuses), deduped by (prof, subject)
+    const conversations = [];
+    const seen = new Set();
+
+    (student.materias || []).forEach((mm) => {
+      const subject = mm.materia;
+      const professor = subject && subject.professor;
+      if (!subject || !professor) return;
+
+      const userId = professor._id.toString();
+      const subjectId = subject._id.toString();
+      const key = `${userId}_${subjectId}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      const thread = threadMap.get(key);
+      conversations.push({
+        userId,
+        userName: professor.nome,
+        userEmail: professor.email,
+        subjectId,
+        subjectName: subject.nome,
+        lastMessage: thread ? thread.lastMessage : '',
+        lastMessageTime: thread ? thread.lastMessageTime : null,
+        unreadCount: thread ? thread.unreadCount : 0,
+      });
+    });
+
+    // Union: include existing threads not covered by the roster so no history is hidden
+    threads.forEach((t) => {
+      const key = `${t.userId}_${t.subjectId}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      conversations.push({
+        userId: t.userId.toString(),
+        userName: t.userName,
+        userEmail: t.userEmail,
+        subjectId: t.subjectId.toString(),
+        subjectName: t.subjectName,
+        lastMessage: t.lastMessage,
+        lastMessageTime: t.lastMessageTime,
+        unreadCount: t.unreadCount,
+      });
+    });
+
+    // Sort: unread first, then most recent message (null last), then professor name
+    conversations.sort((a, b) => {
+      if (b.unreadCount !== a.unreadCount) return b.unreadCount - a.unreadCount;
+      const ta = a.lastMessageTime ? new Date(a.lastMessageTime).getTime() : 0;
+      const tb = b.lastMessageTime ? new Date(b.lastMessageTime).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return a.userName.localeCompare(b.userName);
+    });
+
+    res.json({ conversations });
+  } catch (err) {
+    console.error('Erro ao listar conversas:', err.message);
+    res.status(500).json({
+      message: 'Erro ao listar conversas',
       error: err.message,
     });
   }

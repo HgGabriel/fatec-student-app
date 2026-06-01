@@ -5,10 +5,10 @@ import { ArrowRight } from 'lucide-react-native';
 import type { NewsItem } from '@/mocks/newsItems';
 
 /**
- * FATEC Red — the single vibrant primary colour allowed by the design guidelines.
+ * Fatec Red — the single vibrant primary colour allowed by the design guidelines.
  * Used here only where a NativeWind token cannot be applied (e.g. icon colour).
  */
-const PRIMARY_COLOR = '#d71921';
+const PRIMARY_COLOR = '#B20000';
 
 interface NewsCardProps {
   item: NewsItem;

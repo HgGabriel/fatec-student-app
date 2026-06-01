@@ -12,7 +12,7 @@ export const ScheduleCard = React.memo(function ScheduleCard() {
   return (
     <View className="mb-6 rounded-2xl border border-border/40 bg-card p-5 shadow-sm">
       <View className="mb-4 flex-row items-center gap-2">
-        <Calendar size={20} color="#d71921" />
+        <Calendar size={20} color="#B20000" />
         <Text className="text-lg font-bold text-foreground">Horário das Aulas</Text>
       </View>
 

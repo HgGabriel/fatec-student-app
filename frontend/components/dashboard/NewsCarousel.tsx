@@ -17,7 +17,7 @@ import { BREAKPOINTS } from '@/constants/breakpoints';
 import { NEWS_ITEMS } from '@/mocks/newsItems';
 import type { NewsItem } from '@/mocks/newsItems';
 
-const PRIMARY_COLOR = '#d71921';
+const PRIMARY_COLOR = '#B20000';
 
 interface FeaturedHighlightCardProps {
   item: NewsItem;

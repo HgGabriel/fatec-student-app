@@ -41,7 +41,7 @@ export function useMessages(withUserId: string, subjectId: string): UseMessagesR
     setLoading(true);
     setError(null);
     try {
-      const response = await api.get('/messages', {
+      const response = await api.get('/api/messages', {
         params: {
           withUser: withUserId,
           subject: subjectId,
@@ -49,7 +49,7 @@ export function useMessages(withUserId: string, subjectId: string): UseMessagesR
       });
       setMessages(response.data.thread);
     } catch (err: any) {
-      const message = err.response?.data?.message || 'Erro ao buscar mensagens';
+      const message = err?.data?.message || err?.message || 'Erro ao buscar mensagens';
       setError(message);
       console.error('Error fetching messages:', message);
     } finally {
@@ -67,7 +67,7 @@ export function useMessages(withUserId: string, subjectId: string): UseMessagesR
     content: string
   ): Promise<void> => {
     try {
-      const response = await api.post('/messages', {
+      const response = await api.post('/api/messages', {
         recipient: recipientId,
         subject: subjectId,
         content,
@@ -75,7 +75,7 @@ export function useMessages(withUserId: string, subjectId: string): UseMessagesR
       // Add new message to thread
       setMessages((prev) => [...prev, response.data.data]);
     } catch (err: any) {
-      const message = err.response?.data?.message || 'Erro ao enviar mensagem';
+      const message = err?.data?.message || err?.message || 'Erro ao enviar mensagem';
       setError(message);
       console.error('Error sending message:', message);
       throw new Error(message);
@@ -84,7 +84,7 @@ export function useMessages(withUserId: string, subjectId: string): UseMessagesR
 
   const markAsRead = async (messageId: string): Promise<void> => {
     try {
-      const response = await api.patch(`/messages/${messageId}/read`);
+      const response = await api.patch(`/api/messages/${messageId}/read`);
       // S14: Backend now returns only { id, readAt } — update local state accordingly
       const { readAt } = response.data.data;
       setMessages((prev) =>

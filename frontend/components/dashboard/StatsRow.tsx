@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import {
   BookOpen,
@@ -11,6 +11,7 @@ import {
   LucideIcon,
 } from 'lucide-react-native';
 import { useRouter, type Href } from 'expo-router';
+import { BREAKPOINTS } from '@/constants/breakpoints';
 
 import { Student } from '@/types/student';
 import { colors } from '@/lib/colors';
@@ -68,7 +69,7 @@ function ProgressRing({
         />
       </Svg>
       <View className="absolute inset-0 items-center justify-center">
-        <Text className="text-sm font-bold" style={{ color }}>
+        <Text className="font-bold" style={{ color, fontSize: size < 50 ? 11 : 14 }}>
           {clamped.toFixed(0)}%
         </Text>
       </View>
@@ -96,6 +97,71 @@ function StatCard({
   ring?: { percent: number; color: string };
   onPress: () => void;
 }) {
+  const { width } = useWindowDimensions();
+  const isMobile = width < BREAKPOINTS.md;
+
+  // Custom visual badge colors for the icon (non-AI looking, tailored specifically to status levels)
+  let iconBg = 'bg-slate-100 dark:bg-zinc-800';
+  let iconColor = colors.light.mutedForeground;
+
+  if (status) {
+    if (status.level === 'ok') {
+      iconBg = 'bg-emerald-50 dark:bg-emerald-950/30';
+      iconColor = '#10b981';
+    } else if (status.level === 'warning') {
+      iconBg = 'bg-amber-50 dark:bg-amber-950/30';
+      iconColor = '#d97706';
+    } else if (status.level === 'danger') {
+      iconBg = 'bg-red-50 dark:bg-red-950/30';
+      iconColor = colors.light.destructive;
+    }
+  } else {
+    // For neutral stats like total subjects
+    iconBg = 'bg-indigo-50 dark:bg-indigo-950/30';
+    iconColor = '#6366f1';
+  }
+
+  if (isMobile) {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        className="w-full flex-row items-center justify-between rounded-2xl bg-muted/15 border border-border/30 px-4 py-3.5">
+        {/* Left column: Badge Icon + Texts */}
+        <View className="flex-1 flex-row items-center gap-3.5">
+          <View className={`h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}>
+            <Icon size={20} color={iconColor} />
+          </View>
+          
+          <View className="flex-1">
+            <Text className="text-base font-semibold tracking-tight text-foreground">
+              {label}
+            </Text>
+            {caption ? (
+              <Text className="text-xs text-muted-foreground mt-0.5" numberOfLines={1}>
+                {caption}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Right column: Value display */}
+        <View className="items-end justify-center pl-4">
+          {ring ? (
+            <ProgressRing percent={ring.percent} color={ring.color} size={46} strokeWidth={5} />
+          ) : (
+            <Text
+              className="text-xl font-bold tracking-tight"
+              style={{ color: status ? status.colorHex : colors.light.foreground }}>
+              {value}
+            </Text>
+          )}
+        </View>
+      </Pressable>
+    );
+  }
+
+  // Desktop (classico card vertical)
   return (
     <Pressable
       onPress={onPress}
@@ -196,7 +262,7 @@ export function StatsRow({ student }: StatsRowProps) {
         </Pressable>
 
         {/* Cards secundários clicáveis */}
-        <View className="flex-row flex-wrap gap-3">
+        <View className="flex-col gap-2.5 md:flex-row md:flex-wrap md:gap-3">
           <StatCard
             icon={Award}
             label="Média Geral"

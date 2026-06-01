@@ -48,7 +48,7 @@ export default function ChatScreen() {
   // might not support space-separated HSL strings or CSS variables native to NativeWind. 
   // We use direct hex values matched to the theme context.
   const inlineColors = {
-    primary: '#d71921',
+    primary: '#B20000',
     foreground: isDark ? '#fafafa' : '#212121', // whiteish on dark, dark on light
     primaryForeground: '#ffffff',
     mutedForeground: isDark ? '#a1a1aa' : '#9ca3af',
@@ -288,7 +288,7 @@ export default function ChatScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background" edges={['top']}>
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#d71921" />
+          <ActivityIndicator size="large" color="#B20000" />
           <Text className="mt-4 text-muted-foreground">Carregando seus dados...</Text>
         </View>
       </SafeAreaView>
@@ -300,7 +300,7 @@ export default function ChatScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background" edges={['top']}>
         <View className="flex-1 items-center justify-center px-6">
-          <AlertCircle size={48} color="#d71921" />
+          <AlertCircle size={48} color="#B20000" />
           <Text className="mt-4 text-center text-lg font-semibold text-foreground">
             Erro ao carregar dados
           </Text>

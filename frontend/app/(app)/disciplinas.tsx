@@ -27,7 +27,7 @@ export default function DisciplinasScreen() {
   if (loading && !student) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#d71921" />
+        <ActivityIndicator size="large" color="#B20000" />
       </View>
     );
   }
@@ -66,7 +66,7 @@ export default function DisciplinasScreen() {
         scrollEventThrottle={16}
         onScroll={scrollHandler}
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
+          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#B20000']} />
         }
         ListEmptyComponent={
           <View className="items-center justify-center py-10">

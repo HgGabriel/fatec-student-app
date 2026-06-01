@@ -15,6 +15,15 @@ import {
   useThemePreference,
 } from '@/lib/themePreferenceContext';
 import * as SplashScreen from 'expo-splash-screen';
+import {
+  useFonts,
+  Raleway_400Regular,
+  Raleway_700Bold,
+} from '@expo-google-fonts/raleway';
+import {
+  NotoSans_400Regular,
+  NotoSans_700Bold,
+} from '@expo-google-fonts/noto-sans';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -30,18 +39,26 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 function RootLayoutInner() {
   const { colorScheme } = useColorScheme();
   const { loading } = useThemePreference();
+
+  const [fontsLoaded] = useFonts({
+    Raleway_400Regular,
+    Raleway_700Bold,
+    NotoSans_400Regular,
+    NotoSans_700Bold,
+  });
+
   const navTheme = useMemo(
     () => NAV_THEME[colorScheme === 'dark' ? 'dark' : 'light'],
     [colorScheme]
   );
 
   React.useEffect(() => {
-    if (!loading) {
+    if (!loading && fontsLoaded) {
       SplashScreen.hideAsync().catch(() => {
         /* ignore error */
       });
     }
-  }, [loading]);
+  }, [loading, fontsLoaded]);
 
   // Do NOT return null while loading — that would unmount the <Stack> and destroy the
   // navigation context, causing "Couldn't find a navigation context" errors in any

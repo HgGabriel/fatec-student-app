@@ -93,3 +93,18 @@ export interface Message {
   readAt: string | null;
   createdAt: string;
 }
+
+/**
+ * A conversation entry on the Mensagens screen. Pre-loaded for every enrolled
+ * subject's professor; `lastMessageTime` is null when no message exists yet.
+ */
+export interface Conversation {
+  userId: string;
+  userName: string;
+  userEmail: string;
+  subjectId: string;
+  subjectName: string;
+  lastMessage: string;
+  lastMessageTime: string | null;
+  unreadCount: number;
+}

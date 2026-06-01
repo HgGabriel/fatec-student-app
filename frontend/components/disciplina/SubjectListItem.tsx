@@ -15,7 +15,7 @@ export const SubjectListItem = React.memo(function SubjectListItem({ subject, on
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
       className="mb-3 min-h-[56px] flex-row items-center rounded-2xl border border-border/40 bg-card p-4 shadow-sm">
       <View className="mr-4 h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-        <BookOpen size={24} color="#d71921" />
+        <BookOpen size={24} color="#B20000" />
       </View>
 
       <View className="flex-1">

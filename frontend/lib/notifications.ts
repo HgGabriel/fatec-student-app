@@ -43,7 +43,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
         name: 'Padrão',
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#d71921',
+        lightColor: '#B20000',
       });
     }
 

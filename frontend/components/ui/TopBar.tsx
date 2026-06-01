@@ -78,7 +78,7 @@ export function TopBar() {
         <HeaderRight />
       </View>
 
-      {/* Accent strip — FATEC red identity with a premium fading gradient */}
+      {/* Accent strip — Fatec red identity with a premium fading gradient */}
       <LinearGradient
         colors={[
           'transparent',

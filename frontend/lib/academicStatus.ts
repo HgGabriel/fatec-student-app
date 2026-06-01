@@ -1,9 +1,9 @@
 import { Grade, Attendance, SubjectData, Student } from '@/types/student';
 import { colors } from '@/lib/colors';
 
-/** Linha de aprovação por média (FATEC). */
+/** Linha de aprovação por média (Fatec). */
 export const PASSING_GRADE = 6.0;
-/** Frequência mínima para não reprovar por falta (FATEC). */
+/** Frequência mínima para não reprovar por falta (Fatec). */
 export const MIN_ATTENDANCE = 75;
 /** Margem acima dos limiares que ainda conta como "zona de atenção". */
 const GRADE_WARNING_MARGIN = 0.5; // 6.0 → 6.5
@@ -51,7 +51,7 @@ export function gradeStatus(average: number): StatusStyle {
   return styleFor('ok');
 }
 
-/** Status de um percentual de frequência conforme o mínimo da FATEC. */
+/** Status de um percentual de frequência conforme o mínimo da Fatec. */
 export function attendanceStatus(percent: number): StatusStyle {
   if (percent < MIN_ATTENDANCE) return styleFor('danger');
   if (percent < MIN_ATTENDANCE + ATTENDANCE_WARNING_MARGIN) return styleFor('warning');

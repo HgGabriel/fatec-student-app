@@ -28,14 +28,14 @@ export const CalendarWidget = memo(function CalendarWidget() {
       <CardContent className="p-4">
         <View className="mb-4 flex-row items-center justify-between">
           <View className="flex-row items-center gap-2">
-            <CalendarIcon size={20} color="#d71921" />
+            <CalendarIcon size={20} color="#B20000" />
             <Text className="text-lg font-bold text-foreground">Próximos Eventos</Text>
           </View>
           <Pressable
             onPress={() => router.push('/calendario')}
             className="flex-row items-center justify-center rounded-md p-2 min-h-[44px] active:opacity-70">
             <Text className="mr-1 text-sm font-medium text-primary">Ver todos</Text>
-            <ChevronRight size={16} color="#d71921" />
+            <ChevronRight size={16} color="#B20000" />
           </Pressable>
         </View>
 

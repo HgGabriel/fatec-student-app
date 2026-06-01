@@ -36,7 +36,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
           {loading ? (
             <View className="flex-row items-center gap-4">
               <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-primary bg-muted">
-                <User color="#d71921" size={32} />
+                <User color="#B20000" size={32} />
               </View>
               <View>
                 <Text className="text-lg font-bold text-foreground">Carregando...</Text>
@@ -51,7 +51,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
                 />
               ) : (
                 <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-primary bg-muted">
-                  <User color="#d71921" size={32} />
+                  <User color="#B20000" size={32} />
                 </View>
               )}
               <View>
@@ -62,7 +62,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
           ) : (
             <View className="flex-row items-center gap-4">
               <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-primary bg-muted">
-                <User color="#d71921" size={32} />
+                <User color="#B20000" size={32} />
               </View>
               <View>
                 <Text className="text-lg font-bold text-foreground">Usuário</Text>
@@ -89,7 +89,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
         <Pressable
           onPress={handleLogout}
           className="flex-row items-center gap-3 rounded-md p-3 min-h-[44px] hover:bg-destructive/10">
-          <LogOut color="#d71921" size={20} />
+          <LogOut color="#B20000" size={20} />
           <Text className="text-base font-medium text-destructive">Sair</Text>
         </Pressable>
       </View>

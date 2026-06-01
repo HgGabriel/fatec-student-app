@@ -57,10 +57,10 @@ export function Timeline({ activities }: TimelineProps) {
 
           switch (activity.type) {
             case 'exam':
-              icon = <GraduationCap size={16} color="#d71921" />;
+              icon = <GraduationCap size={16} color="#B20000" />;
               bgColor = 'bg-red-100';
               textColor = 'text-primary';
-              iconColor = '#d71921';
+              iconColor = '#B20000';
               typeLabel = 'Presencial';
               break;
             case 'presentation':
@@ -125,9 +125,9 @@ export function Timeline({ activities }: TimelineProps) {
             {expanded ? 'Mostrar menos' : 'Mostrar mais'}
           </Text>
           {expanded ? (
-            <ChevronUp size={16} className="text-primary" color="#d71921" />
+            <ChevronUp size={16} className="text-primary" color="#B20000" />
           ) : (
-            <ChevronDown size={16} className="text-primary" color="#d71921" />
+            <ChevronDown size={16} className="text-primary" color="#B20000" />
           )}
         </Pressable>
       )}

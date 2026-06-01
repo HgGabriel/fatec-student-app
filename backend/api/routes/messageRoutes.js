@@ -35,6 +35,16 @@ const messageRateLimiter = rateLimit({
 router.get('/threads', authMiddleware, messageController.getThreads);
 
 /**
+ * GET /api/messages/conversations
+ * Lists conversation entries for the authenticated student, pre-loading ALL teachers
+ * derived from enrolled subjects — even when no message has been exchanged yet.
+ * Existing message metadata (last message, unread count) is merged in.
+ *
+ * Returns: { conversations: Conversation[] }
+ */
+router.get('/conversations', authMiddleware, messageController.getConversations);
+
+/**
  * GET /api/messages
  * Retrieves the message thread between authenticated user and another user for a subject.
  *

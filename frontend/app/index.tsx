@@ -25,12 +25,19 @@ import {
 import { storeUserId } from '@/lib/userSession';
 
 import MaskInput from 'react-native-mask-input';
+import { useColorScheme } from 'nativewind';
 
 export default function LoginScreen() {
   const [cpf, setCpf] = useState('');
   const [senha, setSenha] = useState('');
   const [loading, setLoading] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+
+  const logoSource = isDark
+    ? require('@/assets/logo_fatec_br.png')
+    : require('@/assets/logo_fatec_cor.png');
 
   useEffect(() => {
     const checkStoredSession = async () => {
@@ -138,7 +145,7 @@ export default function LoginScreen() {
       <>
         <Stack.Screen options={{ title: 'Login', headerShown: false }} />
         <View className="flex-1 items-center justify-center bg-background">
-          <ActivityIndicator size="large" color="#d71921" />
+          <ActivityIndicator size="large" color="#B20000" />
         </View>
       </>
     );
@@ -152,9 +159,13 @@ export default function LoginScreen() {
         className="flex-1 bg-background">
         <View className="flex-1 items-center justify-center gap-6 p-6">
           {/* Logo ou Título */}
-          <View className="items-center gap-2">
-            <Text className="text-4xl font-bold text-primary">FATEC</Text>
-            <Text className="text-lg text-muted-foreground">Sistema Acadêmico</Text>
+          <View className="items-center">
+            <Image
+              source={logoSource}
+              style={{ width: 150, height: 84 }}
+              resizeMode="contain"
+            />
+            <Text className="text-md text-muted-foreground">Sistema Acadêmico</Text>
           </View>
 
           {/* Formulário */}
@@ -231,7 +242,7 @@ export default function LoginScreen() {
 
           {/* Rodapé */}
           <Text className="mt-8 text-xs text-muted-foreground">
-            © {new Date().getFullYear()} FATEC - Todos os direitos reservados
+            © {new Date().getFullYear()} Fatec - Todos os direitos reservados
           </Text>
         </View>
       </KeyboardAvoidingView>

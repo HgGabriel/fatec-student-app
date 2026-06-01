@@ -23,6 +23,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { Send, ArrowLeft } from 'lucide-react-native';
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useMessages } from '@/hooks/useMessages';
 import { getUserId } from '@/lib/userSession';
 import { formatMessageTime } from '@/lib/formatters';
@@ -32,12 +33,16 @@ export default function MessageThreadScreen() {
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
-  // B7: Read subjectId from route query params
-  const { userId, subject: subjectId } = useLocalSearchParams<{
-    userId: string;
-    subject: string;
-  }>();
+  // B7: Read subjectId + pre-loaded names from route query params
+  const { userId, subject: subjectId, nome, subjectName: subjectNameParam } =
+    useLocalSearchParams<{
+      userId: string;
+      subject: string;
+      nome?: string;
+      subjectName?: string;
+    }>();
   const { width } = useWindowDimensions();
+  const queryClient = useQueryClient();
 
   // B8: Load real currentUserId from session storage
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -53,16 +58,20 @@ export default function MessageThreadScreen() {
   const [newMessage, setNewMessage] = useState('');
   const [sending, setSending] = useState(false);
 
-  // S10: Derive contactName from messages
+  // S10: Derive contactName from messages, falling back to the param passed by
+  // the list so the header renders even for a pre-loaded (empty) conversation.
   const contactName = (() => {
-    if (!currentUserId || messages.length === 0) return 'Carregando...';
-    const msg = messages[0];
-    // If I sent the first message, the contact is the recipient; else the sender
-    return msg.sender.id === currentUserId ? msg.recipient.nome : msg.sender.nome;
+    if (currentUserId && messages.length > 0) {
+      const msg = messages[0];
+      // If I sent the first message, the contact is the recipient; else the sender
+      return msg.sender.id === currentUserId ? msg.recipient.nome : msg.sender.nome;
+    }
+    return nome || 'Carregando...';
   })();
 
-  // N2: Derive subject name from messages for subtitle (instead of fake "Online")
-  const subjectName = messages.length > 0 ? messages[0].subject?.nome || '' : '';
+  // N2: Subject name for subtitle — prefer thread data, fall back to the param
+  const subjectName =
+    messages.length > 0 ? messages[0].subject?.nome || '' : subjectNameParam || '';
 
   // B9: Track which message IDs we've already attempted to mark as read
   const markedAsReadRef = useRef<Set<string>>(new Set());
@@ -88,12 +97,14 @@ export default function MessageThreadScreen() {
     try {
       await sendMessage(userId || '', subjectId || '', newMessage.trim());
       setNewMessage('');
+      // Refresh the roster so the list reflects the new last message / unread state
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
     } catch (err) {
       console.error('Error sending message:', err);
     } finally {
       setSending(false);
     }
-  }, [newMessage, userId, subjectId]);
+  }, [newMessage, userId, subjectId, queryClient]);
 
   const renderMessageBubble = ({ item }: { item: Message }) => {
     // B8: Use real currentUserId for alignment
@@ -129,7 +140,7 @@ export default function MessageThreadScreen() {
   if (loading && messages.length === 0) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#d71921" />
+        <ActivityIndicator size="large" color="#B20000" />
       </View>
     );
   }

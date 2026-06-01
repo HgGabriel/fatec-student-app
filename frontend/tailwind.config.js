@@ -43,7 +43,12 @@ module.exports = {
         },
       },
       fontFamily: {
+        sans: ['NotoSans_400Regular', 'sans-serif'],
         segoe: ['"Segoe UI"', 'sans-serif'],
+        raleway: ['Raleway_400Regular', 'sans-serif'],
+        'raleway-bold': ['Raleway_700Bold', 'sans-serif'],
+        noto: ['NotoSans_400Regular', 'sans-serif'],
+        'noto-bold': ['NotoSans_700Bold', 'sans-serif'],
       },
       borderRadius: {
         lg: 'var(--radius)',

@@ -38,7 +38,7 @@ export function ProfileHeader({ student, onEditPhoto }: ProfileHeaderProps) {
             onPress={onEditPhoto}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-            className="absolute bottom-0 right-0 h-9 w-9 items-center justify-center rounded-full border-2 border-card bg-[#d71921] shadow-sm"
+            className="absolute bottom-0 right-0 h-9 w-9 items-center justify-center rounded-full border-2 border-card bg-[#B20000] shadow-sm"
           >
             <Camera size={16} color="white" />
           </Pressable>
@@ -50,7 +50,7 @@ export function ProfileHeader({ student, onEditPhoto }: ProfileHeaderProps) {
             {student.name}
           </Text>
           <Text className="text-sm font-semibold text-primary mt-1 text-center md:text-left">
-            {student.courseName || 'Estudante FATEC'}
+            {student.courseName || 'Estudante Fatec'}
           </Text>
           <Text className="text-xs text-muted-foreground mt-1 text-center md:text-left">
             Matrícula ativa · RA: {student.ra}

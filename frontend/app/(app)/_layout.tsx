@@ -2,7 +2,7 @@ import { Tabs, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles, Fingerprint } from 'lucide-react-native';
-import { View, Platform, useWindowDimensions, ActivityIndicator, Alert } from 'react-native';
+import { View, Platform, useWindowDimensions, ActivityIndicator, Alert, Image } from 'react-native';
 import { Sidebar } from '@/components/Sidebar';
 import { TopBar } from '@/components/ui/TopBar';
 import { TopBarProvider } from '@/lib/topBarContext';
@@ -28,6 +28,10 @@ export default function AppLayout() {
   const [bioAvailable, setBioAvailable] = useState(true);
   const [authenticating, setAuthenticating] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
+
+  const logoSource = isDark
+    ? require('@/assets/logo_fatec_br.png')
+    : require('@/assets/logo_fatec_cor.png');
 
   const runBiometricAuth = async () => {
     if (authenticating) return;
@@ -129,7 +133,11 @@ export default function AppLayout() {
     return (
       <View className="flex-1 items-center justify-center bg-background p-6">
         <View className="items-center gap-2 mb-12">
-          <Text className="text-4xl font-extrabold text-primary">FATEC</Text>
+          <Image
+            source={logoSource}
+            style={{ width: 140, height: 42 }}
+            resizeMode="contain"
+          />
           <Text className="text-lg text-muted-foreground">Sistema Acadêmico</Text>
         </View>
 

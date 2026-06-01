@@ -68,7 +68,7 @@ export function HeaderRight() {
               </View>
             ) : firstLetter ? (
               <LinearGradient
-                colors={isDark ? ['#dc2626', '#7f1d1d'] : ['#f87171', '#d71921']}
+                colors={isDark ? ['#dc2626', '#7f1d1d'] : ['#f87171', '#B20000']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 className="h-10 w-10 items-center justify-center rounded-full border border-border/50"

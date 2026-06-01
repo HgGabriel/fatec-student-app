@@ -138,7 +138,7 @@ export default function SubjectDetailsScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#d71921" />
+        <ActivityIndicator size="large" color="#B20000" />
       </View>
     );
   }

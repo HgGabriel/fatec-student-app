@@ -28,7 +28,7 @@ export default function NotasScreen() {
   if (loading && !student) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#d71921" />
+        <ActivityIndicator size="large" color="#B20000" />
       </View>
     );
   }
@@ -60,7 +60,7 @@ export default function NotasScreen() {
         scrollEventThrottle={16}
         onScroll={scrollHandler}
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#d71921']} />
+          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={['#B20000']} />
         }
         ListHeaderComponent={
           isConnected === false ? (

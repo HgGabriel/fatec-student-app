@@ -75,7 +75,7 @@ export function GradeCard({ subjectData }: GradeCardProps) {
           <View className="mr-2 flex-1">
             <View className="mb-1 flex-row items-center gap-2">
               <View className="bg-primary/10 p-1.5">
-                <GraduationCap size={16} color="#d71921" />
+                <GraduationCap size={16} color="#B20000" />
               </View>
               <Text className="flex-1 text-lg font-bold text-foreground" numberOfLines={1}>
                 {subject.name}
