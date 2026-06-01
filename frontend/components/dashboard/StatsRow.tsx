@@ -1,85 +1,222 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { BookOpen, TrendingUp, Users, Award } from 'lucide-react-native';
+import { View, Text, Pressable } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import {
+  BookOpen,
+  Users,
+  Award,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  LucideIcon,
+} from 'lucide-react-native';
+import { useRouter, type Href } from 'expo-router';
+
+import { Student } from '@/types/student';
+import { colors } from '@/lib/colors';
+import {
+  summarizeStudent,
+  gradeStatus,
+  attendanceStatus,
+  type StatusStyle,
+} from '@/lib/academicStatus';
 
 interface StatsRowProps {
-  student: {
-    totalSubjects: number;
-    averageGrade: number;
-    attendanceRate: number;
-    totalAbsences: number;
-    courseProgress: number;
-  };
+  student: Student;
+}
+
+/** Anel de progresso circular (mesmo padrão do AttendanceCard). */
+function ProgressRing({
+  percent,
+  color,
+  size = 56,
+  strokeWidth = 6,
+}: {
+  percent: number;
+  color: string;
+  size?: number;
+  strokeWidth?: number;
+}) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = radius * 2 * Math.PI;
+  const clamped = Math.max(0, Math.min(100, percent));
+  const strokeDashoffset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <View style={{ width: size, height: size }} className="items-center justify-center">
+      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={colors.light.border}
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          rotation="-90"
+          origin={`${size / 2}, ${size / 2}`}
+        />
+      </Svg>
+      <View className="absolute inset-0 items-center justify-center">
+        <Text className="text-sm font-bold" style={{ color }}>
+          {clamped.toFixed(0)}%
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** Card de estatística secundário, clicável, dirigido por config. */
+function StatCard({
+  icon: Icon,
+  label,
+  caption,
+  status,
+  value,
+  ring,
+  onPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  caption?: string;
+  status?: StatusStyle;
+  /** Valor textual (usado quando não há anel). */
+  value?: string;
+  /** Quando definido, renderiza um anel de progresso no lugar do valor textual. */
+  ring?: { percent: number; color: string };
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+      className="min-h-[44px] flex-1 rounded-2xl bg-muted/30 p-4">
+      <View className="mb-3 flex-row items-center gap-2">
+        <Icon size={16} color={colors.light.mutedForeground} />
+        <Text className="text-sm font-medium text-muted-foreground">{label}</Text>
+      </View>
+
+      {ring ? (
+        <ProgressRing percent={ring.percent} color={ring.color} />
+      ) : (
+        <Text
+          className="text-3xl font-light tracking-tight"
+          style={{ color: status ? status.colorHex : colors.light.foreground }}>
+          {value}
+        </Text>
+      )}
+
+      {caption ? (
+        <Text className="mt-1 text-xs font-medium uppercase tracking-widest text-muted-foreground/80">
+          {caption}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
 }
 
 export function StatsRow({ student }: StatsRowProps) {
+  const router = useRouter();
+  const go = (href: Href) => () => router.push(href);
+
+  const summary = summarizeStudent(student);
+  const gradeStyle = gradeStatus(student.averageGrade);
+  const attendanceStyle = attendanceStatus(student.attendanceRate);
+
+  const riskCount = summary.subjectsAtRisk.length;
+
   return (
     <View className="mb-8 w-full max-w-7xl mx-auto px-6">
-      <Text className="mb-6 text-lg font-medium tracking-tight text-foreground">Visão Geral</Text>
-      
-      <View className="rounded-3xl bg-card border border-border/40 p-6 md:p-8 flex-col md:flex-row gap-8 md:gap-0 shadow-sm overflow-hidden">
-        
-        {/* Main Highlight */}
-        <View className="md:w-[30%] md:pr-8 md:border-r border-border/40 flex-col justify-between">
-          <View className="flex-row items-center gap-2 mb-4 md:mb-8">
-            <TrendingUp size={18} className="text-primary" color="currentColor" />
-            <Text className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Desempenho
-            </Text>
-          </View>
-          <View>
-            <Text className="text-6xl font-light tracking-tighter text-foreground mb-1">
-              {student.averageGrade.toFixed(1)}
-            </Text>
-            <Text className="text-sm font-medium text-muted-foreground">Média Geral</Text>
-          </View>
-        </View>
+      <Text className="mb-6 text-lg font-medium tracking-tight text-foreground">
+        Sua Situação Acadêmica
+      </Text>
 
-        {/* Secondary Stats Group */}
-        <View className="md:flex-1 md:pl-10 flex-row flex-wrap justify-between gap-y-8">
-          
-          {/* Stat 1 */}
-          <View className="w-[48%] md:w-auto md:flex-1">
-            <View className="flex-row items-center gap-2 mb-2 md:mb-3">
-              <Award size={16} className="text-muted-foreground" color="currentColor" />
-              <Text className="text-sm font-medium text-muted-foreground">Progresso</Text>
-            </View>
-            <Text className="text-3xl md:text-4xl font-light tracking-tight text-foreground mb-1">
-              {student.courseProgress}%
-            </Text>
-            <Text className="text-xs font-medium text-muted-foreground/80 uppercase tracking-widest">
-              Concluído
-            </Text>
+      <View className="rounded-3xl bg-card border border-border/40 p-6 md:p-8 shadow-sm gap-6">
+        {/* Hero acionável: risco ou tudo em dia */}
+        <Pressable
+          onPress={go('/disciplinas')}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          className="min-h-[44px] flex-row items-center gap-4">
+          <View
+            className={`h-14 w-14 items-center justify-center rounded-2xl ${
+              summary.allClear ? 'bg-emerald-100' : 'bg-red-100'
+            }`}>
+            {summary.allClear ? (
+              <CheckCircle2 size={26} color="#10b981" />
+            ) : (
+              <AlertTriangle size={26} color={colors.light.destructive} />
+            )}
           </View>
 
-          {/* Stat 2 */}
-          <View className="w-[48%] md:w-auto md:flex-1">
-            <View className="flex-row items-center gap-2 mb-2 md:mb-3">
-              <Users size={16} className="text-muted-foreground" color="currentColor" />
-              <Text className="text-sm font-medium text-muted-foreground">Frequência</Text>
-            </View>
-            <Text className="text-3xl md:text-4xl font-light tracking-tight text-foreground mb-1">
-              {student.attendanceRate.toFixed(0)}%
-            </Text>
-            <Text className="text-xs font-medium text-muted-foreground/80 uppercase tracking-widest">
-              {student.totalAbsences} faltas
-            </Text>
+          <View className="flex-1">
+            {summary.allClear ? (
+              <>
+                <Text className="text-2xl font-semibold tracking-tight text-foreground">
+                  Tudo em dia
+                </Text>
+                <Text className="mt-0.5 text-sm text-muted-foreground">
+                  Nenhuma disciplina em risco no momento.
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text className="text-2xl font-semibold tracking-tight text-red-600">
+                  {riskCount} {riskCount === 1 ? 'disciplina' : 'disciplinas'} em risco
+                </Text>
+                {summary.worstSubject ? (
+                  <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={1}>
+                    Atenção:{' '}
+                    <Text className="font-semibold text-foreground">
+                      {summary.worstSubject.subject.name}
+                    </Text>{' '}
+                    · média {summary.worstSubjectAverage.toFixed(1)}
+                  </Text>
+                ) : null}
+              </>
+            )}
           </View>
 
-          {/* Stat 3 */}
-          <View className="w-full md:w-auto md:flex-1 pt-6 border-t border-border/40 md:pt-0 md:border-t-0">
-            <View className="flex-row items-center gap-2 mb-2 md:mb-3">
-              <BookOpen size={16} className="text-muted-foreground" color="currentColor" />
-              <Text className="text-sm font-medium text-muted-foreground">Disciplinas</Text>
-            </View>
-            <Text className="text-3xl md:text-4xl font-light tracking-tight text-foreground mb-1">
-              {student.totalSubjects}
-            </Text>
-            <Text className="text-xs font-medium text-muted-foreground/80 uppercase tracking-widest">
-              Em curso
-            </Text>
-          </View>
+          <ChevronRight size={20} color={colors.light.mutedForeground} />
+        </Pressable>
 
+        {/* Cards secundários clicáveis */}
+        <View className="flex-row flex-wrap gap-3">
+          <StatCard
+            icon={Award}
+            label="Média Geral"
+            value={student.averageGrade.toFixed(1)}
+            caption={student.averageGrade >= 6 ? 'Acima da média' : 'Abaixo de 6.0'}
+            status={gradeStyle}
+            onPress={go('/notas')}
+          />
+
+          <StatCard
+            icon={Users}
+            label="Frequência"
+            ring={{ percent: student.attendanceRate, color: attendanceStyle.colorHex }}
+            caption={`${student.totalAbsences} faltas · limite 75%`}
+            onPress={go('/presenca')}
+          />
+
+          <StatCard
+            icon={BookOpen}
+            label="Disciplinas"
+            value={String(student.totalSubjects)}
+            caption={
+              summary.completedCount > 0 ? `${summary.completedCount} concluídas` : 'Em curso'
+            }
+            onPress={go('/disciplinas')}
+          />
         </View>
       </View>
     </View>

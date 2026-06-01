@@ -22,11 +22,13 @@ const PRIMARY_COLOR = '#d71921';
 interface FeaturedHighlightCardProps {
   item: NewsItem;
   height?: DimensionValue;
+  isMobile?: boolean;
 }
 
 const FeaturedHighlightCard = memo(function FeaturedHighlightCard({
   item,
   height = 420,
+  isMobile = false,
 }: FeaturedHighlightCardProps) {
   return (
     <Pressable
@@ -52,54 +54,94 @@ const FeaturedHighlightCard = memo(function FeaturedHighlightCard({
             accessibilityIgnoresInvertColors
           />
 
-          {/* Gradiente de Contraste Escuro */}
+          {/* Gradiente de Contraste Escuro (mais suave no mobile para destacar o card de vidro) */}
           <LinearGradient
-            colors={['transparent', 'rgba(0, 0, 0, 0.35)', 'rgba(0, 0, 0, 0.85)']}
+            colors={
+              isMobile
+                ? ['transparent', 'rgba(0, 0, 0, 0.15)', 'rgba(0, 0, 0, 0.45)']
+                : ['transparent', 'rgba(0, 0, 0, 0.35)', 'rgba(0, 0, 0, 0.85)']
+            }
             locations={[0, 0.4, 1]}
             style={StyleSheet.absoluteFillObject}
           />
 
           {/* Badges Flutuantes Superiores */}
-          <View className="absolute top-4 left-4 right-4 flex-row items-center justify-between">
+          <View className={`absolute left-4 right-4 flex-row items-center justify-between ${isMobile ? 'top-3 left-3 right-3' : 'top-4 left-4 right-4'}`}>
             {/* Categoria/Subtitle Badge */}
-            <View className="bg-primary px-3 py-1.5 rounded-full shadow-sm">
-              <Text className="text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
+            <View className={`bg-primary rounded-full shadow-sm ${isMobile ? 'px-2 py-0.5' : 'px-3 py-1.5'}`}>
+              <Text className="text-[9px] font-bold uppercase tracking-widest text-primary-foreground">
                 {item.subtitle}
               </Text>
             </View>
 
             {/* Data Badge (Glassmorphic) */}
-            <View className="bg-black/40 border border-white/20 px-2.5 py-1.5 rounded-full flex-row items-center gap-1 shadow-sm">
-              <Calendar size={11} color="#ffffff" />
-              <Text className="text-[10px] font-semibold text-white tracking-tight">
+            <View className={`bg-black/40 border border-white/20 rounded-full flex-row items-center gap-1 shadow-sm ${isMobile ? 'px-2 py-0.5' : 'px-2.5 py-1.5'}`}>
+              <Calendar size={10} color="#ffffff" />
+              <Text className="text-[9px] font-semibold text-white tracking-tight">
                 {item.date}
               </Text>
             </View>
           </View>
 
           {/* Conteúdo de Texto Inferior */}
-          <View className="absolute bottom-0 left-0 right-0 p-5 md:p-6">
-            <Text className="text-white/80 text-[10px] font-bold uppercase tracking-wider mb-1">
-              Em Destaque
-            </Text>
-            <Text className="text-xl md:text-2xl font-bold tracking-tight text-white leading-snug mb-2" numberOfLines={2}>
-              {item.title}
-            </Text>
-            <Text className="text-xs md:text-sm text-white/70 leading-relaxed mb-4" numberOfLines={2}>
-              {item.description}
-            </Text>
+          {isMobile ? (
+            <View 
+              className="absolute bottom-3 left-3 right-3 p-3 rounded-xl bg-card/85 dark:bg-card/75 border border-white/20 dark:border-white/10 shadow-lg"
+              style={{
+                shadowColor: '#000000',
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.15,
+                shadowRadius: 8,
+                elevation: 4,
+              }}
+            >
+              <Text className="text-primary text-[9px] font-bold uppercase tracking-wider mb-0.5">
+                Em Destaque
+              </Text>
+              <Text className="text-sm font-bold tracking-tight text-foreground leading-tight mb-1" numberOfLines={2}>
+                {item.title}
+              </Text>
+              <Text className="text-[11px] text-muted-foreground leading-normal mb-2.5" numberOfLines={1}>
+                {item.description}
+              </Text>
 
-            {/* CTA Link */}
-            <View className="flex-row items-center justify-between border-t border-white/10 pt-3">
-              <View className="flex-row items-center gap-1.5">
-                <Text className="text-[11px] font-bold text-white uppercase tracking-wider">Ler matéria completa</Text>
-                <ArrowUpRight size={14} color="#ffffff" />
-              </View>
-              <View className="bg-white/10 p-2 rounded-full border border-white/10">
-                <ArrowRight size={14} color="#ffffff" />
+              {/* CTA Link */}
+              <View className="flex-row items-center justify-between border-t border-border/40 pt-2">
+                <View className="flex-row items-center gap-1">
+                  <Text className="text-[10px] font-bold text-primary uppercase tracking-wider">
+                    Ler matéria completa
+                  </Text>
+                  <ArrowUpRight size={12} color={PRIMARY_COLOR} />
+                </View>
+                <View className="bg-primary p-1.5 rounded-full shadow-sm">
+                  <ArrowRight size={12} color="#ffffff" />
+                </View>
               </View>
             </View>
-          </View>
+          ) : (
+            <View className="absolute bottom-0 left-0 right-0 p-5 md:p-6">
+              <Text className="text-white/80 text-[10px] font-bold uppercase tracking-wider mb-1">
+                Em Destaque
+              </Text>
+              <Text className="text-xl md:text-2xl font-bold tracking-tight text-white leading-snug mb-2" numberOfLines={2}>
+                {item.title}
+              </Text>
+              <Text className="text-xs md:text-sm text-white/70 leading-relaxed mb-4" numberOfLines={2}>
+                {item.description}
+              </Text>
+
+              {/* CTA Link */}
+              <View className="flex-row items-center justify-between border-t border-white/10 pt-3">
+                <View className="flex-row items-center gap-1.5">
+                  <Text className="text-[11px] font-bold text-white uppercase tracking-wider">Ler matéria completa</Text>
+                  <ArrowUpRight size={14} color="#ffffff" />
+                </View>
+                <View className="bg-white/10 p-2 rounded-full border border-white/10">
+                  <ArrowRight size={14} color="#ffffff" />
+                </View>
+              </View>
+            </View>
+          )}
         </View>
       )}
     </Pressable>
@@ -215,9 +257,9 @@ export function NewsCarousel() {
     return isDesktop ? widthBase : widthBase - 48;
   }, [containerWidth, windowWidth, isDesktop]);
 
-  // Para mobile, o card agora é imersivo (texto sobre a imagem), então adotamos uma proporção vertical elegante (4:3)
+  // Para mobile, o card agora é imersivo e retangular (proporção 5:3 aproximadamente)
   const carouselMobileHeight = useMemo(() => {
-    return Math.max(280, Math.floor(carouselWidth * 0.75));
+    return Math.max(225, Math.floor(carouselWidth * 0.60));
   }, [carouselWidth]);
 
   if (!NEWS_ITEMS.length) return null;
@@ -247,7 +289,7 @@ export function NewsCarousel() {
           <View className="flex-row gap-6 lg:gap-8">
             {/* Destaque Principal (Esquerda - 58%) */}
             <View className="w-[55%] lg:w-[58%]">
-              <FeaturedHighlightCard item={NEWS_ITEMS[0]} height={460} />
+              <FeaturedHighlightCard item={NEWS_ITEMS[0]} height={460} isMobile={false} />
             </View>
 
             {/* Outras Notícias (Direita - 42%) */}
@@ -275,7 +317,7 @@ export function NewsCarousel() {
             }}
             renderItem={({ item }) => (
               <View style={{ width: carouselWidth, marginHorizontal: 12, flex: 1 }}>
-                <FeaturedHighlightCard item={item} height="100%" />
+                <FeaturedHighlightCard item={item} height="100%" isMobile={true} />
               </View>
             )}
           />

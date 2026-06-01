@@ -209,134 +209,140 @@ export default function PerfilScreen() {
         }>
         
         <View className="w-full max-w-7xl mx-auto px-6 py-6">
+          {/* Cabeçalho do Perfil */}
           <ProfileHeader student={student} onEditPhoto={handleEditPhoto} />
           
-          <View className="flex-row flex-wrap gap-6 mt-6">
-            <View className="w-full md:flex-1 min-w-[300px]">
+          {/* Grid Responsivo: Coluna Única no Mobile / Duas Colunas no Desktop */}
+          <View className="flex-col md:flex-row gap-6 mt-2">
+            
+            {/* Coluna Esquerda - Informações Institucionais & Preferências */}
+            <View className="w-full md:w-[38%] flex-col gap-6">
               <InstitutionalInfo student={student} />
+              
+              {/* Preferências e Segurança */}
+              <View className="rounded-3xl border border-border/40 bg-card p-6 shadow-sm">
+                <Text className="mb-5 text-lg font-bold text-foreground">Preferências e Segurança</Text>
+
+                <View className="gap-6">
+                  {/* Biometria (se suportado pelo hardware) */}
+                  {bioSupported && (
+                    <View className="flex-row items-center justify-between">
+                      <View className="flex-row items-start flex-1 mr-4">
+                        <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
+                          <Fingerprint size={16} color={colors[scheme].mutedForeground} />
+                        </View>
+                        <View className="flex-1">
+                          <Text className="text-base font-semibold leading-tight text-foreground">Login Biométrico</Text>
+                          <Text className="text-xs text-muted-foreground mt-0.5">
+                            Acessar o aplicativo usando Face ID ou impressão digital.
+                          </Text>
+                        </View>
+                      </View>
+                      <Switch checked={bioActive} onCheckedChange={handleBioToggle} />
+                    </View>
+                  )}
+
+                  {/* Separador se biometria for suportada */}
+                  {bioSupported && <View className="h-px bg-border/40 w-full" />}
+
+                  {/* Preferência de Tema */}
+                  <View className="gap-3">
+                    <View className="flex-row items-start">
+                      <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
+                        {themePreference === 'light' ? (
+                          <Sun size={16} color={colors[scheme].mutedForeground} />
+                        ) : themePreference === 'dark' ? (
+                          <Moon size={16} color={colors[scheme].mutedForeground} />
+                        ) : (
+                          <Smartphone size={16} color={colors[scheme].mutedForeground} />
+                        )}
+                      </View>
+                      <View className="flex-1">
+                        <Text className="text-base font-semibold leading-tight text-foreground">Tema do Aplicativo</Text>
+                        <Text className="text-xs text-muted-foreground mt-0.5">
+                          Escolha como o aplicativo deve ser exibido.
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Segmented Control para seleção do tema */}
+                    <View className="flex-row bg-muted/60 p-1 rounded-xl w-full">
+                      <Pressable
+                        onPress={() => setThemePreference('light')}
+                        className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
+                          themePreference === 'light' ? 'bg-card shadow-sm border border-border/10' : ''
+                        }`}
+                      >
+                        <Sun size={14} color={themePreference === 'light' ? colors[scheme].primary : colors[scheme].mutedForeground} />
+                        <Text className={`text-xs font-bold ${
+                          themePreference === 'light' ? 'text-primary' : 'text-muted-foreground'
+                        }`}>
+                          Claro
+                        </Text>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => setThemePreference('dark')}
+                        className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
+                          themePreference === 'dark' ? 'bg-card shadow-sm border border-border/10' : ''
+                        }`}
+                      >
+                        <Moon size={14} color={themePreference === 'dark' ? colors[scheme].primary : colors[scheme].mutedForeground} />
+                        <Text className={`text-xs font-bold ${
+                          themePreference === 'dark' ? 'text-primary' : 'text-muted-foreground'
+                        }`}>
+                          Escuro
+                        </Text>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => setThemePreference('system')}
+                        className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
+                          themePreference === 'system' ? 'bg-card shadow-sm border border-border/10' : ''
+                        }`}
+                      >
+                        <Smartphone size={14} color={themePreference === 'system' ? colors[scheme].primary : colors[scheme].mutedForeground} />
+                        <Text className={`text-xs font-bold ${
+                          themePreference === 'system' ? 'text-primary' : 'text-muted-foreground'
+                        }`}>
+                          Automático
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {/* Botão Sair */}
+              {Platform.OS !== 'web' && (
+                <Pressable
+                  onPress={async () => {
+                    const pushTokenId = await getSavedPushTokenId();
+                    if (pushTokenId) {
+                      await deleteTokenFromBackend(pushTokenId);
+                    }
+                    await removeToken();
+                    router.replace('/');
+                  }}
+                  className="mb-8 md:mb-0 flex-row items-center justify-center rounded-2xl bg-destructive/10 p-4 min-h-[44px] w-full"
+                >
+                  <LogOut size={20} color={colors[scheme].destructive} />
+                  <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
+                </Pressable>
+              )}
             </View>
-            <View className="w-full md:flex-1 min-w-[300px]">
+
+            {/* Coluna Direita - Visão Geral Acadêmica & Progresso */}
+            <View className="w-full md:w-[62%] flex-col gap-6">
               <AcademicSummary
                 totalSubjects={student.totalSubjects}
                 averageGrade={student.averageGrade}
                 attendanceRate={student.attendanceRate}
               />
-            </View>
-            <View className="w-full md:flex-1 min-w-[300px]">
               <CourseProgress progress={student.courseProgress} />
             </View>
+
           </View>
-
-          {/* Preferências e Segurança */}
-          <View className="mb-6 rounded-2xl border border-border/40 bg-card p-5 shadow-sm">
-            <Text className="mb-4 text-lg font-bold text-foreground">Preferências e Segurança</Text>
-
-            <View className="gap-6">
-              {/* Biometria (se suportado pelo hardware) */}
-              {bioSupported && (
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-start flex-1 mr-4">
-                    <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
-                      <Fingerprint size={16} className="text-muted-foreground" color={colors[scheme].mutedForeground} />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-base font-semibold leading-tight text-foreground">Login Biométrico</Text>
-                      <Text className="text-xs text-muted-foreground mt-0.5">
-                        Acessar o aplicativo usando Face ID ou impressão digital.
-                      </Text>
-                    </View>
-                  </View>
-                  <Switch checked={bioActive} onCheckedChange={handleBioToggle} />
-                </View>
-              )}
-
-              {/* Separador se biometria for suportada */}
-              {bioSupported && <View className="h-px bg-border/40 w-full" />}
-
-              {/* Preferência de Tema */}
-              <View className="gap-3">
-                <View className="flex-row items-start">
-                  <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
-                    {themePreference === 'light' ? (
-                      <Sun size={16} className="text-muted-foreground" color={colors[scheme].mutedForeground} />
-                    ) : themePreference === 'dark' ? (
-                      <Moon size={16} className="text-muted-foreground" color={colors[scheme].mutedForeground} />
-                    ) : (
-                      <Smartphone size={16} className="text-muted-foreground" color={colors[scheme].mutedForeground} />
-                    )}
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-base font-semibold leading-tight text-foreground">Tema do Aplicativo</Text>
-                    <Text className="text-xs text-muted-foreground mt-0.5">
-                      Escolha como o aplicativo deve ser exibido.
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Segmented Control para seleção do tema */}
-                <View className="flex-row bg-muted/60 p-1 rounded-xl w-full">
-                  <Pressable
-                    onPress={() => setThemePreference('light')}
-                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
-                      themePreference === 'light' ? 'bg-card shadow-sm border border-border/10' : ''
-                    }`}
-                  >
-                    <Sun size={14} color={themePreference === 'light' ? colors[scheme].primary : colors[scheme].mutedForeground} />
-                    <Text className={`text-xs font-bold ${
-                      themePreference === 'light' ? 'text-primary' : 'text-muted-foreground'
-                    }`}>
-                      Claro
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => setThemePreference('dark')}
-                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
-                      themePreference === 'dark' ? 'bg-card shadow-sm border border-border/10' : ''
-                    }`}
-                  >
-                    <Moon size={14} color={themePreference === 'dark' ? colors[scheme].primary : colors[scheme].mutedForeground} />
-                    <Text className={`text-xs font-bold ${
-                      themePreference === 'dark' ? 'text-primary' : 'text-muted-foreground'
-                    }`}>
-                      Escuro
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => setThemePreference('system')}
-                    className={`flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg active:opacity-75 ${
-                      themePreference === 'system' ? 'bg-card shadow-sm border border-border/10' : ''
-                    }`}
-                  >
-                    <Smartphone size={14} color={themePreference === 'system' ? colors[scheme].primary : colors[scheme].mutedForeground} />
-                    <Text className={`text-xs font-bold ${
-                      themePreference === 'system' ? 'text-primary' : 'text-muted-foreground'
-                    }`}>
-                      Automático
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-          </View>
-
-          {Platform.OS !== 'web' && (
-            <Pressable
-              onPress={async () => {
-                // B11: Delete push token from backend before clearing session
-                const pushTokenId = await getSavedPushTokenId();
-                if (pushTokenId) {
-                  await deleteTokenFromBackend(pushTokenId);
-                }
-                await removeToken();
-                router.replace('/');
-              }}
-              className="mb-8 mt-8 flex-row items-center justify-center rounded-xl bg-destructive/10 p-4 min-h-[44px] w-full md:w-auto md:self-start md:px-8">
-              <LogOut size={20} color={colors[scheme].destructive} />
-              <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
-            </Pressable>
-          )}
         </View>
       </ScrollView>
     </SafeAreaView>
