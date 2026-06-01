@@ -19,7 +19,7 @@ export function Timeline({ activities }: TimelineProps) {
 
   if (!activities || activities.length === 0) {
     return (
-      <View className="mx-6 items-center rounded-2xl border border-border/40 bg-muted/30 px-6 py-8">
+      <View className="mx-3 items-center rounded-2xl border border-border/40 bg-muted/30 px-3 py-8">
         <Text className="text-muted-foreground">Nenhuma atividade próxima.</Text>
       </View>
     );
@@ -29,7 +29,7 @@ export function Timeline({ activities }: TimelineProps) {
   const showButton = activities.length > 3;
 
   return (
-    <View className="px-6 pb-10">
+    <View className="px-3 pb-10">
       <View className="mb-4 flex-row items-center gap-2">
         <Text className="text-lg font-bold text-foreground">Próximas Atividades</Text>
         <View className="rounded-full bg-primary/10 px-2 py-0.5">

@@ -29,7 +29,7 @@ interface StatsRowProps {
 function ProgressRing({
   percent,
   color,
-  size = 56,
+  size = 52,
   strokeWidth = 6,
 }: {
   percent: number;
@@ -100,24 +100,30 @@ function StatCard({
     <Pressable
       onPress={onPress}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-      className="min-h-[44px] flex-1 rounded-2xl bg-muted/30 p-4">
+      className="min-h-[120px] basis-[47%] grow justify-between rounded-2xl bg-muted/30 p-3 md:basis-0 md:p-4">
       <View className="mb-3 flex-row items-center gap-2">
         <Icon size={16} color={colors.light.mutedForeground} />
-        <Text className="text-sm font-medium text-muted-foreground">{label}</Text>
+        <Text className="text-sm font-medium text-muted-foreground" numberOfLines={1}>
+          {label}
+        </Text>
       </View>
 
-      {ring ? (
-        <ProgressRing percent={ring.percent} color={ring.color} />
-      ) : (
-        <Text
-          className="text-3xl font-light tracking-tight"
-          style={{ color: status ? status.colorHex : colors.light.foreground }}>
-          {value}
-        </Text>
-      )}
+      <View className="flex-1 justify-center">
+        {ring ? (
+          <ProgressRing percent={ring.percent} color={ring.color} />
+        ) : (
+          <Text
+            className="text-2xl font-light tracking-tight md:text-3xl"
+            style={{ color: status ? status.colorHex : colors.light.foreground }}>
+            {value}
+          </Text>
+        )}
+      </View>
 
       {caption ? (
-        <Text className="mt-1 text-xs font-medium uppercase tracking-widest text-muted-foreground/80">
+        <Text
+          className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground/80"
+          numberOfLines={1}>
           {caption}
         </Text>
       ) : null}
@@ -136,12 +142,12 @@ export function StatsRow({ student }: StatsRowProps) {
   const riskCount = summary.subjectsAtRisk.length;
 
   return (
-    <View className="mb-8 w-full max-w-7xl mx-auto px-6">
+    <View className="mb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
       <Text className="mb-6 text-lg font-medium tracking-tight text-foreground">
         Sua Situação Acadêmica
       </Text>
 
-      <View className="rounded-3xl bg-card border border-border/40 p-6 md:p-8 shadow-sm gap-6">
+      <View className="rounded-3xl bg-card border border-border/40 p-4 md:p-8 shadow-sm gap-6">
         {/* Hero acionável: risco ou tudo em dia */}
         <Pressable
           onPress={go('/disciplinas')}
@@ -161,7 +167,7 @@ export function StatsRow({ student }: StatsRowProps) {
           <View className="flex-1">
             {summary.allClear ? (
               <>
-                <Text className="text-2xl font-semibold tracking-tight text-foreground">
+                <Text className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">
                   Tudo em dia
                 </Text>
                 <Text className="mt-0.5 text-sm text-muted-foreground">
@@ -170,7 +176,7 @@ export function StatsRow({ student }: StatsRowProps) {
               </>
             ) : (
               <>
-                <Text className="text-2xl font-semibold tracking-tight text-red-600">
+                <Text className="text-xl font-semibold tracking-tight text-red-600 md:text-2xl">
                   {riskCount} {riskCount === 1 ? 'disciplina' : 'disciplinas'} em risco
                 </Text>
                 {summary.worstSubject ? (

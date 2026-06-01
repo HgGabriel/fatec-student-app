@@ -254,7 +254,7 @@ export function NewsCarousel() {
 
   const carouselWidth = useMemo(() => {
     const widthBase = containerWidth || windowWidth;
-    return isDesktop ? widthBase : widthBase - 48;
+    return isDesktop ? widthBase : widthBase - 24;
   }, [containerWidth, windowWidth, isDesktop]);
 
   // Para mobile, o card agora é imersivo e retangular (proporção 5:3 aproximadamente)
@@ -268,7 +268,7 @@ export function NewsCarousel() {
 
   return (
     <View className="mb-4" onLayout={onContainerLayout}>
-      <View className="mb-6 flex-row items-center justify-between px-6 mx-auto w-full max-w-7xl">
+      <View className="mb-6 flex-row items-center justify-between px-3 mx-auto w-full max-w-7xl">
         <Text className="text-lg font-semibold tracking-tight text-foreground">Destaques</Text>
 
         <Pressable
@@ -285,7 +285,7 @@ export function NewsCarousel() {
       </View>
 
       {isDesktop ? (
-        <View className="mx-auto w-full max-w-7xl px-6">
+        <View className="mx-auto w-full max-w-7xl px-3">
           <View className="flex-row gap-6 lg:gap-8">
             {/* Destaque Principal (Esquerda - 58%) */}
             <View className="w-[55%] lg:w-[58%]">

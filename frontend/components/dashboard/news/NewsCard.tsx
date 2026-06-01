@@ -60,7 +60,7 @@ export const NewsCard = memo(function NewsCard({ item, isDesktop, cardWidth }: N
       <View className="absolute bottom-0 h-3/5 w-full bg-black/40" />
 
       {/* Card content */}
-      <View className="flex-1 justify-between p-6">
+      <View className="flex-1 justify-between p-3">
         {/* Date badge — always uses primary colour per "Foco Monocromático de Ação" */}
         <View className="flex-row items-start">
           <View className="bg-primary rounded-full px-3 py-1 shadow-sm">

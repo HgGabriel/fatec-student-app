@@ -95,7 +95,7 @@ export function GradeCard({ subjectData }: GradeCardProps) {
           <View className="mt-6 gap-2 border-t border-border/40 pt-2">
             <GradeItem label="P1" value={grades.P1} />
             <GradeItem label="P2" value={grades.P2} />
-            <GradeItem label="Trabalho" value={grades.T} />
+            <GradeItem label="Trabalhos" value={grades.T} />
             <GradeItem label="P3" value={grades.P3} />
           </View>
         )}
@@ -104,7 +104,7 @@ export function GradeCard({ subjectData }: GradeCardProps) {
         <Pressable
           onPress={() => setExpanded(!expanded)}
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          className="-mb-2 mt-2 min-h-[44px] items-center pt-2">
+          className="-mb-6 mt-2 min-h-[44px] items-center pt-2">
           {expanded ? (
             <ChevronUp size={20} className="text-muted-foreground/50" />
           ) : (

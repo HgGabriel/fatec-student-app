@@ -160,7 +160,7 @@ export default function DashboardScreen() {
               {/* Timeline */}
               <Timeline activities={activities} />
             </View>
-            <View className="w-full md:w-1/3 px-6 md:pl-0 md:pr-6 mt-6 md:mt-12">
+            <View className="w-full md:w-1/3 px-3 md:pl-0 md:pr-3 mt-6 md:mt-12">
               {/* Calendar Widget */}
               <CalendarWidget />
             </View>
