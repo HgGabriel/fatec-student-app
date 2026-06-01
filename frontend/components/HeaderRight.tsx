@@ -1,6 +1,6 @@
 import { View, Pressable, Text } from 'react-native';
 import { Image } from 'expo-image';
-import { Bell, User } from 'lucide-react-native';
+import { Bell, User, MessageCircle } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,6 +18,22 @@ export function HeaderRight() {
 
   return (
     <View className="flex-row items-center gap-2">
+      <Pressable
+        onPress={() => router.push('/mensagens')}
+        accessibilityRole="button"
+        accessibilityLabel="Mensagens"
+        className="h-10 w-10 items-center justify-center rounded-full bg-muted/40 active:opacity-90"
+      >
+        {({ pressed }) => (
+          <View
+            style={{ transform: [{ scale: pressed ? 0.92 : 1 }] }}
+            className="h-10 w-10 items-center justify-center rounded-full"
+          >
+            <MessageCircle size={22} color={iconColor} />
+          </View>
+        )}
+      </Pressable>
+
       <Pressable
         onPress={() => router.push('/notificacoes')}
         accessibilityRole="button"

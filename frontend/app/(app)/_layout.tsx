@@ -1,7 +1,7 @@
 import { Tabs, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
-import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles, MessageCircle, Fingerprint } from 'lucide-react-native';
+import { Home, FileText, Calendar, BookOpen, CheckSquare, Sparkles, Fingerprint } from 'lucide-react-native';
 import { View, Platform, useWindowDimensions, ActivityIndicator, Alert } from 'react-native';
 import { Sidebar } from '@/components/Sidebar';
 import { TopBar } from '@/components/ui/TopBar';
@@ -241,13 +241,7 @@ export default function AppLayout() {
           tabBarIcon: ({ color, size }) => <CheckSquare color={color} size={size} />,
         }}
       />
-      <Tabs.Screen
-        name="mensagens"
-        options={{
-          title: 'Mensagens',
-          tabBarIcon: ({ color, size }) => <MessageCircle color={color} size={size} />,
-        }}
-      />
+
       <Tabs.Screen
         name="disciplinas"
         options={{
@@ -283,6 +277,18 @@ export default function AppLayout() {
       />
       <Tabs.Screen
         name="plano/[id]"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="mensagens/[userId]"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="mensagens"
         options={{
           href: null,
         }}
