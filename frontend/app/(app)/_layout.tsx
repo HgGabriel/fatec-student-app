@@ -13,12 +13,15 @@ import { registerForPushNotifications, registerTokenWithBackend, setupNotificati
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/colors';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function AppLayout() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
+  const insets = useSafeAreaInsets();
+  const activeScheme = isDark ? 'dark' : 'light';
   const cleanupRef = useRef<(() => void) | null>(null);
 
   const [isLocked, setIsLocked] = useState(false);
@@ -111,7 +114,7 @@ export default function AppLayout() {
       // B6: Setup notification listeners unconditionally using router.push
       // (Expo Router resolves by path — no need for navigationRef.isReady())
       cleanupRef.current = setupNotificationListeners((screen, params) => {
-        router.push({ pathname: `/(app)/${screen}`, params });
+        router.push({ pathname: `/(app)/${screen}` as any, params });
       });
     };
 
@@ -132,7 +135,7 @@ export default function AppLayout() {
 
         <View className="items-center gap-4 mb-12">
           <View className="h-24 w-24 items-center justify-center rounded-full bg-primary/10">
-            <Fingerprint size={48} color={bioAvailable ? colors[colorScheme].primary : colors[colorScheme].mutedForeground} style={!bioAvailable ? { opacity: 0.5 } : undefined} />
+             <Fingerprint size={48} color={bioAvailable ? colors[activeScheme].primary : colors[activeScheme].mutedForeground} style={!bioAvailable ? { opacity: 0.5 } : undefined} />
           </View>
           <Text className="text-xl font-bold text-foreground text-center">
             {bioAvailable ? 'Aplicativo Bloqueado' : 'Acesso Restrito'}
@@ -176,12 +179,14 @@ export default function AppLayout() {
           <Tabs
             screenOptions={{
               headerShown: false,
-            tabBarActiveTintColor: colors[colorScheme].primary,
-            tabBarInactiveTintColor: colors[colorScheme].mutedForeground,
+            tabBarActiveTintColor: colors[activeScheme].primary,
+            tabBarInactiveTintColor: colors[activeScheme].mutedForeground,
             tabBarStyle: isDesktop ? { display: 'none' } : {
               backgroundColor: isDark ? colors.dark.background : colors.light.background,
               borderTopColor: isDark ? colors.dark.border : colors.light.border,
               paddingTop: 8,
+              paddingBottom: insets.bottom > 0 ? insets.bottom : 10,
+              height: 60 + (insets.bottom > 0 ? insets.bottom : 10),
             },
 
         tabBarLabelStyle: {
@@ -214,10 +219,10 @@ export default function AppLayout() {
                 width: 56,
                 height: 56,
                 borderRadius: 28,
-                backgroundColor: colors[colorScheme].primary,
+                backgroundColor: colors[activeScheme].primary,
                 alignItems: 'center',
                 justifyContent: 'center',
-                shadowColor: colors[colorScheme].primary,
+                shadowColor: colors[activeScheme].primary,
                 shadowOffset: {
                   width: 0,
                   height: 4,
