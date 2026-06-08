@@ -1,135 +1,121 @@
-import { View, Text } from 'react-native';
-import { Clock, AlertTriangle, ShieldAlert } from 'lucide-react-native';
+import React from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { CalendarCheck, ChevronRight } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { SubjectData } from '@/types/student';
-import Svg, { Circle } from 'react-native-svg';
+import {
+  attendancePercent,
+  attendanceStatus,
+  attendancePresentation,
+  attendanceBudgetLabel,
+  ATTENDANCE_TRACK_TONE,
+  type StatusLevel,
+} from '@/lib/academicStatus';
+import { ProgressRing } from '@/components/ui/ProgressRing';
 
 interface AttendanceCardProps {
   subjectData: SubjectData;
 }
 
-export function AttendanceCard({ subjectData }: AttendanceCardProps) {
-  const { subject, professor, attendance } = subjectData;
-  const { totalClasses, absences } = attendance;
+/** Realce do container: estado crítico ganha fundo e borda avermelhados. */
+const CONTAINER_BY_LEVEL: Record<StatusLevel, string> = {
+  ok: 'border-border/40 bg-card',
+  warning: 'border-border/40 bg-card',
+  danger: 'border-red-500/40 bg-red-500/5',
+};
 
-  const presences = totalClasses - absences;
-  const percentage = totalClasses > 0 ? (presences / totalClasses) * 100 : 0;
-  const isWarning = percentage < 75;
-
-  // Colors
-  const primaryColor = isWarning ? '#ef4444' : '#10b981'; // Red or Green
-  const bgColor = isWarning ? 'bg-red-50' : 'bg-green-50';
-  const textColor = isWarning ? 'text-red-600' : 'text-green-600';
-  const borderColor = isWarning ? 'border-red-200' : 'border-green-200';
-
-  // Circular Progress Config
-  const size = 64;
-  const strokeWidth = 6;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = radius * 2 * Math.PI;
-  const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
+/** Célula de dado (Presenças / Faltas / Aulas), no mesmo padrão do GradeCell. */
+function StatCell({
+  label,
+  value,
+  valueClass = 'text-foreground',
+}: {
+  label: string;
+  value: number;
+  valueClass?: string;
+}) {
   return (
-    <View className="mb-4 flex-row overflow-hidden rounded-2xl border border-border/40 bg-card shadow-sm">
-      {/* Status Stripe */}
-      <View className={`h-full w-[5px] ${isWarning ? 'bg-red-500' : 'bg-green-500'}`} />
-
-      <View className="flex-1 p-5">
-        {/* Header & Circular Progress */}
-        <View className="mb-4 flex-row items-start justify-between">
-          <View className="mr-4 flex-1">
-            <View className="mb-1 flex-row items-center gap-2">
-              {/* Status Icon */}
-              <View
-                className={`h-6 w-6 items-center justify-center rounded-full ${isWarning ? 'bg-red-100' : 'bg-green-100'}`}>
-                {isWarning ? (
-                  <AlertTriangle size={14} color={primaryColor} />
-                ) : (
-                  <ShieldAlert size={14} color={primaryColor} />
-                  // Using ShieldAlert as a "Check" placeholder or similar safe icon if ShieldCheck not available,
-                  // but usually ShieldCheck is good. Let's assume ShieldCheck is available or use a generic check.
-                  // Actually, let's use a simple check icon if possible, or just the color indicator.
-                  // The design shows a check in a circle.
-                )}
-              </View>
-            </View>
-            <Text className="text-lg font-bold leading-tight text-foreground">{subject.name}</Text>
-            <Text className="mt-1 text-sm text-muted-foreground">{professor}</Text>
-          </View>
-
-          {/* Circular Progress */}
-          <View className="items-center justify-center" style={{ width: size, height: size }}>
-            <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-              {/* Background Circle */}
-              <Circle
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                stroke={isWarning ? '#fee2e2' : '#d1fae5'} // red-100 or green-100
-                strokeWidth={strokeWidth}
-                fill="none"
-              />
-              {/* Progress Circle */}
-              <Circle
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                stroke={primaryColor}
-                strokeWidth={strokeWidth}
-                fill="none"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                rotation="-90"
-                origin={`${size / 2}, ${size / 2}`}
-              />
-            </Svg>
-            <View className="absolute inset-0 items-center justify-center">
-              <Text className={`text-sm font-bold ${textColor}`}>{percentage.toFixed(0)}%</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Horizontal Progress Bar */}
-        <View className="mb-4 h-2 overflow-hidden rounded-full bg-muted">
-          <View
-            className={`h-full rounded-full ${isWarning ? 'bg-red-500' : 'bg-green-500'}`}
-            style={{ width: `${percentage}%` }}
-          />
-        </View>
-
-        {/* Stats Row */}
-        <View className="flex-row items-center justify-between">
-          <Text className="flex-1 text-sm text-muted-foreground">
-            Presente: <Text className="font-bold text-foreground">{presences}</Text> de{' '}
-            {totalClasses} aulas
-          </Text>
-
-          <View
-            className={`flex-row items-center gap-2 px-3 py-1.5 ${isWarning ? 'bg-red-600' : 'bg-green-600'}`}>
-            <Clock size={14} color="white" className="mr-1.5" />
-            <View>
-              <Text className="text-center text-lg font-bold leading-none text-white">
-                {absences}
-              </Text>
-              <Text className="text-center text-[10px] font-bold uppercase text-white/90">
-                Faltas
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Warning Box */}
-        {isWarning && (
-          <View className="mt-4 flex-row items-start rounded-xl border border-red-100 bg-red-50 p-3 gap-4">
-            <View className="flex-1">
-              <Text className="mb-0.5 text-xs font-bold text-red-800">
-                Atenção: Frequência abaixo de 75%.
-              </Text>
-              <Text className="text-xs text-red-600">Risco de reprovação por falta!</Text>
-            </View>
-          </View>
-        )}
-      </View>
+    <View className="flex-1 items-center rounded-xl border border-border/10 bg-muted/30 px-1 py-2">
+      <Text className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </Text>
+      <Text className={`mt-1 text-base font-bold ${valueClass}`}>{value}</Text>
     </View>
   );
 }
+
+export const AttendanceCard = React.memo(function AttendanceCard({
+  subjectData,
+}: AttendanceCardProps) {
+  const router = useRouter();
+  const { subject, professor, attendance } = subjectData;
+  const { totalClasses, absences } = attendance;
+
+  const presences = Math.max(0, totalClasses - absences);
+  const percent = attendancePercent(attendance);
+  const status = attendanceStatus(percent);
+  const presentation = attendancePresentation(status.level);
+  const budget = attendanceBudgetLabel(attendance);
+
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/disciplina/[id]', params: { id: subject.code } })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+      className={`flex-row overflow-hidden rounded-2xl border shadow-sm ${CONTAINER_BY_LEVEL[status.level]}`}>
+      {/* Faixa de status (cor do StatusStyle) */}
+      <View className="w-1.5" style={{ backgroundColor: status.colorHex }} />
+
+      <View className="flex-1 p-5">
+        {/* Header: ícone + nome/professor + anel de frequência */}
+        <View className="flex-row items-center gap-3">
+          <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+            <CalendarCheck size={18} color="#B20000" />
+          </View>
+
+          <View className="flex-1">
+            <Text className="text-base font-bold leading-tight text-foreground" numberOfLines={2}>
+              {subject.name}
+            </Text>
+            <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={1}>
+              {professor}
+            </Text>
+          </View>
+
+          <ProgressRing
+            percent={percent}
+            color={status.colorHex}
+            size={56}
+            strokeWidth={6}
+            trackColor={ATTENDANCE_TRACK_TONE[status.level]}
+          />
+        </View>
+
+        {/* Células de dados */}
+        <View className="mt-4 flex-row gap-2">
+          <StatCell label="Presenças" value={presences} />
+          <StatCell
+            label="Faltas"
+            value={absences}
+            valueClass={absences > 0 ? status.textClass : 'text-foreground'}
+          />
+          <StatCell label="Aulas" value={totalClasses} />
+        </View>
+
+        {/* Rodapé: situação + orçamento de faltas (info acionável) + chamada ao detalhe */}
+        <View className="mt-4 flex-row items-center justify-between border-t border-border/40 pt-3">
+          <View className={`rounded-full px-2.5 py-1 ${presentation.bgClass}`}>
+            <Text className={`text-[11px] font-bold ${presentation.textClass}`}>
+              {presentation.label}
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-1">
+            <Text className={`text-xs font-medium ${budget.className}`} numberOfLines={1}>
+              {budget.label}
+            </Text>
+            <ChevronRight size={16} color="#9ca3af" />
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+});

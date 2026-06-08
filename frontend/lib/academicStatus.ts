@@ -51,12 +51,104 @@ export function gradeStatus(average: number): StatusStyle {
   return styleFor('ok');
 }
 
+export interface GradePresentation {
+  label: string;
+  textClass: string;
+  bgClass: string;
+}
+
+/**
+ * Situação textual de uma disciplina na ótica de notas. Prioriza o status da
+ * matrícula (concluído/reprovado/trancado) e, na ausência dele, deriva da nota.
+ *
+ * Evita o veredito prematuro de "Aprovado" no meio do semestre: enquanto a
+ * matrícula está ativa, uma média ≥ 6 é apresentada como "Acima da média"
+ * (parcial), não como aprovação definitiva.
+ */
+export function gradePresentation(subject: SubjectData): GradePresentation {
+  switch (subject.status) {
+    case 'concluído':
+      return { label: 'Concluído', textClass: 'text-emerald-700', bgClass: 'bg-emerald-100' };
+    case 'reprovado':
+      return { label: 'Reprovado', textClass: 'text-red-700', bgClass: 'bg-red-100' };
+    case 'desistido':
+      return { label: 'Trancado', textClass: 'text-muted-foreground', bgClass: 'bg-muted' };
+  }
+
+  const average = subjectAverage(subject.grades);
+  const level = gradeStatus(average).level;
+
+  if (level === 'danger')
+    return { label: 'Em risco', textClass: 'text-red-700', bgClass: 'bg-red-100' };
+  if (level === 'warning')
+    return { label: 'Atenção', textClass: 'text-amber-700', bgClass: 'bg-amber-100' };
+  if (average >= PASSING_GRADE)
+    return { label: 'Acima da média', textClass: 'text-emerald-700', bgClass: 'bg-emerald-100' };
+  return { label: 'Em progresso', textClass: 'text-muted-foreground', bgClass: 'bg-muted' };
+}
+
 /** Status de um percentual de frequência conforme o mínimo da Fatec. */
 export function attendanceStatus(percent: number): StatusStyle {
   if (percent < MIN_ATTENDANCE) return styleFor('danger');
   if (percent < MIN_ATTENDANCE + ATTENDANCE_WARNING_MARGIN) return styleFor('warning');
   return styleFor('ok');
 }
+
+export interface AbsenceBudget {
+  /** Faltas permitidas antes de reprovar por falta (25% das aulas). */
+  maxAbsences: number;
+  /** Quantas ainda restam (negativo = limite excedido). */
+  remaining: number;
+  /** Fração da margem já consumida, de 0 a 1 (para a barra de "Gestão de Faltas"). */
+  usedRatio: number;
+}
+
+/**
+ * Orçamento de faltas pela regra dos {MIN_ATTENDANCE}% da Fatec: o aluno pode
+ * faltar até 25% das aulas. `usedRatio` é guardado contra divisão por zero
+ * quando ainda não há margem (pouquíssimas aulas → maxAbsences 0).
+ */
+export function absenceBudget(attendance: Attendance): AbsenceBudget {
+  const { totalClasses, absences } = attendance;
+  const maxAbsences = Math.floor(totalClasses * (1 - MIN_ATTENDANCE / 100));
+  const remaining = maxAbsences - absences;
+  const usedRatio = maxAbsences > 0 ? Math.min(1, absences / maxAbsences) : absences > 0 ? 1 : 0;
+  return { maxAbsences, remaining, usedRatio };
+}
+
+/** Microcópia da situação de faltas (rodapé do card / coluna da tabela). */
+export function attendanceBudgetLabel(attendance: Attendance): { label: string; className: string } {
+  if (attendance.totalClasses <= 0) return { label: 'Sem aulas', className: 'text-muted-foreground' };
+  const { remaining } = absenceBudget(attendance);
+  if (remaining > 0) return { label: `Pode faltar +${remaining}`, className: 'text-muted-foreground' };
+  if (remaining === 0) return { label: 'Limite atingido', className: 'text-amber-700' };
+  return { label: 'Limite excedido', className: 'text-red-700' };
+}
+
+export interface AttendancePresentation {
+  label: string;
+  textClass: string;
+  bgClass: string;
+}
+
+/** Rótulo/cores da situação de frequência, derivados do nível de status. */
+export function attendancePresentation(level: StatusLevel): AttendancePresentation {
+  switch (level) {
+    case 'danger':
+      return { label: 'Em risco', textClass: 'text-red-700', bgClass: 'bg-red-100' };
+    case 'warning':
+      return { label: 'Atenção', textClass: 'text-amber-700', bgClass: 'bg-amber-100' };
+    default:
+      return { label: 'Em dia', textClass: 'text-emerald-700', bgClass: 'bg-emerald-100' };
+  }
+}
+
+/** Tom suave para a trilha do anel de frequência, por nível de status. */
+export const ATTENDANCE_TRACK_TONE: Record<StatusLevel, string> = {
+  ok: '#d1fae5', // emerald-100
+  warning: '#fef3c7', // amber-100
+  danger: '#fee2e2', // red-100
+};
 
 /** Nível de risco combinado de uma disciplina (nota OU frequência). */
 export function subjectRiskLevel(subject: SubjectData): StatusLevel {

@@ -1,117 +1,94 @@
+import React from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { GraduationCap, FileText, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { GraduationCap, ChevronRight } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { SubjectData } from '@/types/student';
-import { useState } from 'react';
+import { subjectAverage, gradeStatus, gradePresentation } from '@/lib/academicStatus';
 
 interface GradeCardProps {
   subjectData: SubjectData;
 }
 
-export function GradeCard({ subjectData }: GradeCardProps) {
-  const [expanded, setExpanded] = useState(true);
-  const { subject, grades, professor } = subjectData;
-
-  // Calculate average if not provided (though backend usually provides it)
-  // For now, we'll use a placeholder or calculate it if needed.
-  // Assuming the backend provides 'averageGrade' on the student object, but here we have SubjectData.
-  // Let's calculate a simple average based on available grades for display if needed,
-  // or just show the grades. The design shows a "Média" badge.
-  // Let's assume we want to show the average of the grades present.
-
-  const gradeValues = Object.values(grades).filter((g) => g !== null) as number[];
-  const currentAverage =
-    gradeValues.length > 0 ? gradeValues.reduce((a, b) => a + b, 0) / gradeValues.length : 0;
-
-  const isPassing = currentAverage >= 6.0;
-  const averageColor = isPassing ? 'bg-emerald-500' : 'bg-red-500';
-  const averageShadow = isPassing ? 'shadow-emerald-500/30' : 'shadow-red-500/30';
-
-  const GradeItem = ({ label, value }: { label: string; value: number | null }) => {
-    if (value === null) return null;
-
-    // Progress bar color
-    let progressColor = 'bg-red-500';
-    if (value >= 6) progressColor = 'bg-emerald-500';
-    else if (value >= 4) progressColor = 'bg-amber-500';
-
-    return (
-      <View className="mb-4 flex-row items-center last:mb-0">
-        {/* Icon */}
-        <View
-          className={`mr-3 h-8 w-8 items-center justify-center rounded-lg ${value >= 6 ? 'bg-emerald-100' : 'bg-red-100'}`}>
-          <FileText size={16} color={value >= 6 ? '#10b981' : '#ef4444'} />
-        </View>
-
-        {/* Label & Progress */}
-        <View className="mr-4 flex-1">
-          <Text className="mb-1.5 font-bold text-foreground">{label}</Text>
-          <View className="h-2 overflow-hidden rounded-full bg-muted">
-            <View
-              className={`h-full rounded-full ${progressColor}`}
-              style={{ width: `${(value / 10) * 100}%` }}
-            />
-          </View>
-        </View>
-
-        {/* Value */}
-        <Text className="w-10 text-right text-lg font-bold text-foreground">
-          {value.toFixed(1)}
-        </Text>
-      </View>
-    );
-  };
-
+/** Célula de nota individual (P1/P2/T/P3), tingida pelo próprio status. */
+function GradeCell({ label, value }: { label: string; value: number | null }) {
+  const cellStyle = value === null ? null : gradeStatus(value);
   return (
-    <View className="mb-4 flex-row overflow-hidden rounded-2xl border border-border/40 bg-card shadow-sm">
-      {/* Status Stripe */}
-      <View className={`h-full w-[5px] ${isPassing ? 'bg-emerald-500' : 'bg-red-500'}`} />
-
-      <View className="flex-1 p-5">
-        {/* Header */}
-        <Pressable
-          onPress={() => setExpanded(!expanded)}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          className="mb-2 min-h-[44px] flex-row items-start justify-between">
-          <View className="mr-2 flex-1">
-            <View className="mb-1 flex-row items-center gap-2">
-              <View className="bg-primary/10 p-1.5">
-                <GraduationCap size={16} color="#B20000" />
-              </View>
-              <Text className="flex-1 text-lg font-bold text-foreground" numberOfLines={1}>
-                {subject.name}
-              </Text>
-            </View>
-            <Text className="ml-9 text-sm text-muted-foreground">{professor}</Text>
-          </View>
-
-          {/* Average Badge */}
-          <View className={`px-3 py-1.5 rounded-xl border border-white/20 shadow-sm ${averageColor} ${averageShadow}`}>
-            <Text className="text-xs font-bold text-white">Média: {currentAverage.toFixed(1)}</Text>
-          </View>
-        </Pressable>
-
-        {/* Expandable Content */}
-        {expanded && (
-          <View className="mt-6 gap-2 border-t border-border/40 pt-2">
-            <GradeItem label="P1" value={grades.P1} />
-            <GradeItem label="P2" value={grades.P2} />
-            <GradeItem label="Trabalhos" value={grades.T} />
-            <GradeItem label="P3" value={grades.P3} />
-          </View>
-        )}
-
-        {/* Expand/Collapse Indicator */}
-        <Pressable
-          onPress={() => setExpanded(!expanded)}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          className="-mb-6 mt-2 min-h-[44px] items-center pt-2">
-          {expanded ? (
-            <ChevronUp size={20} className="text-muted-foreground/50" />
-          ) : (
-            <ChevronDown size={20} className="text-muted-foreground/50" />
-          )}
-        </Pressable>
-      </View>
+    <View className="flex-1 items-center rounded-xl border border-border/10 bg-muted/30 px-1 py-2">
+      <Text className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </Text>
+      <Text
+        className={`mt-1 text-base font-bold ${cellStyle ? cellStyle.textClass : 'text-muted-foreground/40'}`}>
+        {value === null ? '—' : value.toFixed(1)}
+      </Text>
     </View>
   );
 }
+
+export const GradeCard = React.memo(function GradeCard({ subjectData }: GradeCardProps) {
+  const router = useRouter();
+  const { subject, grades, professor } = subjectData;
+
+  const average = subjectAverage(grades);
+  const gradeStyle = gradeStatus(average);
+  const hasGrades = average > 0;
+  const presentation = gradePresentation(subjectData);
+
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/disciplina/[id]', params: { id: subject.code } })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+      className="flex-row overflow-hidden rounded-2xl border border-border/40 bg-card shadow-sm">
+      {/* Faixa de status (cor do StatusStyle) */}
+      <View className="w-1.5" style={{ backgroundColor: gradeStyle.colorHex }} />
+
+      <View className="flex-1 p-5">
+        {/* Header: ícone + nome/professor + pill de média */}
+        <View className="flex-row items-start gap-3">
+          <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+            <GraduationCap size={18} color="#B20000" />
+          </View>
+
+          <View className="flex-1">
+            <Text className="text-base font-bold leading-tight text-foreground" numberOfLines={2}>
+              {subject.name}
+            </Text>
+            <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={1}>
+              {professor}
+            </Text>
+          </View>
+
+          <View className={`items-center rounded-xl px-3 py-1.5 ${gradeStyle.bgClass}`}>
+            <Text className={`text-lg font-bold ${gradeStyle.textClass}`}>
+              {hasGrades ? average.toFixed(1) : '--'}
+            </Text>
+            <Text className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+              Média
+            </Text>
+          </View>
+        </View>
+
+        {/* Grade de notas */}
+        <View className="mt-4 flex-row gap-2">
+          <GradeCell label="P1" value={grades.P1} />
+          <GradeCell label="P2" value={grades.P2} />
+          <GradeCell label="T" value={grades.T} />
+          <GradeCell label="P3" value={grades.P3} />
+        </View>
+
+        {/* Footer: situação + chamada para o detalhe */}
+        <View className="mt-4 flex-row items-center justify-between border-t border-border/40 pt-3">
+          <View className={`rounded-full px-2.5 py-1 ${presentation.bgClass}`}>
+            <Text className={`text-[11px] font-bold ${presentation.textClass}`}>
+              {presentation.label}
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-1">
+            <Text className="text-xs font-medium text-muted-foreground">Detalhes</Text>
+            <ChevronRight size={16} color="#9ca3af" />
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+});
