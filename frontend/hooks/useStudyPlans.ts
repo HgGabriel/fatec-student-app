@@ -1,6 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { StudyPlan } from '@/types/studyPlan';
-import { fetchStudyPlans, fetchStudyPlan, ApiError } from '@/lib/api';
+import {
+  fetchStudyPlans,
+  fetchStudyPlan,
+  createStudyPlan,
+  CreateStudyPlanDto,
+  ApiError,
+} from '@/lib/api';
 
 /**
  * Return type for useStudyPlans hook
@@ -50,4 +56,18 @@ export const useStudyPlan = (id: string | undefined) => {
     error,
     refetch,
   };
+};
+
+/**
+ * Cria um plano de estudo (gerado pelo chat de IA) e invalida a lista.
+ * Espelha o padrão de `useCreateActivity`.
+ */
+export const useCreateStudyPlan = () => {
+  const queryClient = useQueryClient();
+  return useMutation<StudyPlan, ApiError, CreateStudyPlanDto>({
+    mutationFn: createStudyPlan,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['studyPlans'] });
+    },
+  });
 };

@@ -8,7 +8,7 @@
 
 const User = require("../models/User");
 const StudyPlan = require("../models/StudyPlan");
-const thresholds = require("../config/thresholds");
+const { computeSubjectDiagnostic } = require("../utils/diagnostic");
 const notificationController = require("./notificationController");
 
 // MVP: limita a 1 aluno durante desenvolvimento. Trocar/remover quando estabilizar.
@@ -70,27 +70,8 @@ exports.getDiagnostic = async (req, res) => {
         .json({ message: "Aluno não está matriculado nesta disciplina." });
     }
 
-    // Média da disciplina (ignora notas null)
-    const notas = matricula.notas || {};
-    const valores = ["P1", "P2", "T", "P3"]
-      .map((k) => notas[k])
-      .filter((v) => v !== null && v !== undefined);
-
-    const media =
-      valores.length > 0
-        ? parseFloat(
-            (valores.reduce((a, b) => a + b, 0) / valores.length).toFixed(2)
-          )
-        : 0;
-
-    const aulasTotais = matricula.presenca?.aulasTotais || 0;
-    const faltas = matricula.presenca?.faltas || 0;
-    const frequencia =
-      aulasTotais > 0
-        ? parseFloat((((aulasTotais - faltas) / aulasTotais) * 100).toFixed(2))
-        : 0;
-
-    const status = thresholds.classify({ media, frequencia });
+    const { media, frequencia, faltas, aulasTotais, status } =
+      computeSubjectDiagnostic(matricula);
 
     return res.json({
       studentId: aluno._id.toString(),

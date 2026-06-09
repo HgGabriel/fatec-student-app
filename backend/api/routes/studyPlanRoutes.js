@@ -7,8 +7,9 @@
  * @module routes/studyPlanRoutes
  *
  * Routes:
- * - GET /study-plans      - Lista planos do aluno autenticado
- * - GET /study-plans/:id  - Detalha um plano e o marca como lido
+ * - GET  /study-plans      - Lista planos do aluno autenticado
+ * - POST /study-plans      - Cria um plano sob demanda (gerado pelo chat de IA)
+ * - GET  /study-plans/:id  - Detalha um plano e o marca como lido
  */
 
 const express = require("express");
@@ -19,6 +20,7 @@ const auth = require("../middlewares/auth");
 router.use(auth);
 
 router.get("/", studyPlanController.listStudentPlans);
+router.post("/", studyPlanController.createStudentPlan);
 router.get("/:id", studyPlanController.getStudentPlan);
 
 module.exports = router;

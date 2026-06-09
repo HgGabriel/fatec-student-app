@@ -1,5 +1,5 @@
 import { Student } from '@/types/student';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 
 // Gemini API Configuration
 const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
@@ -53,6 +53,57 @@ NÃO responda sobre:
 - Assuntos pessoais não relacionados aos estudos`;
 };
 
+/**
+ * Sentinela que a IA emite (em linha isolada) ao concluir a coleta de respostas
+ * no modo "plano de estudos". O chat o detecta para disparar a geração estruturada.
+ */
+export const STUDY_PLAN_SENTINEL = '[[PLANO_PRONTO]]';
+
+/**
+ * Rascunho estruturado do plano, extraído da conversa pela IA.
+ * `subjectCode` referencia uma das disciplinas matriculadas do aluno.
+ */
+export interface StudyPlanDraft {
+  subjectCode: string;
+  diagnostico: string;
+  topicos: string[];
+  acoes: { descricao: string; prazoDias: number }[];
+  cargaHoraria: number;
+}
+
+const buildSubjectsListWithCode = (student: Student): string =>
+  student.subjects
+    .map((s) => `- ${s.subject.name} (código: ${s.subject.code})`)
+    .join('\n');
+
+/**
+ * System prompt do MODO PLANO DE ESTUDOS: a IA conduz uma entrevista curta,
+ * uma pergunta simples por vez, e ao final sinaliza com STUDY_PLAN_SENTINEL.
+ */
+const buildStudyPlanSystemPrompt = (student: Student): string => {
+  return `Você é um assistente acadêmico montando um PLANO DE ESTUDOS personalizado para o aluno ${student.name}.
+
+Disciplinas em que o aluno está matriculado:
+${buildSubjectsListWithCode(student)}
+
+SEU OBJETIVO: fazer uma entrevista CURTA e SIMPLES para entender a necessidade do aluno antes de montar o plano.
+
+REGRAS DA ENTREVISTA:
+1. Faça UMA pergunta por mensagem, curta e fácil de responder.
+2. Cubra, nesta ordem, apenas o essencial:
+   a) Qual disciplina (da lista acima) o aluno quer focar.
+   b) Qual a principal dificuldade ou objetivo nessa disciplina.
+   c) Quanto tempo por semana (em horas) ele consegue estudar.
+   d) Se há alguma prova ou prazo próximo (e quando).
+3. Seja acolhedor, direto e objetivo, em português brasileiro.
+4. NÃO escreva o plano completo no chat — quem monta o plano final é o sistema.
+5. Assim que tiver respostas suficientes para os 4 pontos, escreva UMA frase curta avisando que vai montar o plano (ex.: "Perfeito, já tenho o que preciso! Montando seu plano...") e finalize com a linha EXATA abaixo, sozinha na última linha, sem nada depois:
+${STUDY_PLAN_SENTINEL}`;
+};
+
+export const getStudyPlanSystemPrompt = (student: Student): string =>
+  buildStudyPlanSystemPrompt(student);
+
 const formatChatHistory = (messages: ChatMessage[], systemPrompt: string) => {
   const contents: any[] = [];
 
@@ -87,14 +138,15 @@ const GEMINI_MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-2.5-flash-l
 export const sendMessageToGeminiStream = async function* (
   message: string,
   student: Student,
-  history: ChatMessage[] = []
+  history: ChatMessage[] = [],
+  systemPromptOverride?: string
 ): AsyncGenerator<string, void, unknown> {
   if (!GEMINI_API_KEY) {
     throw { message: 'A chave da API do Gemini não está configurada.', code: 'NO_API_KEY', status: 0 } as GeminiError;
   }
 
   const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
-  const systemPrompt = buildSystemPrompt(student);
+  const systemPrompt = systemPromptOverride ?? buildSystemPrompt(student);
   const contents = formatChatHistory(history, systemPrompt);
 
   contents.push({
@@ -144,6 +196,98 @@ export const sendMessageToGeminiStream = async function* (
   }
   // Exceeded retries
   throw { message: 'Limite de tentativas excedido ao chamar Gemini.', code: 'RETRY_EXCEEDED', status: 429 } as GeminiError;
+};
+
+/**
+ * A partir da conversa do modo plano de estudos, gera o rascunho estruturado
+ * (JSON) do plano via Gemini com `responseSchema`. Chamada NÃO-streaming.
+ *
+ * `subjectCode` é restringido às disciplinas matriculadas do aluno.
+ */
+export const generateStudyPlanContent = async (
+  student: Student,
+  history: ChatMessage[]
+): Promise<StudyPlanDraft> => {
+  if (!GEMINI_API_KEY) {
+    throw { message: 'A chave da API do Gemini não está configurada.', code: 'NO_API_KEY', status: 0 } as GeminiError;
+  }
+
+  const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+
+  const extractionPrompt = `Você vai transformar a conversa de entrevista abaixo em um PLANO DE ESTUDOS estruturado para o aluno ${student.name}.
+
+Disciplinas matriculadas (use SEMPRE um destes códigos em "subjectCode"):
+${buildSubjectsListWithCode(student)}
+
+Regras:
+- "subjectCode": o código da disciplina escolhida pelo aluno na conversa.
+- "diagnostico": 1 parágrafo curto resumindo a situação e o foco do plano.
+- "topicos": 3 a 6 tópicos de estudo objetivos.
+- "acoes": 3 a 5 ações práticas, cada uma com "descricao" e "prazoDias" (número de dias, >= 1).
+- "cargaHoraria": horas de estudo por semana recomendadas (número inteiro, >= 1), coerente com o tempo informado.
+- Responda em português brasileiro. Use apenas as informações da conversa.`;
+
+  const contents = formatChatHistory(history, extractionPrompt);
+  contents.push({
+    role: 'user',
+    parts: [{ text: 'Gere agora o plano de estudos em JSON, seguindo o schema.' }],
+  });
+
+  const studyPlanSchema = {
+    type: Type.OBJECT,
+    properties: {
+      subjectCode: { type: Type.STRING },
+      diagnostico: { type: Type.STRING },
+      topicos: { type: Type.ARRAY, items: { type: Type.STRING } },
+      acoes: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            descricao: { type: Type.STRING },
+            prazoDias: { type: Type.NUMBER },
+          },
+          required: ['descricao', 'prazoDias'],
+        },
+      },
+      cargaHoraria: { type: Type.NUMBER },
+    },
+    required: ['subjectCode', 'diagnostico', 'topicos', 'acoes', 'cargaHoraria'],
+  };
+
+  try {
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents,
+      config: {
+        temperature: 0.4,
+        responseMimeType: 'application/json',
+        responseSchema: studyPlanSchema,
+      },
+    });
+
+    const raw = response.text;
+    if (!raw) {
+      throw new Error('Resposta vazia do modelo');
+    }
+
+    const draft = JSON.parse(raw) as StudyPlanDraft;
+
+    // Garante que o subjectCode é uma das disciplinas matriculadas
+    const validCodes = student.subjects.map((s) => s.subject.code);
+    if (!validCodes.includes(draft.subjectCode)) {
+      throw new Error('Disciplina escolhida não corresponde às matrículas');
+    }
+
+    return draft;
+  } catch (error: any) {
+    console.error('❌ [Gemini] Erro ao gerar plano de estudos:', error);
+    throw {
+      message: 'Não consegui montar o plano de estudos. Tente novamente.',
+      code: 'PLAN_GENERATION_ERROR',
+      status: error?.status ?? 0,
+    } as GeminiError;
+  }
 };
 
 export const generateMessageId = (): string => {

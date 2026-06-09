@@ -73,7 +73,7 @@ describe('StudyPlan + internal push Integration Tests', () => {
       senha: 'senha123',
       nome: 'Prof. Tester',
       email: 'prof.tester@fatec.sp.gov.br',
-      departamento: 'TI',
+      departamento: 'Informática',
     });
 
     student1 = await User.create({
@@ -177,6 +177,80 @@ describe('StudyPlan + internal push Integration Tests', () => {
         .get(`/api/study-plans/${fakeId}`)
         .set('Authorization', `Bearer ${authToken1}`)
         .expect(404);
+    });
+  });
+
+  describe('POST /api/study-plans', () => {
+    // Matricula student1 na disciplina com notas/frequência conhecidas:
+    // média = (4 + 5) / 2 = 4.5 → ATENCAO; frequência = (20 - 5)/20 = 75% → ATENCAO.
+    async function enrollStudent1() {
+      await User.findByIdAndUpdate(student1._id, {
+        materias: [
+          {
+            materia: subject._id,
+            notas: { P1: 4, P2: 5 },
+            presenca: { aulasTotais: 20, faltas: 5 },
+          },
+        ],
+      });
+    }
+
+    const validBody = {
+      subjectCode: 'ALG101',
+      diagnostico: 'Reforçar fundamentos de recursão.',
+      topicos: ['Recursão', 'Complexidade'],
+      acoes: [{ descricao: 'Resolver 5 exercícios', prazoDias: 7 }],
+      cargaHoraria: 6,
+    };
+
+    test('cria plano com geradoPor=manual e snapshot/status derivados das notas reais', async () => {
+      await enrollStudent1();
+
+      const res = await request(app)
+        .post('/api/study-plans')
+        .set('Authorization', `Bearer ${authToken1}`)
+        .send(validBody)
+        .expect(201);
+
+      expect(res.body.geradoPor).toBe('manual');
+      expect(res.body.status).toBe('ATENCAO');
+      expect(res.body.snapshot).toMatchObject({
+        media: 4.5,
+        frequencia: 75,
+        faltas: 5,
+        aulasTotais: 20,
+      });
+      expect(res.body.subject).toHaveProperty('codigo', 'ALG101');
+      expect(res.body.diagnostico).toBe(validBody.diagnostico);
+
+      // Persistido e escopado ao aluno autenticado
+      const saved = await StudyPlan.find({ student: student1._id });
+      expect(saved).toHaveLength(1);
+      expect(saved[0].student.toString()).toBe(student1._id.toString());
+    });
+
+    test('403 quando o aluno não está matriculado na disciplina', async () => {
+      // student1 sem materias
+      await request(app)
+        .post('/api/study-plans')
+        .set('Authorization', `Bearer ${authToken1}`)
+        .send(validBody)
+        .expect(403);
+
+      expect(await StudyPlan.countDocuments()).toBe(0);
+    });
+
+    test('400 quando faltam campos obrigatórios', async () => {
+      await enrollStudent1();
+      await request(app)
+        .post('/api/study-plans')
+        .set('Authorization', `Bearer ${authToken1}`)
+        .send({ subjectCode: 'ALG101' })
+        .expect(400);
+    });
+
+    test('401 sem JWT', async () => {
+      await request(app).post('/api/study-plans').send(validBody).expect(401);
     });
   });
 

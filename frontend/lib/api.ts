@@ -250,4 +250,28 @@ export const fetchStudyPlan = async (id: string): Promise<StudyPlan> => {
   }
 };
 
+/**
+ * Payload para criar um plano de estudo sob demanda (gerado pelo chat de IA).
+ * O backend deriva `subject`, `status` e `snapshot` das notas reais — aqui só
+ * vão o código da disciplina e os textos gerados pela IA.
+ */
+export interface CreateStudyPlanDto {
+  subjectCode: string;
+  diagnostico: string;
+  topicos: string[];
+  acoes: { descricao: string; prazoDias: number }[];
+  cargaHoraria: number;
+}
+
+/**
+ * Cria um plano de estudo para o aluno autenticado.
+ * @returns O plano criado (com `subject` populado).
+ */
+export const createStudyPlan = async (
+  payload: CreateStudyPlanDto
+): Promise<StudyPlan> => {
+  const response = await apiClient.post<StudyPlan>('/api/study-plans', payload);
+  return response.data;
+};
+
 export default apiClient;

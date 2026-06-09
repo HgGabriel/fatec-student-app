@@ -64,6 +64,8 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+  /** Quando presente, a mensagem é um card de confirmação com botão "Ver plano". */
+  studyPlanId?: string;
 }
 
 export interface ChatState {

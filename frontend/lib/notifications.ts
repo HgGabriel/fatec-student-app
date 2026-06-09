@@ -28,10 +28,22 @@ if (Platform.OS !== 'web' && !isRunningInExpoGo()) {
     requestPermissionsAsync: async () => ({ status: 'denied' }),
     getExpoPushTokenAsync: async () => ({ data: null }),
     setNotificationChannelAsync: async () => {},
+    setNotificationHandler: () => {},
+    scheduleNotificationAsync: async () => null,
     addNotificationReceivedListener: () => ({ remove: () => {} }),
     addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
   };
 }
+
+// Garante que notificações locais apareçam mesmo com o app em primeiro plano.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 const PUSH_TOKEN_ID_KEY = '@appfatec:pushTokenId';
 
@@ -172,6 +184,38 @@ export async function deleteTokenFromBackend(tokenId: string): Promise<void> {
 }
 
 /**
+ * Dispara uma notificação LOCAL informando que um plano de estudos ficou pronto.
+ *
+ * Usada pelo chat de IA após criar o plano. O `data` segue o mesmo formato das
+ * notificações de plano vindas do n8n, então o toque é roteado para `/plano/[id]`
+ * por `setupNotificationListeners`.
+ *
+ * Não-bloqueante: falhas (permissão negada, simulador, web) apenas logam.
+ *
+ * @async
+ * @function presentStudyPlanNotification
+ * @param {string} planId - ID do StudyPlan criado.
+ * @param {string} subjectName - Nome da disciplina, para o corpo da notificação.
+ */
+export async function presentStudyPlanNotification(
+  planId: string,
+  subjectName: string
+): Promise<void> {
+  try {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Plano de estudos pronto 📚',
+        body: `Seu plano de ${subjectName} está disponível.`,
+        data: { type: 'study_plan', studyPlanId: planId, refId: planId },
+      },
+      trigger: null, // imediata
+    });
+  } catch (err) {
+    console.error('Error presenting study plan notification:', err);
+  }
+}
+
+/**
  * Sets up notification event listeners for when notifications are received.
  * Routes to appropriate screen based on notification type.
  *
@@ -198,7 +242,7 @@ export function setupNotificationListeners(
 
   // Handle notification received while app is in foreground
   const foregroundSubscription = Notifications.addNotificationReceivedListener(
-    (notification) => {
+    (notification: any) => {
       console.log('Notification received (foreground):', notification);
       // Notification is shown automatically; data is in notification.request.content.data
     }
@@ -206,7 +250,7 @@ export function setupNotificationListeners(
 
   // Handle user interaction with notification (tap)
   const backgroundSubscription = Notifications.addNotificationResponseReceivedListener(
-    (response) => {
+    (response: any) => {
       const { type, refId, studyPlanId } = response.notification.request.content.data;
       console.log('Notification tapped:', { type, refId, studyPlanId });
 

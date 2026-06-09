@@ -12,13 +12,23 @@ import {
 import { useColorScheme } from 'nativewind';
 import Markdown from 'react-native-markdown-display';
 import { useTopBar } from '@/lib/topBarContext';
-import { Sparkles, Send, AlertCircle, Trash2 } from 'lucide-react-native';
+import { Sparkles, Send, AlertCircle, Trash2, BookOpen } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStudent } from '@/hooks/useStudent';
+import { useCreateStudyPlan } from '@/hooks/useStudyPlans';
+import { presentStudyPlanNotification } from '@/lib/notifications';
 import { ChatMessage } from '@/types/student';
-import { sendMessageToGeminiStream, generateMessageId, GeminiError } from '@/lib/gemini';
+import {
+  sendMessageToGeminiStream,
+  generateStudyPlanContent,
+  getStudyPlanSystemPrompt,
+  STUDY_PLAN_SENTINEL,
+  generateMessageId,
+  GeminiError,
+} from '@/lib/gemini';
 import { THEME } from '@/lib/theme';
 import {
   AlertDialog,
@@ -32,12 +42,17 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Text as UiText } from '@/components/ui/text';
 
+const STUDY_PLAN_CHIP = 'Gere um plano de estudos';
+
 export default function ChatScreen() {
   const { student, loading: studentLoading, error: studentError } = useStudent();
+  const router = useRouter();
+  const createStudyPlan = useCreateStudyPlan();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chatMode, setChatMode] = useState<'normal' | 'studyPlan'>('normal');
   const [isClearAlertOpen, setIsClearAlertOpen] = useState(false);
   const flatListRef = useRef<FlatList>(null);
   const insets = useSafeAreaInsets();
@@ -84,6 +99,7 @@ export default function ChatScreen() {
     setMessages([]);
     await AsyncStorage.removeItem('@chat_messages');
     setError(null);
+    setChatMode('normal');
     setIsClearAlertOpen(false);
   }, []);
 
@@ -109,9 +125,36 @@ export default function ChatScreen() {
     actions: topBarActions,
   });
 
-  const handleSendMessage = async (textToSubmit?: string) => {
+  // Cria o plano a partir da conversa, dispara a notificação e adiciona o card.
+  const finalizeStudyPlan = async (planHistory: ChatMessage[]) => {
+    if (!student) return;
+    const draft = await generateStudyPlanContent(student, planHistory);
+    const plan = await createStudyPlan.mutateAsync({
+      subjectCode: draft.subjectCode,
+      diagnostico: draft.diagnostico,
+      topicos: draft.topicos,
+      acoes: draft.acoes,
+      cargaHoraria: draft.cargaHoraria,
+    });
+
+    const subjectName = plan.subject?.nome ?? 'sua disciplina';
+    await presentStudyPlanNotification(plan._id, subjectName);
+
+    const card: ChatMessage = {
+      id: generateMessageId(),
+      role: 'assistant',
+      content: `✅ Plano de estudos de **${subjectName}** criado! Ele também está disponível na aba **Notificações**.`,
+      timestamp: new Date(),
+      studyPlanId: plan._id,
+    };
+    setMessages((prev) => [card, ...prev]);
+  };
+
+  const handleSendMessage = async (textToSubmit?: string, forceStudyPlan?: boolean) => {
     const finalContent = typeof textToSubmit === 'string' ? textToSubmit.trim() : inputText.trim();
     if (!finalContent || !student || isLoading) return;
+
+    const studyPlanActive = forceStudyPlan || chatMode === 'studyPlan';
 
     const userMessage: ChatMessage = {
       id: generateMessageId(),
@@ -119,6 +162,9 @@ export default function ChatScreen() {
       content: finalContent,
       timestamp: new Date(),
     };
+
+    // Histórico em ordem cronológica (o estado é newest-first por causa do inverted list)
+    const chronologicalHistory = [...messages].reverse();
 
     // Add user message immediately (inverted)
     setMessages((prev) => [userMessage, ...prev]);
@@ -141,8 +187,14 @@ export default function ChatScreen() {
         ...prev,
       ]);
 
-      // Stream the response from Gemini
-      const stream = sendMessageToGeminiStream(userMessage.content, student, messages);
+      // Stream the response from Gemini (system prompt diferente no modo plano)
+      const systemPrompt = studyPlanActive ? getStudyPlanSystemPrompt(student) : undefined;
+      const stream = sendMessageToGeminiStream(
+        userMessage.content,
+        student,
+        chronologicalHistory,
+        systemPrompt
+      );
       let fullResponse = '';
 
       for await (const chunk of stream) {
@@ -155,6 +207,32 @@ export default function ChatScreen() {
       }
 
       console.log('✅ [Chat] Response received and displayed');
+
+      // Modo plano: a IA sinalizou que tem o suficiente → gerar e salvar o plano
+      if (studyPlanActive && fullResponse.includes(STUDY_PLAN_SENTINEL)) {
+        const cleaned = fullResponse.split(STUDY_PLAN_SENTINEL)[0].trim();
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === assistantMessageId ? { ...msg, content: cleaned } : msg
+          )
+        );
+
+        try {
+          await finalizeStudyPlan([...chronologicalHistory, userMessage]);
+        } catch (planErr) {
+          console.error('❌ [Chat] Erro ao gerar plano:', planErr);
+          const ge = planErr as GeminiError;
+          const errMsg: ChatMessage = {
+            id: generateMessageId(),
+            role: 'assistant',
+            content: `❌ ${ge.message || 'Não consegui montar o plano de estudos. Tente novamente.'}`,
+            timestamp: new Date(),
+          };
+          setMessages((prev) => [errMsg, ...prev]);
+        } finally {
+          setChatMode('normal');
+        }
+      }
     } catch (err) {
       console.error('❌ [Chat] Error:', err);
       const geminiError = err as GeminiError;
@@ -168,6 +246,7 @@ export default function ChatScreen() {
         timestamp: new Date(),
       };
       setMessages((prev) => [errorMessage, ...prev]);
+      if (studyPlanActive) setChatMode('normal');
     } finally {
       setIsLoading(false);
     }
@@ -230,6 +309,20 @@ export default function ChatScreen() {
           }`}
           style={{ maxWidth: '80%' }}>
           <Markdown style={markdownStyles as any}>{item.content}</Markdown>
+
+          {item.studyPlanId && (
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: '/plano/[id]', params: { id: item.studyPlanId! } })
+              }
+              accessibilityRole="button"
+              accessibilityLabel="Ver plano de estudos"
+              className="mt-2 flex-row items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 active:opacity-80">
+              <BookOpen size={16} color={inlineColors.primaryForeground} />
+              <Text className="text-sm font-semibold text-primary-foreground">Ver plano</Text>
+            </Pressable>
+          )}
+
           <Text className={`mt-1 text-xs ${isUser ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
             {new Date(item.timestamp).toLocaleTimeString('pt-BR', {
               hour: '2-digit',
@@ -242,10 +335,20 @@ export default function ChatScreen() {
   };
 
   const promptChips = [
+    STUDY_PLAN_CHIP,
     "Resuma os Avisos Oficiais",
     "Quantas faltas posso ter?",
     "Analise meu Cronograma nesta semana"
   ];
+
+  const handleChipPress = (chip: string) => {
+    if (chip === STUDY_PLAN_CHIP) {
+      setChatMode('studyPlan');
+      handleSendMessage(chip, true);
+    } else {
+      handleSendMessage(chip);
+    }
+  };
 
   const renderEmptyState = () => (
     <View className="flex-1 items-center justify-center gap-4 px-6 py-12">
@@ -259,15 +362,27 @@ export default function ChatScreen() {
         Pergunte sobre notas, faltas, cronograma ou dúvidas institucionais. Direto ao ponto.
       </Text>
       <View className="flex-row flex-wrap justify-center gap-2">
-        {promptChips.map((chip, index) => (
-          <Pressable 
-            key={index}
-            onPress={() => handleSendMessage(chip)}
-            className="rounded-full border border-border bg-secondary/50 px-4 py-2"
-          >
-            <Text className="text-sm font-medium text-foreground text-center">{chip}</Text>
-          </Pressable>
-        ))}
+        {promptChips.map((chip, index) => {
+          const isPlanChip = chip === STUDY_PLAN_CHIP;
+          return (
+            <Pressable
+              key={index}
+              onPress={() => handleChipPress(chip)}
+              className={`flex-row items-center gap-1.5 rounded-full border px-4 py-2 ${
+                isPlanChip ? 'border-primary bg-primary/10' : 'border-border bg-secondary/50'
+              }`}
+            >
+              {isPlanChip && <BookOpen size={14} color={inlineColors.primary} />}
+              <Text
+                className={`text-sm font-medium text-center ${
+                  isPlanChip ? 'text-primary' : 'text-foreground'
+                }`}
+              >
+                {chip}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
