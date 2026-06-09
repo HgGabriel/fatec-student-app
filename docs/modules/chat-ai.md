@@ -30,7 +30,7 @@ chat.tsx                                            gemini.ts
 
 ## System prompt (resumo)
 
-[`buildSystemPrompt`](../../frontend/lib/gemini.ts#L20-L54) injeta nome, curso, progresso, média, frequência, faltas e a lista de disciplinas (com professor). Restringe respostas a tópicos acadêmicos e instrui a "redirecionar gentilmente" off-topic. Modelo padrão: `gemini-3.5-flash` (override via `EXPO_PUBLIC_GEMINI_MODEL`, ver `gemini.ts`).
+[`buildSystemPrompt`](../../frontend/lib/gemini.ts#L20-L54) injeta nome, curso, progresso, média, frequência, faltas e a lista de disciplinas (com professor). Restringe respostas a tópicos acadêmicos e instrui a "redirecionar gentilmente" off-topic. Modelo padrão: `gemini-3.1-flash-lite` (override via `EXPO_PUBLIC_GEMINI_MODEL`, ver `gemini.ts`).
 
 ## Invariantes e decisões
 

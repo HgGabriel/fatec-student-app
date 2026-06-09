@@ -5,7 +5,7 @@ const ai = new GoogleGenAI({ apiKey: process.env.EXPO_PUBLIC_GEMINI_API_KEY });
 async function run() {
   try {
     const stream = await ai.models.generateContentStream({
-      model: 'gemini-3.5-flash',
+      model: 'gemini-3.1-flash-lite',
       contents: 'Hello!'
     });
     for await (const chunk of stream) {

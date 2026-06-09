@@ -54,6 +54,7 @@ export default function ChatScreen() {
   const [error, setError] = useState<string | null>(null);
   const [chatMode, setChatMode] = useState<'normal' | 'studyPlan'>('normal');
   const [isClearAlertOpen, setIsClearAlertOpen] = useState(false);
+  const [inputHeight, setInputHeight] = useState(44);
   const flatListRef = useRef<FlatList>(null);
   const insets = useSafeAreaInsets();
   const { colorScheme } = useColorScheme();
@@ -401,19 +402,19 @@ export default function ChatScreen() {
   // Loading state
   if (studentLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-1 bg-background">
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#B20000" />
           <Text className="mt-4 text-muted-foreground">Carregando seus dados...</Text>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   // Error state
   if (studentError || !student) {
     return (
-      <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-1 bg-background">
         <View className="flex-1 items-center justify-center px-6">
           <AlertCircle size={48} color="#B20000" />
           <Text className="mt-4 text-center text-lg font-semibold text-foreground">
@@ -423,16 +424,16 @@ export default function ChatScreen() {
             {studentError?.message || 'Não foi possível carregar suas informações.'}
           </Text>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <View className="flex-1 bg-background">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 56 + insets.top : 0}>
         <View className="w-full max-w-3xl mx-auto flex-1 px-4 pt-2">
 
           {/* Error banner */}
@@ -462,10 +463,10 @@ export default function ChatScreen() {
 
           {/* Input area */}
           <View
-            className="border-t border-border pt-3 px-2 flex-row items-end gap-2"
+            className="border-t border-border pt-3 px-2 flex-row items-center gap-2"
             style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
             <TextInput
-              className="flex-1 rounded-3xl bg-secondary px-4 py-3 text-base text-foreground min-h-[44px] max-h-[120px]"
+              className="flex-1 rounded-3xl bg-secondary px-4 py-3 text-base text-foreground max-h-[120px] border border-transparent focus:border-primary/30 focus:bg-background"
               placeholder="Digite sua mensagem..."
               placeholderTextColor={inlineColors.mutedForeground}
               value={inputText}
@@ -474,7 +475,20 @@ export default function ChatScreen() {
               editable={!isLoading}
               multiline
               maxLength={500}
-              style={{ textAlignVertical: 'top' }}
+              onContentSizeChange={(e) => {
+                setInputHeight(e.nativeEvent.contentSize.height);
+              }}
+              style={[
+                { textAlignVertical: 'top' },
+                Platform.OS === 'web'
+                  ? {
+                      outlineStyle: 'none',
+                      resize: 'none',
+                      height: Math.max(44, inputHeight),
+                      overflowY: inputHeight >= 120 ? 'auto' : 'hidden',
+                    } as any
+                  : {}
+              ]}
             />
             <Pressable
               onPress={() => handleSendMessage()}
@@ -482,7 +496,7 @@ export default function ChatScreen() {
               accessibilityRole="button"
               accessibilityLabel="Enviar Mensagem"
               accessibilityState={{ disabled: isLoading || !inputText.trim() }}
-              className={`min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-full mb-0.5 ${
+              className={`min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-full ${
                 inputText.trim() && !isLoading ? 'bg-primary' : 'bg-secondary'
               }`}>
               {isLoading ? (
@@ -513,6 +527,6 @@ export default function ChatScreen() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SafeAreaView>
+    </View>
   );
 }

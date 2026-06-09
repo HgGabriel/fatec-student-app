@@ -672,7 +672,7 @@ Requer o backend rodando em `http://localhost:3000`.
 #### 🤖 Chat com IA (Gemini AI)
 
 - **Assistente Virtual Acadêmico**
-- Integração com Google Gemini 3.5 Flash
+- Integração com Google Gemini 3.1 Flash Lite
 - **Funcionalidades**:
   - Chat em tempo real
   - Contexto personalizado do aluno (nome, curso, disciplinas, notas, frequência)
@@ -930,13 +930,13 @@ Requer o backend rodando em `http://localhost:3000`.
 
 ### Google Gemini AI
 
-O aplicativo integra o **Google Gemini 3.5 Flash** para fornecer um assistente virtual acadêmico personalizado.
+O aplicativo integra o **Google Gemini 3.1 Flash Lite** para fornecer um assistente virtual acadêmico personalizado.
 
 **Configuração**:
 
 ```env
 EXPO_PUBLIC_GEMINI_API_KEY=sua_api_key
-EXPO_PUBLIC_GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent
+EXPO_PUBLIC_GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent
 ```
 
 **Características**:

@@ -21,7 +21,7 @@ interface AttendanceCardProps {
 const CONTAINER_BY_LEVEL: Record<StatusLevel, string> = {
   ok: 'border-border/40 bg-card',
   warning: 'border-border/40 bg-card',
-  danger: 'border-red-500/40 bg-red-500/5',
+  danger: 'border-border/40 bg-card',
 };
 
 /** Célula de dado (Presenças / Faltas / Aulas), no mesmo padrão do GradeCell. */
