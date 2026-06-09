@@ -56,8 +56,8 @@ function GradeLineItem({ subjectData }: { subjectData: any }) {
           .filter(([_, v]) => v !== null)
           .slice(0, 3)
           .map(([key, value]: [string, any]) => (
-            <View key={key} className="items-center rounded-md bg-muted/40 px-2 py-1">
-              <Text className="text-[10px] font-bold text-muted-foreground">{key}</Text>
+            <View key={key} className="items-center rounded-lg border border-border/10 bg-muted/30 px-2.5 py-1">
+              <Text className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{key}</Text>
               <Text className={`text-xs font-bold ${gradeStatus(value).textClass}`}>
                 {fmt1(value)}
               </Text>
@@ -67,9 +67,7 @@ function GradeLineItem({ subjectData }: { subjectData: any }) {
 
       {/* Média destacada */}
       {hasGrades && (
-        <View className={`items-center rounded-lg px-2.5 py-1 ${status.bgClass}`}>
-          <Text className={`text-base font-bold ${status.textClass}`}>{fmt1(average)}</Text>
-        </View>
+        <Text className={`text-base font-bold ${status.textClass}`}>{fmt1(average)}</Text>
       )}
 
       {/* Situação badge */}

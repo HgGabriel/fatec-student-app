@@ -59,9 +59,11 @@ export function GradesTable({ subjects }: GradesTableProps) {
         <Text style={{ flex: COL.subject }} className={HEADER_CLASS}>
           Disciplina
         </Text>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
         <Text style={{ flex: COL.partials }} className={HEADER_CLASS}>
           Avaliações Parciais
         </Text>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
         <Pressable
           onPress={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
           style={{ flex: COL.average }}
@@ -69,6 +71,7 @@ export function GradesTable({ subjects }: GradesTableProps) {
           <Text className={HEADER_CLASS}>Média</Text>
           <ChevronsUpDown size={12} color="#9ca3af" />
         </Pressable>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
         <Text style={{ flex: COL.status }} className={`${HEADER_CLASS} text-center`}>
           Situação
         </Text>
@@ -82,7 +85,6 @@ export function GradesTable({ subjects }: GradesTableProps) {
         const hasGrades = average > 0;
         const status = gradeStatus(average);
         const pres = gradePresentation(item);
-        const isDanger = status.level === 'danger';
         const isLast = i === rows.length - 1;
         const filled = GRADE_KEYS.filter((k) => grades[k] !== null);
 
@@ -90,9 +92,7 @@ export function GradesTable({ subjects }: GradesTableProps) {
           <Pressable
             key={item.subject.code}
             onPress={() => goToDetail(item.subject.code)}
-            className={`group flex-row items-center py-4 ${isLast ? '' : 'border-b border-border/30'} ${
-              isDanger ? 'bg-red-50' : ''
-            } hover:bg-muted/30`}>
+            className={`group flex-row items-center py-4 ${isLast ? '' : 'border-b border-border/30'} hover:bg-muted/30`}>
             {/* Disciplina */}
             <View style={{ flex: COL.subject }} className="pr-3">
               <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
@@ -103,15 +103,17 @@ export function GradesTable({ subjects }: GradesTableProps) {
               </Text>
             </View>
 
+            <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
+
             {/* Avaliações Parciais (só as lançadas), em segmentos */}
-            <View style={{ flex: COL.partials }} className="flex-row flex-wrap items-center gap-1.5 pr-3">
+            <View style={{ flex: COL.partials }} className="flex-row flex-wrap items-center gap-2 pr-3">
               {filled.length === 0 ? (
                 <Text className="text-xs text-muted-foreground">Sem notas lançadas</Text>
               ) : (
                 filled.map((k) => (
-                  <View key={k} className="flex-row items-center rounded-md bg-muted/40 px-2 py-0.5">
-                    <Text className="text-[11px] font-medium text-muted-foreground">{k} </Text>
-                    <Text className={`text-[11px] font-bold ${gradeStatus(grades[k] as number).textClass}`}>
+                  <View key={k} className="flex-row items-center gap-1.5 rounded-lg border border-border/10 bg-muted/30 px-2.5 py-1">
+                    <Text className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{k}</Text>
+                    <Text className={`text-sm font-bold ${gradeStatus(grades[k] as number).textClass}`}>
                       {fmt1(grades[k] as number)}
                     </Text>
                   </View>
@@ -119,16 +121,18 @@ export function GradesTable({ subjects }: GradesTableProps) {
               )}
             </View>
 
-            {/* Média (âncora visual: pill suave por status, igual ao card) */}
+            <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
+
+            {/* Média */}
             <View style={{ flex: COL.average }} className="items-center">
               {hasGrades ? (
-                <View className={`rounded-lg px-2.5 py-1 ${status.bgClass}`}>
-                  <Text className={`text-base font-bold ${status.textClass}`}>{fmt1(average)}</Text>
-                </View>
+                <Text className={`text-base font-bold ${status.textClass}`}>{fmt1(average)}</Text>
               ) : (
                 <Text className="text-base font-bold text-muted-foreground/50">--</Text>
               )}
             </View>
+
+            <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
 
             {/* Situação */}
             <View style={{ flex: COL.status }} className="items-center">
@@ -153,11 +157,22 @@ export function GradesTableSkeleton() {
   return (
     <View className="overflow-hidden rounded-2xl border border-border/40 bg-card px-4">
       <View className="flex-row items-center border-b border-border/40 pb-2 pt-3">
-        {Object.values(COL).map((flex, i) => (
-          <View key={i} style={{ flex }} className="pr-3">
-            <Skeleton className="h-3 w-16 rounded" />
-          </View>
-        ))}
+        <View style={{ flex: COL.subject }} className="pr-3">
+          <Skeleton className="h-3 w-16 rounded" />
+        </View>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
+        <View style={{ flex: COL.partials }} className="pr-3">
+          <Skeleton className="h-3 w-16 rounded" />
+        </View>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
+        <View style={{ flex: COL.average }} className="pr-3 items-center">
+          <Skeleton className="h-3 w-12 rounded" />
+        </View>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
+        <View style={{ flex: COL.status }} className="pr-3 items-center">
+          <Skeleton className="h-3 w-16 rounded" />
+        </View>
+        <View style={{ flex: COL.chevron }} />
       </View>
       {Array.from({ length: 5 }).map((_, i) => (
         <View key={i} className="flex-row items-center border-b border-border/30 py-4">
@@ -165,14 +180,17 @@ export function GradesTableSkeleton() {
             <Skeleton className="h-4 w-3/4 rounded" />
             <Skeleton className="h-3 w-1/2 rounded" />
           </View>
+          <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
           <View style={{ flex: COL.partials }} className="flex-row gap-1.5 pr-3">
             <Skeleton className="h-5 w-12 rounded-md" />
             <Skeleton className="h-5 w-12 rounded-md" />
             <Skeleton className="h-5 w-12 rounded-md" />
           </View>
+          <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
           <View style={{ flex: COL.average }} className="items-center">
             <Skeleton className="h-7 w-12 rounded-lg" />
           </View>
+          <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
           <View style={{ flex: COL.status }} className="items-center">
             <Skeleton className="h-6 w-20 rounded-full" />
           </View>

@@ -46,11 +46,9 @@ export const GradeCard = React.memo(function GradeCard({ subjectData }: GradeCar
           </View>
 
           {hasGrades && (
-            <View className={`items-center rounded-lg px-2.5 py-1 ${gradeStyle.bgClass}`}>
-              <Text className={`text-base font-bold ${gradeStyle.textClass}`}>
-                {average.toFixed(1)}
-              </Text>
-            </View>
+            <Text className={`text-base font-bold ${gradeStyle.textClass}`}>
+              {average.toFixed(1)}
+            </Text>
           )}
         </View>
 
