@@ -20,11 +20,14 @@ const Subject = require('../../models/Subject');
 const Message = require('../../models/Message');
 const { jwtSecret } = require('../../config/auth');
 const messageRoutes = require('../../routes/messageRoutes');
+const TestTracker = require('./tracker');
 
 // Create Express app for testing
 const app = express();
 app.use(express.json());
 app.use('/api/messages', messageRoutes);
+
+const tracker = new TestTracker();
 
 describe('Message Integration Tests', () => {
   let testStudent1;
@@ -43,53 +46,49 @@ describe('Message Integration Tests', () => {
   });
 
   afterAll(async () => {
-    await User.deleteMany({});
-    await Subject.deleteMany({});
-    await Message.deleteMany({});
+    await tracker.cleanup();
     await mongoose.connection.close();
   });
 
   beforeEach(async () => {
-    await User.deleteMany({});
-    await Subject.deleteMany({});
-    await Message.deleteMany({});
+    await tracker.cleanup();
 
     // Unificação role-based: professor é User com role="professor"
-    const professor = await User.create({
+    const professor = tracker.track('User', await User.create({
       role: 'professor',
       cpf: '15350946056',
       senha: 'senha123',
       nome: 'Prof. Dra. Ana Silva',
       email: 'ana.silva@fatec.sp.gov.br',
       departamento: 'Computação',
-    });
+    }));
 
-    testSubject = await Subject.create({
+    testSubject = tracker.track('Subject', await Subject.create({
       nome: 'Programação Web',
       codigo: 'PWB401',
       descricao: 'Disciplina sobre desenvolvimento web',
       cargaHoraria: 80,
       semestre: 4,
       professor: professor._id,
-    });
+    }));
 
-    testStudent1 = await User.create({
+    testStudent1 = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '11144477735',
       senha: 'senha123',
       ra: '0050482311001',
       nome: 'João Silva Santos',
       email: 'joao.santos@fatec.sp.gov.br',
-    });
+    }));
 
-    testStudent2 = await User.create({
+    testStudent2 = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '52998224725',
       senha: 'senha123',
       ra: '0050482311002',
       nome: 'Maria Oliveira',
       email: 'maria.oliveira@fatec.sp.gov.br',
-    });
+    }));
 
     authToken1 = jwt.sign(
       { user: { id: testStudent1._id.toString(), role: testStudent1.role } },
@@ -115,6 +114,8 @@ describe('Message Integration Tests', () => {
           content: 'Olá professora!',
         })
         .expect(201);
+
+      tracker.track('Message', response.body.data.id);
 
       expect(response.body.data).toHaveProperty('id');
       expect(response.body.data.content).toBe('Olá professora!');
@@ -161,18 +162,18 @@ describe('Message Integration Tests', () => {
   describe('GET /api/messages', () => {
     test('should return thread between two users for a subject', async () => {
       // Create messages in both directions
-      await Message.create({
+      tracker.track('Message', await Message.create({
         sender: testStudent1._id,
         recipient: testStudent2._id,
         subject: testSubject._id,
         content: 'Mensagem 1',
-      });
-      await Message.create({
+      }));
+      tracker.track('Message', await Message.create({
         sender: testStudent2._id,
         recipient: testStudent1._id,
         subject: testSubject._id,
         content: 'Resposta 1',
-      });
+      }));
 
       const response = await request(app)
         .get('/api/messages')
@@ -198,13 +199,13 @@ describe('Message Integration Tests', () => {
     test('S4: should support pagination with limit and before', async () => {
       // Create 5 messages
       for (let i = 0; i < 5; i++) {
-        await Message.create({
+        tracker.track('Message', await Message.create({
           sender: testStudent1._id,
           recipient: testStudent2._id,
           subject: testSubject._id,
           content: `Mensagem ${i + 1}`,
           createdAt: new Date(Date.now() - (5 - i) * 60000),
-        });
+        }));
       }
 
       // Fetch with limit 3
@@ -226,18 +227,18 @@ describe('Message Integration Tests', () => {
   describe('GET /api/messages/threads', () => {
     test('B10: should list threads with last message and unread count', async () => {
       // Create messages
-      await Message.create({
+      tracker.track('Message', await Message.create({
         sender: testStudent1._id,
         recipient: testStudent2._id,
         subject: testSubject._id,
         content: 'Olá!',
-      });
-      await Message.create({
+      }));
+      tracker.track('Message', await Message.create({
         sender: testStudent2._id,
         recipient: testStudent1._id,
         subject: testSubject._id,
         content: 'Oi, tudo bem?',
-      });
+      }));
 
       const response = await request(app)
         .get('/api/messages/threads')
@@ -269,12 +270,12 @@ describe('Message Integration Tests', () => {
 
   describe('PATCH /api/messages/:id/read', () => {
     test('should mark own received message as read', async () => {
-      const message = await Message.create({
+      const message = tracker.track('Message', await Message.create({
         sender: testStudent1._id,
         recipient: testStudent2._id,
         subject: testSubject._id,
         content: 'Por favor leia',
-      });
+      }));
 
       const response = await request(app)
         .patch(`/api/messages/${message._id}/read`)
@@ -289,12 +290,12 @@ describe('Message Integration Tests', () => {
     });
 
     test('B3: should return 404 when trying to mark another user message as read', async () => {
-      const message = await Message.create({
+      const message = tracker.track('Message', await Message.create({
         sender: testStudent1._id,
         recipient: testStudent2._id,
         subject: testSubject._id,
         content: 'Mensagem privada',
-      });
+      }));
 
       // User 1 (sender) tries to mark as read — only recipient should be allowed
       await request(app)

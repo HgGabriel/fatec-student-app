@@ -19,6 +19,9 @@ const User = require('../../models/User');
 const Course = require('../../models/Course');
 const { jwtSecret } = require('../../config/auth');
 const authRoutes = require('../../routes/authRoutes');
+const TestTracker = require('./tracker');
+
+const tracker = new TestTracker();
 
 // Create Express app for testing
 const app = express();
@@ -45,27 +48,25 @@ describe('Authentication Integration Tests', () => {
 
   afterAll(async () => {
     // Clean up and close connection
-    await User.deleteMany({});
-    await Course.deleteMany({});
+    await tracker.cleanup();
     await mongoose.connection.close();
   });
 
   beforeEach(async () => {
     // Clear collections before each test
-    await User.deleteMany({});
-    await Course.deleteMany({});
+    await tracker.cleanup();
 
     // Create test course
-    testCourse = await Course.create({
+    testCourse = tracker.track('Course', await Course.create({
       nome: 'Análise e Desenvolvimento de Sistemas',
       codigo: 'ADS',
       descricao: 'Curso de tecnologia',
       duracao: 6,
       materias: [],
-    });
+    }));
 
     // Create test user (password will be hashed automatically by the model)
-    testUser = await User.create({
+    testUser = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: validCPF,
       senha: validPassword,
@@ -74,7 +75,7 @@ describe('Authentication Integration Tests', () => {
       email: 'joao.santos@fatec.sp.gov.br',
       curso: testCourse._id,
       materias: [],
-    });
+    }));
   });
 
   describe('POST /api/auth/login', () => {
@@ -217,7 +218,7 @@ describe('Authentication Integration Tests', () => {
 
     test('should accept CPF with formatting (dots and dash)', async () => {
       // First create a user with formatted CPF
-      await User.create({
+      tracker.track('User', await User.create({
         role: 'aluno',
         cpf: '111.444.777-35',
         senha: validPassword,
@@ -226,7 +227,7 @@ describe('Authentication Integration Tests', () => {
         email: 'test.formatted@fatec.sp.gov.br',
         curso: testCourse._id,
         materias: [],
-      });
+      }));
 
       const response = await request(app)
         .post('/api/auth/login')
@@ -279,7 +280,7 @@ describe('Authentication Integration Tests', () => {
 
     test('should work for different user roles', async () => {
       // Create a professor user (password will be hashed automatically)
-      const professorUser = await User.create({
+      const professorUser = tracker.track('User', await User.create({
         role: 'professor',
         cpf: '52998224725', // Valid CPF
         senha: 'profSenha123',
@@ -288,7 +289,7 @@ describe('Authentication Integration Tests', () => {
         email: 'maria.silva@fatec.sp.gov.br',
         curso: testCourse._id,
         materias: [],
-      });
+      }));
 
       const response = await request(app)
         .post('/api/auth/login')
@@ -343,7 +344,7 @@ describe('Authentication Integration Tests', () => {
 
     test('should not reveal whether CPF or password is wrong', async () => {
       // Create another user to test with valid CPF but wrong password
-      await User.create({
+      tracker.track('User', await User.create({
         role: 'aluno',
         cpf: '52998224725',
         senha: 'correctPassword',
@@ -352,7 +353,7 @@ describe('Authentication Integration Tests', () => {
         email: 'another@fatec.sp.gov.br',
         curso: testCourse._id,
         materias: [],
-      });
+      }));
 
       // Wrong CPF (but valid format)
       const response1 = await request(app)

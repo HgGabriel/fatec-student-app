@@ -20,11 +20,14 @@ const Subject = require('../../models/Subject');
 const Activity = require('../../models/Activity');
 const { jwtSecret } = require('../../config/auth');
 const activityRoutes = require('../../routes/activityRoutes');
+const TestTracker = require('./tracker');
 
 // Create Express app for testing
 const app = express();
 app.use(express.json());
 app.use('/api/activities', activityRoutes);
+
+const tracker = new TestTracker();
 
 describe('Activity Integration Tests', () => {
   let testStudent1;
@@ -49,40 +52,36 @@ describe('Activity Integration Tests', () => {
 
   afterAll(async () => {
     // Clean up and close connection
-    await User.deleteMany({});
-    await Subject.deleteMany({});
-    await Activity.deleteMany({});
+    await tracker.cleanup();
     await mongoose.connection.close();
   });
 
   beforeEach(async () => {
     // Clear collections before each test
-    await User.deleteMany({});
-    await Subject.deleteMany({});
-    await Activity.deleteMany({});
+    await tracker.cleanup();
 
     // Unificação role-based: professor é User com role="professor"
-    testProfessor = await User.create({
+    testProfessor = tracker.track('User', await User.create({
       role: 'professor',
       cpf: '52998224725',
       senha: 'senha123',
       nome: 'Prof. Dra. Ana Silva',
       email: 'ana.silva@fatec.sp.gov.br',
       departamento: 'Computação',
-    });
+    }));
 
     // Create test subject
-    testSubject = await Subject.create({
+    testSubject = tracker.track('Subject', await Subject.create({
       nome: 'Programação Web',
       codigo: 'PWB401',
       descricao: 'Disciplina sobre desenvolvimento web com tecnologias modernas',
       cargaHoraria: 80,
       semestre: 4,
       professor: testProfessor._id,
-    });
+    }));
 
     // Create test students — student1 matriculado na disciplina (matrícula ativa)
-    testStudent1 = await User.create({
+    testStudent1 = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '11144477735', // Valid CPF for testing
       senha: 'senha123',
@@ -92,19 +91,19 @@ describe('Activity Integration Tests', () => {
       materias: [
         { materia: testSubject._id, presenca: { aulasTotais: 80, faltas: 0 } },
       ],
-    });
+    }));
 
-    testStudent2 = await User.create({
+    testStudent2 = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '52998224725', // CPF válido matematicamente (calculado pelo algoritmo)
       senha: 'senha123',
       ra: '0050482311002',
       nome: 'Maria Oliveira',
       email: 'maria.oliveira@fatec.sp.gov.br',
-    });
+    }));
 
     // Create activities for student 1
-    await Activity.create([
+    tracker.track('Activity', await Activity.create([
       {
         title: 'Prova P3 - Programação Web',
         type: 'exam',
@@ -121,16 +120,16 @@ describe('Activity Integration Tests', () => {
         student: testStudent1._id,
         description: 'Desenvolvimento de aplicação web completa',
       },
-    ]);
+    ]));
 
     // Create activity for student 2
-    await Activity.create({
+    tracker.track('Activity', await Activity.create({
       title: 'Apresentação do Projeto',
       type: 'presentation',
       date: new Date('2025-12-18'),
       subject: testSubject._id,
       student: testStudent2._id,
-    });
+    }));
 
     // Generate JWT tokens
     const payload1 = {
@@ -271,14 +270,14 @@ describe('Activity Integration Tests', () => {
 
     test('should handle student with no activities', async () => {
       // Create new student with no activities
-      const newStudent = await User.create({
+      const newStudent = tracker.track('User', await User.create({
         role: 'aluno',
         cpf: '98765432100', // CPF fictício; validação de formato é feita no controller, não no model
         senha: 'senha123',
         ra: '0050482311003',
         nome: 'Pedro Costa',
         email: 'pedro.costa@fatec.sp.gov.br',
-      });
+      }));
 
       const payload = {
         user: {
@@ -314,7 +313,7 @@ describe('Activity Integration Tests', () => {
       // Insere diretamente via driver para simular documento órfão pré-existente
       // (bypass do pre-save hook — FK validation bloqueia Activity.create com subject inválido)
       const invalidSubjectId = new mongoose.Types.ObjectId();
-      await Activity.collection.insertOne({
+      const inserted = await Activity.collection.insertOne({
         title: 'Atividade sem disciplina',
         type: 'exam',
         date: new Date('2025-12-25'),
@@ -323,6 +322,7 @@ describe('Activity Integration Tests', () => {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
+      tracker.track('Activity', inserted.insertedId);
 
       const response = await request(app)
         .get('/api/activities')
@@ -353,6 +353,8 @@ describe('Activity Integration Tests', () => {
         .set('Authorization', `Bearer ${authToken1}`)
         .send(newActivity)
         .expect(201);
+
+      tracker.track('Activity', response.body.id);
 
       expect(response.body).toHaveProperty('id');
       expect(response.body.title).toBe('Nova Prova');
@@ -415,13 +417,13 @@ describe('Activity Integration Tests', () => {
 
   describe('PUT /api/activities/:id', () => {
     test('should return 400 when updating activity with non-existent subject (FK validation)', async () => {
-      const activity = await Activity.create({
+      const activity = tracker.track('Activity', await Activity.create({
         title: 'Atividade para Update FK',
         type: 'exam',
         date: new Date('2025-12-30'),
         subject: testSubject._id,
         student: testStudent1._id,
-      });
+      }));
 
       const response = await request(app)
         .put(`/api/activities/${activity._id}`)
@@ -447,6 +449,8 @@ describe('Activity Integration Tests', () => {
         })
         .expect(201);
 
+      tracker.track('Activity', created.body.id);
+
       expect(created.body.subject).toBe('Programação Web');
 
       // Persistida sem dono (student=null)
@@ -466,13 +470,13 @@ describe('Activity Integration Tests', () => {
 
     test('aluno NÃO matriculado não vê a atividade da turma', async () => {
       // student2 não está matriculado em testSubject
-      await Activity.create({
+      tracker.track('Activity', await Activity.create({
         title: 'Aula Extra da Turma',
         type: 'assignment',
         date: new Date('2025-12-23'),
         subject: testSubject._id,
         student: null,
-      });
+      }));
 
       const list = await request(app)
         .get('/api/activities')
@@ -485,13 +489,13 @@ describe('Activity Integration Tests', () => {
     });
 
     test('aluno não pode deletar atividade da turma (403)', async () => {
-      const classActivity = await Activity.create({
+      const classActivity = tracker.track('Activity', await Activity.create({
         title: 'Atividade da Turma Protegida',
         type: 'exam',
         date: new Date('2025-12-24'),
         subject: testSubject._id,
         student: null,
-      });
+      }));
 
       await request(app)
         .delete(`/api/activities/${classActivity._id}`)
@@ -500,13 +504,13 @@ describe('Activity Integration Tests', () => {
     });
 
     test('professor pode deletar atividade da turma', async () => {
-      const classActivity = await Activity.create({
+      const classActivity = tracker.track('Activity', await Activity.create({
         title: 'Atividade da Turma Removível',
         type: 'exam',
         date: new Date('2025-12-25'),
         subject: testSubject._id,
         student: null,
-      });
+      }));
 
       await request(app)
         .delete(`/api/activities/${classActivity._id}`)

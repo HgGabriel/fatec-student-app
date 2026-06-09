@@ -60,10 +60,20 @@ export function HeaderRight() {
         {({ pressed }) => (
           <View style={{ transform: [{ scale: pressed ? 0.92 : 1 }] }}>
             {student?.profilePhoto ? (
-              <View className="h-10 w-10 items-center justify-center rounded-full border-2 border-primary bg-card">
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  overflow: 'hidden',
+                  borderWidth: 2,
+                  borderColor: colors[colorScheme ?? 'light'].primary,
+                }}
+              >
                 <Image
                   source={{ uri: student.profilePhoto }}
-                  className="h-[32px] w-[32px] rounded-full"
+                  style={{ width: 40, height: 40 }}
+                  contentFit="cover"
                 />
               </View>
             ) : firstLetter ? (
@@ -71,7 +81,14 @@ export function HeaderRight() {
                 colors={isDark ? ['#dc2626', '#7f1d1d'] : ['#f87171', '#B20000']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                className="h-10 w-10 items-center justify-center rounded-full border border-border/50"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  overflow: 'hidden',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <Text className="text-base font-bold text-white tracking-wider">
                   {firstLetter}

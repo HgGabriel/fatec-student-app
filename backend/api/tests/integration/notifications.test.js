@@ -19,11 +19,14 @@ const User = require('../../models/User');
 const NotificationToken = require('../../models/NotificationToken');
 const { jwtSecret } = require('../../config/auth');
 const notificationRoutes = require('../../routes/notificationRoutes');
+const TestTracker = require('./tracker');
 
 // Create Express app for testing
 const app = express();
 app.use(express.json());
 app.use('/api/notifications', notificationRoutes);
+
+const tracker = new TestTracker();
 
 describe('Notification Integration Tests', () => {
   let testUser1;
@@ -41,32 +44,30 @@ describe('Notification Integration Tests', () => {
   });
 
   afterAll(async () => {
-    await User.deleteMany({});
-    await NotificationToken.deleteMany({});
+    await tracker.cleanup();
     await mongoose.connection.close();
   });
 
   beforeEach(async () => {
-    await User.deleteMany({});
-    await NotificationToken.deleteMany({});
+    await tracker.cleanup();
 
-    testUser1 = await User.create({
+    testUser1 = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '11144477735',
       senha: 'senha123',
       ra: '0050482311001',
       nome: 'João Silva Santos',
       email: 'joao.santos@fatec.sp.gov.br',
-    });
+    }));
 
-    testUser2 = await User.create({
+    testUser2 = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '52998224725',
       senha: 'senha123',
       ra: '0050482311002',
       nome: 'Maria Oliveira',
       email: 'maria.oliveira@fatec.sp.gov.br',
-    });
+    }));
 
     authToken1 = jwt.sign(
       { user: { id: testUser1._id.toString(), role: testUser1.role } },
@@ -89,6 +90,7 @@ describe('Notification Integration Tests', () => {
         .send({ expoPushToken: 'ExponentPushToken[abc123]' })
         .expect(201);
 
+      tracker.track('NotificationToken', response.body.token.id);
       expect(response.body.token).toHaveProperty('id');
       expect(response.body.token.expoPushToken).toBe('ExponentPushToken[abc123]');
     });
@@ -100,6 +102,7 @@ describe('Notification Integration Tests', () => {
         .send({ expoPushToken: 'ExpoPushToken[xyz789]' })
         .expect(201);
 
+      tracker.track('NotificationToken', response.body.token.id);
       expect(response.body.token.expoPushToken).toBe('ExpoPushToken[xyz789]');
     });
 
@@ -125,11 +128,12 @@ describe('Notification Integration Tests', () => {
 
     test('should be idempotent — re-registering same token updates it', async () => {
       // First registration
-      await request(app)
+      const res1 = await request(app)
         .post('/api/notifications/register')
         .set('Authorization', `Bearer ${authToken1}`)
         .send({ expoPushToken: 'ExponentPushToken[idempotent]', deviceId: 'device1' })
         .expect(201);
+      tracker.track('NotificationToken', res1.body.token.id);
 
       // Second registration with same token
       const response = await request(app)
@@ -137,6 +141,7 @@ describe('Notification Integration Tests', () => {
         .set('Authorization', `Bearer ${authToken1}`)
         .send({ expoPushToken: 'ExponentPushToken[idempotent]', deviceId: 'device1-updated' })
         .expect(201);
+      tracker.track('NotificationToken', response.body.token.id);
 
       // Should have only one token in DB
       const count = await NotificationToken.countDocuments({
@@ -148,11 +153,12 @@ describe('Notification Integration Tests', () => {
 
     test('B1: should return 409 when trying to hijack another user token', async () => {
       // User 1 registers a token
-      await request(app)
+      const res1 = await request(app)
         .post('/api/notifications/register')
         .set('Authorization', `Bearer ${authToken1}`)
         .send({ expoPushToken: 'ExponentPushToken[stolen]' })
         .expect(201);
+      tracker.track('NotificationToken', res1.body.token.id);
 
       // User 2 tries to register the same token — should be rejected
       const response = await request(app)
@@ -165,32 +171,34 @@ describe('Notification Integration Tests', () => {
     });
 
     test('should allow same user to register multiple tokens (multi-device)', async () => {
-      await request(app)
+      const res1 = await request(app)
         .post('/api/notifications/register')
         .set('Authorization', `Bearer ${authToken1}`)
         .send({ expoPushToken: 'ExponentPushToken[device1]', deviceId: 'phone' })
         .expect(201);
+      tracker.track('NotificationToken', res1.body.token.id);
 
-      await request(app)
+      const res2 = await request(app)
         .post('/api/notifications/register')
         .set('Authorization', `Bearer ${authToken1}`)
         .send({ expoPushToken: 'ExponentPushToken[device2]', deviceId: 'tablet' })
         .expect(201);
+      tracker.track('NotificationToken', res2.body.token.id);
 
       const count = await NotificationToken.countDocuments({ user: testUser1._id });
       expect(count).toBe(2);
     });
 
     test('B4: should return 400 if user was deleted', async () => {
-      // Create a token for a user ID that will be deleted
-      const deletedUser = await User.create({
+      // Create a user ID that will be deleted
+      const deletedUser = tracker.track('User', await User.create({
         role: 'aluno',
         cpf: '98765432100',
         senha: 'senha123',
         ra: '0050482311003',
         nome: 'Pedro Deletado',
         email: 'pedro.deletado@fatec.sp.gov.br',
-      });
+      }));
 
       const deletedToken = jwt.sign(
         { user: { id: deletedUser._id.toString(), role: deletedUser.role } },
@@ -222,6 +230,7 @@ describe('Notification Integration Tests', () => {
         .expect(201);
 
       const tokenId = registerRes.body.token.id;
+      tracker.track('NotificationToken', tokenId);
 
       // Delete it
       await request(app)
@@ -243,6 +252,7 @@ describe('Notification Integration Tests', () => {
         .expect(201);
 
       const tokenId = registerRes.body.token.id;
+      tracker.track('NotificationToken', tokenId);
 
       // User 2 tries to delete it — should fail
       await request(app)

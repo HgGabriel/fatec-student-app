@@ -6,6 +6,9 @@ const Course = require('../../models/Course');
 const Subject = require('../../models/Subject');
 const User = require('../../models/User');
 const { jwtSecret } = require('../../config/auth');
+const TestTracker = require('./tracker');
+
+const tracker = new TestTracker();
 
 describe('Course API Tests', () => {
   let authToken;
@@ -19,13 +22,13 @@ describe('Course API Tests', () => {
 
     // Criar usuário admin e gerar JWT para rotas protegidas
     await User.deleteMany({ cpf: '11144477735' });
-    const admin = await User.create({
+    const admin = tracker.track('User', await User.create({
       role: 'admin',
       cpf: '11144477735',
       senha: 'senha123',
       nome: 'Admin Teste',
       email: 'admin.teste@fatec.sp.gov.br',
-    });
+    }));
     authToken = jwt.sign(
       { user: { id: admin._id.toString(), role: 'admin' } },
       jwtSecret,
@@ -35,23 +38,20 @@ describe('Course API Tests', () => {
 
   afterAll(async () => {
     // Limpar e fechar conexão
-    await Course.deleteMany({});
-    await Subject.deleteMany({});
+    await tracker.cleanup();
     await User.deleteMany({ cpf: { $in: ['11144477735', '52998224725'] } });
     await mongoose.connection.close();
   });
 
   beforeEach(async () => {
     // Limpar dados antes de cada teste
-    await Course.deleteMany({});
-    await Subject.deleteMany({});
-    await User.deleteMany({ role: 'professor' });
+    await tracker.cleanup();
   });
 
   describe('GET /api/courses', () => {
     test('deve retornar todos os cursos', async () => {
       // Criar alguns cursos de teste
-      await Course.create([
+      tracker.track('Course', await Course.create([
         {
           nome: 'Análise e Desenvolvimento de Sistemas',
           codigo: 'ADS001',
@@ -66,7 +66,7 @@ describe('Course API Tests', () => {
           descricao: 'Curso de gestão',
           materias: []
         }
-      ]);
+      ]));
 
       const response = await request(app)
         .get('/api/courses')
@@ -117,6 +117,7 @@ describe('Course API Tests', () => {
 
       // Verificar se o curso foi salvo no banco
       const course = await Course.findOne({ codigo: 'ADS001' });
+      tracker.track('Course', course);
       expect(course).toBeTruthy();
       expect(course.nome).toBe(courseData.nome);
     });
@@ -157,22 +158,22 @@ describe('Course API Tests', () => {
 
     test('deve criar curso com matéria existente com sucesso', async () => {
       // Unificação role-based: professor é User com role="professor"
-      const professor = await User.create({
+      const professor = tracker.track('User', await User.create({
         role: 'professor',
         cpf: '52998224725',
         senha: 'senha123',
         nome: 'Prof. Carlos Lima',
         email: 'carlos.lima@fatec.sp.gov.br',
         departamento: 'Computação',
-      });
-      const subject = await Subject.create({
+      }));
+      const subject = tracker.track('Subject', await Subject.create({
         nome: 'Algoritmos e Estrutura de Dados',
         codigo: 'AED101',
         descricao: 'Fundamentos de algoritmos',
         cargaHoraria: 80,
         semestre: 1,
         professor: professor._id
-      });
+      }));
 
       const courseData = {
         nome: 'Tecnologia em Banco de Dados',
@@ -187,6 +188,10 @@ describe('Course API Tests', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .send(courseData)
         .expect(201);
+
+      // Verificar se o curso foi salvo no banco para trackear
+      const course = await Course.findOne({ codigo: 'TBD001' });
+      tracker.track('Course', course);
 
       expect(response.body.message).toBe('Curso criado com sucesso.');
     });
@@ -206,6 +211,10 @@ describe('Course API Tests', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .send(courseData)
         .expect(201);
+
+      // Trackear o curso criado
+      const course = await Course.findOne({ codigo: 'GE001' });
+      tracker.track('Course', course);
 
       // Tentar criar o mesmo curso novamente
       const response = await request(app)

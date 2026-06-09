@@ -20,11 +20,14 @@ const Subject = require('../../models/Subject');
 const { jwtSecret } = require('../../config/auth');
 const studentRoutes = require('../../routes/studentRoutes');
 const auth = require('../../middlewares/auth');
+const TestTracker = require('./tracker');
 
 // Create Express app for testing
 const app = express();
 app.use(express.json());
 app.use('/api/student', auth, studentRoutes);
+
+const tracker = new TestTracker();
 
 describe('Student Integration Tests', () => {
   let testStudent;
@@ -47,66 +50,62 @@ describe('Student Integration Tests', () => {
 
   afterAll(async () => {
     // Clean up and close connection
-    await User.deleteMany({});
-    await Course.deleteMany({});
-    await Subject.deleteMany({});
+    await tracker.cleanup();
     await mongoose.connection.close();
   });
 
   beforeEach(async () => {
     // Clear collections before each test
-    await User.deleteMany({});
-    await Course.deleteMany({});
-    await Subject.deleteMany({});
+    await tracker.cleanup();
 
     // Create test course
-    testCourse = await Course.create({
+    testCourse = tracker.track('Course', await Course.create({
       nome: 'Análise e Desenvolvimento de Sistemas',
       codigo: 'ADS',
       descricao: 'Curso de tecnologia focado em desenvolvimento de sistemas',
       duracao: 6,
       materias: [],
-    });
+    }));
 
     // Unificação role-based: professor é User com role="professor"
-    const prof1 = await User.create({
+    const prof1 = tracker.track('User', await User.create({
       role: 'professor',
       cpf: '52998224725',
       senha: 'senha123',
       nome: 'Prof. Dr. Carlos Mendes',
       email: 'carlos.mendes@fatec.sp.gov.br',
       departamento: 'Computação',
-    });
-    const prof2 = await User.create({
+    }));
+    const prof2 = tracker.track('User', await User.create({
       role: 'professor',
       cpf: '15350946056',
       senha: 'senha123',
       nome: 'Prof. Dra. Ana Silva',
       email: 'ana.silva@fatec.sp.gov.br',
       departamento: 'Computação',
-    });
+    }));
 
     // Create test subjects
-    testSubject1 = await Subject.create({
+    testSubject1 = tracker.track('Subject', await Subject.create({
       nome: 'Banco de Dados',
       codigo: 'BDD301',
       descricao: 'Disciplina sobre modelagem e gerenciamento de bancos de dados',
       cargaHoraria: 80,
       semestre: 3,
       professor: prof1._id,
-    });
+    }));
 
-    testSubject2 = await Subject.create({
+    testSubject2 = tracker.track('Subject', await Subject.create({
       nome: 'Programação Web',
       codigo: 'PWB401',
       descricao: 'Disciplina sobre desenvolvimento web com tecnologias modernas',
       cargaHoraria: 80,
       semestre: 4,
       professor: prof2._id,
-    });
+    }));
 
     // Create test student with grades and attendance
-    testStudent = await User.create({
+    testStudent = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '11144477735', // Valid CPF for testing
       senha: 'senha123',
@@ -143,7 +142,7 @@ describe('Student Integration Tests', () => {
           },
         },
       ],
-    });
+    }));
 
     // Generate JWT token for authentication
     const payload = {
@@ -289,7 +288,7 @@ describe('Student Integration Tests', () => {
 
     test('should handle student with no grades correctly', async () => {
       // Create student with no grades
-      const studentNoGrades = await User.create({
+      const studentNoGrades = tracker.track('User', await User.create({
         role: 'aluno',
         cpf: '52998224725', // Valid CPF for testing
         senha: 'senha123',
@@ -299,7 +298,7 @@ describe('Student Integration Tests', () => {
         curso: testCourse._id,
         fotoPerfil: '',
         materias: [],
-      });
+      }));
 
       const payload = {
         user: {
@@ -348,24 +347,24 @@ describe('Student Integration Tests', () => {
     });
 
     test('should return professor details with departamento and subjectsTaught', async () => {
-      const profUser = await User.create({
+      const profUser = tracker.track('User', await User.create({
         role: 'professor',
         cpf: '12345678909',
         senha: 'password123',
         nome: 'Professor Teste',
         email: 'prof.teste@fatec.sp.gov.br',
         departamento: 'Eletrônica',
-      });
+      }));
 
       // Subject lecionada por este professor
-      await Subject.create({
+      tracker.track('Subject', await Subject.create({
         nome: 'Eletrônica Digital',
         codigo: 'ELD201',
         descricao: 'Fundamentos de eletrônica digital',
         cargaHoraria: 60,
         semestre: 2,
         professor: profUser._id,
-      });
+      }));
 
       const response = await request(app)
         .get(`/api/student/${profUser._id}`)

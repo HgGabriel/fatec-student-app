@@ -16,6 +16,9 @@ const Course = require('../../models/Course');
 const studentRoutes = require('../../routes/studentRoutes');
 const authRoutes = require('../../routes/authRoutes');
 const authController = require('../../controllers/authController');
+const TestTracker = require('./tracker');
+
+const tracker = new TestTracker();
 
 // App para testes de rota protegida (auth já está nas rotas)
 const studentApp = express();
@@ -38,21 +41,19 @@ describe('Auth Security Tests', () => {
   });
 
   afterAll(async () => {
-    await User.deleteMany({});
-    await Course.deleteMany({});
+    await tracker.cleanup();
     await mongoose.connection.close();
   });
 
   beforeEach(async () => {
-    await User.deleteMany({});
-    await Course.deleteMany({});
-    await Course.create({
+    await tracker.cleanup();
+    tracker.track('Course', await Course.create({
       nome: 'Análise e Desenvolvimento de Sistemas',
       codigo: 'ADS',
       descricao: 'Curso de tecnologia',
       duracao: 6,
       materias: [],
-    });
+    }));
   });
 
   describe('(a) GET /api/student/all sem token', () => {
@@ -154,14 +155,14 @@ describe('Auth Security Tests', () => {
       const senhaPlana = 'Senha@Teste123';
 
       // Cria usuário; o pre-save hook do User model faz o hash da senha automaticamente
-      await User.create({
+      tracker.track('User', await User.create({
         nome: 'Aluno Positivo',
         cpf: validCPF,
         senha: senhaPlana,
         email: 'aluno.positivo@fatec.sp.gov.br',
         ra: '0001234567001',
         role: 'aluno',
-      });
+      }));
 
       // Login — authApp não recebeu requisições com validCPF nesta suite, contador zerado
       const loginRes = await request(authApp)

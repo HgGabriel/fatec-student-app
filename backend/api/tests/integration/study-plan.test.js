@@ -27,6 +27,7 @@ const NotificationToken = require('../../models/NotificationToken');
 const { jwtSecret } = require('../../config/auth');
 const studyPlanRoutes = require('../../routes/studyPlanRoutes');
 const internalRoutes = require('../../routes/internalRoutes');
+const TestTracker = require('./tracker');
 
 const INTERNAL_TOKEN = 'test-internal-token';
 
@@ -34,6 +35,8 @@ const app = express();
 app.use(express.json());
 app.use('/api/study-plans', studyPlanRoutes);
 app.use('/api/internal', internalRoutes);
+
+const tracker = new TestTracker();
 
 describe('StudyPlan + internal push Integration Tests', () => {
   let student1;
@@ -53,55 +56,49 @@ describe('StudyPlan + internal push Integration Tests', () => {
   });
 
   afterAll(async () => {
-    await StudyPlan.deleteMany({});
-    await Subject.deleteMany({});
-    await User.deleteMany({});
-    await NotificationToken.deleteMany({});
+    await tracker.cleanup();
     await mongoose.connection.close();
   });
 
   beforeEach(async () => {
-    await StudyPlan.deleteMany({});
-    await Subject.deleteMany({});
-    await User.deleteMany({});
-    await NotificationToken.deleteMany({});
+    await tracker.cleanup();
     axios.post.mockReset();
 
-    professor = await User.create({
+    professor = tracker.track('User', await User.create({
       role: 'professor',
       cpf: '11144477735',
       senha: 'senha123',
       nome: 'Prof. Tester',
       email: 'prof.tester@fatec.sp.gov.br',
       departamento: 'Informática',
-    });
+    }));
 
-    student1 = await User.create({
+    student1 = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '52998224725',
       senha: 'senha123',
       ra: '0050482311001',
       nome: 'João Silva Santos',
       email: 'joao.santos@fatec.sp.gov.br',
-    });
+    }));
 
-    student2 = await User.create({
+    student2 = tracker.track('User', await User.create({
       role: 'aluno',
       cpf: '98765432100',
       senha: 'senha123',
       ra: '0050482311002',
       nome: 'Maria Oliveira',
       email: 'maria.oliveira@fatec.sp.gov.br',
-    });
+    }));
 
-    subject = await Subject.create({
+    subject = tracker.track('Subject', await Subject.create({
       nome: 'Algoritmos',
       codigo: 'ALG101',
       descricao: 'Fundamentos de algoritmos',
       cargaHoraria: 60,
       professor: professor._id,
       semestre: 1,
-    });
+    }));
 
     authToken1 = jwt.sign(
       { user: { id: student1._id.toString(), role: student1.role } },
@@ -110,8 +107,8 @@ describe('StudyPlan + internal push Integration Tests', () => {
     );
   });
 
-  function makePlan(student, overrides = {}) {
-    return StudyPlan.create({
+  async function makePlan(student, overrides = {}) {
+    return tracker.track('StudyPlan', await StudyPlan.create({
       student: student._id,
       subject: subject._id,
       status: 'ATENCAO',
@@ -122,7 +119,7 @@ describe('StudyPlan + internal push Integration Tests', () => {
       snapshot: { media: 4.5, frequencia: 75, faltas: 5, aulasTotais: 20 },
       modeloIA: 'gemini-test',
       ...overrides,
-    });
+    }));
   }
 
   describe('GET /api/study-plans', () => {
@@ -225,6 +222,7 @@ describe('StudyPlan + internal push Integration Tests', () => {
 
       // Persistido e escopado ao aluno autenticado
       const saved = await StudyPlan.find({ student: student1._id });
+      tracker.track('StudyPlan', saved);
       expect(saved).toHaveLength(1);
       expect(saved[0].student.toString()).toBe(student1._id.toString());
     });
@@ -284,10 +282,10 @@ describe('StudyPlan + internal push Integration Tests', () => {
     });
 
     test('200 e envia push rico com title/body e data normalizado (type=study_plan, refId)', async () => {
-      await NotificationToken.create({
+      tracker.track('NotificationToken', await NotificationToken.create({
         user: student1._id,
         expoPushToken: 'ExponentPushToken[abc123]',
-      });
+      }));
 
       await request(app)
         .post('/api/internal/notifications/push')
