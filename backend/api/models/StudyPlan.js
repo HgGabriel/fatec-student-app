@@ -40,7 +40,7 @@ const studyPlanSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["ATENCAO", "CRITICO"],
+    enum: ["ATENCAO", "CRITICO", "OK"],
     required: true,
   },
   diagnostico: { type: String, required: true, trim: true },
