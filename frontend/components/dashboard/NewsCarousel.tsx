@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowRight, ArrowUpRight, Calendar, Clock } from 'lucide-react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import Carousel, { Pagination } from 'react-native-reanimated-carousel';
+import { router } from 'expo-router';
 import { BREAKPOINTS } from '@/constants/breakpoints';
 import { NEWS_ITEMS } from '@/mocks/newsItems';
 import type { NewsItem } from '@/mocks/newsItems';
@@ -30,12 +31,20 @@ const FeaturedHighlightCard = memo(function FeaturedHighlightCard({
   height = 420,
   isMobile = false,
 }: FeaturedHighlightCardProps) {
+  const handlePress = () => {
+    router.push({
+      pathname: '/(app)/noticia/[id]',
+      params: { id: item.id },
+    });
+  };
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Destaque Principal: ${item.subtitle} - ${item.title}`}
       accessibilityHint="Toque para ler a matéria completa"
       style={{ height, width: '100%' }}
+      onPress={handlePress}
     >
       {({ pressed }) => (
         <View 
@@ -157,12 +166,20 @@ interface ListNewsCardProps {
 }
 
 const ListNewsCard = memo(function ListNewsCard({ item }: ListNewsCardProps) {
+  const handlePress = () => {
+    router.push({
+      pathname: '/(app)/noticia/[id]',
+      params: { id: item.id },
+    });
+  };
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Notícia: ${item.subtitle} - ${item.title}`}
       accessibilityHint="Toque para ler esta matéria"
       className="w-full"
+      onPress={handlePress}
     >
       {({ pressed }) => (
         <View 

@@ -56,12 +56,15 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
         <Text style={{ flex: COL.subject }} className={HEADER_CLASS}>
           Disciplina
         </Text>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
         <Text style={{ flex: COL.progress }} className={`${HEADER_CLASS} text-center`}>
           Progresso
         </Text>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
         <Text style={{ flex: COL.status }} className={`${HEADER_CLASS} text-center`}>
           Status
         </Text>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
         <Pressable
           onPress={() => setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'))}
           style={{ flex: COL.budget }}
@@ -80,16 +83,13 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
         const pres = attendancePresentation(status.level);
         const budget = absenceBudget(attendance);
         const budgetLabel = attendanceBudgetLabel(attendance);
-        const isDanger = status.level === 'danger';
         const isLast = i === rows.length - 1;
 
         return (
           <Pressable
             key={item.subject.code}
             onPress={() => goToDetail(item.subject.code)}
-            className={`flex-row items-center py-4 ${isLast ? '' : 'border-b border-border/30'} ${
-              isDanger ? 'bg-red-50' : ''
-            } hover:bg-muted/30`}>
+            className={`flex-row items-center py-4 ${isLast ? '' : 'border-b border-border/30'} hover:bg-muted/30`}>
             {/* Disciplina */}
             <View style={{ flex: COL.subject }} className="pr-3">
               <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
@@ -99,6 +99,8 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
                 {item.professor}
               </Text>
             </View>
+
+            <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
 
             {/* Progresso (donut) */}
             <View style={{ flex: COL.progress }} className="items-center">
@@ -111,12 +113,16 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
               />
             </View>
 
+            <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
+
             {/* Status */}
             <View style={{ flex: COL.status }} className="items-center">
               <View className={`rounded-full px-2.5 py-1 ${pres.bgClass}`}>
                 <Text className={`text-[11px] font-bold ${pres.textClass}`}>{pres.label}</Text>
               </View>
             </View>
+
+            <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
 
             {/* Gestão de Faltas (margem consumida) */}
             <View style={{ flex: COL.budget }} className="pr-3">
@@ -152,11 +158,22 @@ export function AttendanceTableSkeleton() {
   return (
     <View className="overflow-hidden rounded-2xl border border-border/40 bg-card px-4">
       <View className="flex-row items-center border-b border-border/40 pb-2 pt-3">
-        {Object.values(COL).map((flex, i) => (
-          <View key={i} style={{ flex }} className="pr-3">
-            <Skeleton className="h-3 w-16 rounded" />
-          </View>
-        ))}
+        <View style={{ flex: COL.subject }} className="pr-3">
+          <Skeleton className="h-3 w-16 rounded" />
+        </View>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
+        <View style={{ flex: COL.progress }} className="pr-3 items-center">
+          <Skeleton className="h-3 w-16 rounded" />
+        </View>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
+        <View style={{ flex: COL.status }} className="pr-3 items-center">
+          <Skeleton className="h-3 w-16 rounded" />
+        </View>
+        <View className="mx-3 h-4 w-[1px] bg-border/70" />
+        <View style={{ flex: COL.budget }} className="pr-3">
+          <Skeleton className="h-3 w-16 rounded" />
+        </View>
+        <View style={{ flex: COL.chevron }} />
       </View>
       {Array.from({ length: 5 }).map((_, i) => (
         <View key={i} className="flex-row items-center border-b border-border/30 py-4">
@@ -164,12 +181,15 @@ export function AttendanceTableSkeleton() {
             <Skeleton className="h-4 w-3/4 rounded" />
             <Skeleton className="h-3 w-1/2 rounded" />
           </View>
+          <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
           <View style={{ flex: COL.progress }} className="items-center">
             <Skeleton className="h-11 w-11 rounded-full" />
           </View>
+          <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
           <View style={{ flex: COL.status }} className="items-center">
             <Skeleton className="h-6 w-16 rounded-full" />
           </View>
+          <View className="mx-3 h-8 w-[1px] bg-border/55 self-center" />
           <View style={{ flex: COL.budget }} className="gap-2 pr-3">
             <Skeleton className="h-3 w-full rounded" />
             <Skeleton className="h-2 w-full rounded-full" />
