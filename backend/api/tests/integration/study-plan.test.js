@@ -227,6 +227,38 @@ describe('StudyPlan + internal push Integration Tests', () => {
       expect(saved[0].student.toString()).toBe(student1._id.toString());
     });
 
+    test('cria plano com status=OK quando o desempenho do aluno é bom', async () => {
+      await User.findByIdAndUpdate(student1._id, {
+        materias: [
+          {
+            materia: subject._id,
+            notas: { P1: 8, P2: 9 },
+            presenca: { aulasTotais: 20, faltas: 0 },
+          },
+        ],
+      });
+
+      const res = await request(app)
+        .post('/api/study-plans')
+        .set('Authorization', `Bearer ${authToken1}`)
+        .send(validBody)
+        .expect(201);
+
+      expect(res.body.geradoPor).toBe('manual');
+      expect(res.body.status).toBe('OK');
+      expect(res.body.snapshot).toMatchObject({
+        media: 8.5,
+        frequencia: 100,
+        faltas: 0,
+        aulasTotais: 20,
+      });
+
+      const saved = await StudyPlan.find({ student: student1._id });
+      tracker.track('StudyPlan', saved);
+      expect(saved).toHaveLength(1);
+      expect(saved[0].status).toBe('OK');
+    });
+
     test('403 quando o aluno não está matriculado na disciplina', async () => {
       // student1 sem materias
       await request(app)

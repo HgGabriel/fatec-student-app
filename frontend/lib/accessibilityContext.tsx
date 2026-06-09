@@ -41,7 +41,6 @@ export interface A11yPrefs {
   focusVisible: boolean; // web
   libras: boolean; // web
   haptics: boolean; // mobile
-  followSystemFontScale: boolean; // mobile (allowFontScaling)
 }
 
 const DEFAULT_PREFS: A11yPrefs = {
@@ -50,7 +49,6 @@ const DEFAULT_PREFS: A11yPrefs = {
   focusVisible: false,
   libras: false,
   haptics: true,
-  followSystemFontScale: true,
 };
 
 interface A11yContextValue extends A11yPrefs {
@@ -84,7 +82,7 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
 
   // 2. Aplica efeitos colaterais sempre que as preferências mudarem
   useEffect(() => {
-    setCurrentFontScale(FONT_SCALE_FACTORS[prefs.fontScale], prefs.followSystemFontScale);
+    setCurrentFontScale(FONT_SCALE_FACTORS[prefs.fontScale]);
     setHapticsEnabled(prefs.haptics);
 
     if (Platform.OS === 'web' && typeof document !== 'undefined') {

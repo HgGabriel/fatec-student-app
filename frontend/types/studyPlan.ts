@@ -3,7 +3,7 @@
  * Espelha o schema em `backend/api/models/StudyPlan.js`.
  */
 
-export type StudyPlanStatus = 'ATENCAO' | 'CRITICO';
+export type StudyPlanStatus = 'ATENCAO' | 'CRITICO' | 'OK';
 
 export interface StudyPlanAcao {
   descricao: string;

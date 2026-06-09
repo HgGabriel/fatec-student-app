@@ -548,18 +548,6 @@ export default function PerfilScreen() {
                         }}
                         mutedColor={colors[scheme].mutedForeground}
                       />
-                      <View className="h-px w-full bg-border/40" />
-                      <ToggleRow
-                        Icon={Smartphone}
-                        title="Acompanhar fonte do sistema"
-                        description="Respeita o tamanho de fonte definido nas configurações do aparelho."
-                        checked={a11y.followSystemFontScale}
-                        onCheckedChange={(v) => {
-                          a11y.setPref('followSystemFontScale', v);
-                          triggerHaptic();
-                        }}
-                        mutedColor={colors[scheme].mutedForeground}
-                      />
                     </>
                   )}
                 </View>

@@ -107,7 +107,7 @@ Edite `frontend/.env` e troque a URL local pela URL do backend publicado na Etap
 ```env
 EXPO_PUBLIC_API_URL=https://seu-app-backend.onrender.com
 EXPO_PUBLIC_GEMINI_API_KEY=...
-EXPO_PUBLIC_GEMINI_MODEL=gemini-2.5-flash-lite
+EXPO_PUBLIC_GEMINI_MODEL=gemini-3.5-flash
 ```
 
 > Como as variáveis usam o prefixo `EXPO_PUBLIC_`, elas são embutidas no bundle **no momento do build**. Defina-as antes de buildar. Para que o EAS as use na nuvem, registre-as também como variáveis de ambiente do projeto: `eas env:create` (ou no painel expo.dev → Project → Environment Variables, perfil `preview`/`production`).

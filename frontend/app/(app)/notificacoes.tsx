@@ -1,6 +1,6 @@
 import { View, Text, ActivityIndicator, RefreshControl, Pressable } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { Bell, AlertCircle, AlertTriangle } from 'lucide-react-native';
+import { Bell, AlertCircle, AlertTriangle, CheckCircle2 } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import { useCallback } from 'react';
 import { useRouter } from 'expo-router';
@@ -10,7 +10,9 @@ import { StudyPlan } from '@/types/studyPlan';
 import { colors } from '@/lib/colors';
 
 function statusLabel(status: StudyPlan['status']): string {
-  return status === 'CRITICO' ? 'Crítico' : 'Atenção';
+  if (status === 'CRITICO') return 'Crítico';
+  if (status === 'ATENCAO') return 'Atenção';
+  return 'Bom';
 }
 
 function formatDate(iso: string): string {
@@ -26,6 +28,7 @@ function formatDate(iso: string): string {
 
 function StudyPlanItem({ item, onPress }: { item: StudyPlan; onPress: () => void }) {
   const isCritical = item.status === 'CRITICO';
+  const isOk = item.status === 'OK';
   const unread = item.lidoEm === null;
 
   return (
@@ -34,10 +37,12 @@ function StudyPlanItem({ item, onPress }: { item: StudyPlan; onPress: () => void
       className="mb-3 flex-row gap-3 rounded-2xl border border-border/50 bg-card p-4 active:opacity-70">
       <View
         className={`h-10 w-10 items-center justify-center rounded-full ${
-          isCritical ? 'bg-red-100' : 'bg-amber-100'
+          isCritical ? 'bg-red-100' : isOk ? 'bg-green-100' : 'bg-amber-100'
         }`}>
         {isCritical ? (
           <AlertCircle size={20} color="#dc2626" />
+        ) : isOk ? (
+          <CheckCircle2 size={20} color="#15803d" />
         ) : (
           <AlertTriangle size={20} color="#d97706" />
         )}
@@ -57,9 +62,9 @@ function StudyPlanItem({ item, onPress }: { item: StudyPlan; onPress: () => void
 
         <View className="flex-row items-center gap-2">
           <View
-            className={`rounded-full px-2 py-0.5 ${isCritical ? 'bg-red-100' : 'bg-amber-100'}`}>
+            className={`rounded-full px-2 py-0.5 ${isCritical ? 'bg-red-100' : isOk ? 'bg-green-100' : 'bg-amber-100'}`}>
             <Text
-              className={`text-xs font-bold ${isCritical ? 'text-red-700' : 'text-amber-700'}`}>
+              className={`text-xs font-bold ${isCritical ? 'text-red-700' : isOk ? 'text-green-700' : 'text-amber-700'}`}>
               {statusLabel(item.status)}
             </Text>
           </View>

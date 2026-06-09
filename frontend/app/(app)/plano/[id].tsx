@@ -41,6 +41,7 @@ export default function PlanoScreen() {
   }
 
   const isCritical = studyPlan.status === 'CRITICO';
+  const isOk = studyPlan.status === 'OK';
   const { snapshot } = studyPlan;
 
   return (
@@ -53,10 +54,12 @@ export default function PlanoScreen() {
         <View className="mb-3 flex-row items-center gap-3">
           <View
             className={`h-12 w-12 items-center justify-center rounded-full ${
-              isCritical ? 'bg-red-100' : 'bg-amber-100'
+              isCritical ? 'bg-red-100' : isOk ? 'bg-green-100' : 'bg-amber-100'
             }`}>
             {isCritical ? (
               <AlertCircle size={24} color="#dc2626" />
+            ) : isOk ? (
+              <CheckCircle2 size={24} color="#15803d" />
             ) : (
               <AlertTriangle size={24} color="#d97706" />
             )}
