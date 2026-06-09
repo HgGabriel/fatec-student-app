@@ -21,10 +21,26 @@ const WIDGET_MARKUP = `
   </div>
 `;
 
+// Guard para evitar dupla inicialização (React Strict Mode executa effects duas
+// vezes em dev; sem o guard, dois `new VLibras.Widget()` quebram o widget).
+let widgetInitialized = false;
+
 function initWidget() {
-  if (window.VLibras) {
-    // eslint-disable-next-line no-new
+  if (!window.VLibras || widgetInitialized) return;
+  widgetInitialized = true;
+  try {
     new window.VLibras.Widget(APP_URL);
+    
+    // Se o documento já foi carregado (o que é comum em SPAs), o evento window.onload
+    // não será disparado novamente pelo navegador. Como o script do VLibras assina
+    // window.onload para inicializar o player, forçamos a execução manualmente.
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      if (typeof window.onload === 'function') {
+        window.onload(new Event('load'));
+      }
+    }
+  } catch (err) {
+    console.error('[VLibrasWidget.web] Erro ao instanciar window.VLibras.Widget:', err);
   }
 }
 
@@ -36,22 +52,33 @@ function inject() {
   container.innerHTML = WIDGET_MARKUP;
   document.body.appendChild(container);
 
-  const existingScript = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
   if (window.VLibras) {
     initWidget();
-  } else if (!existingScript) {
+    return;
+  }
+
+  const existingScript = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
+  if (!existingScript) {
     const script = document.createElement('script');
     script.id = SCRIPT_ID;
     script.src = PLUGIN_SRC;
-    script.onload = initWidget;
+    script.addEventListener('load', () => {
+      initWidget();
+    }, { once: true });
+    script.addEventListener('error', () => {
+      console.error('[VLibras] Falha ao carregar o plugin. URL:', PLUGIN_SRC);
+    }, { once: true });
     document.body.appendChild(script);
   } else {
-    existingScript.addEventListener('load', initWidget, { once: true });
+    existingScript.addEventListener('load', () => {
+      initWidget();
+    }, { once: true });
   }
 }
 
 function remove() {
   document.getElementById(CONTAINER_ID)?.remove();
+  widgetInitialized = false;
 }
 
 export default function VLibrasWidget({ enabled }: { enabled: boolean }) {

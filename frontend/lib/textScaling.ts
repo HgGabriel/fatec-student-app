@@ -16,15 +16,10 @@
  */
 import { rem } from 'nativewind';
 
-// Base atual (14 no nativo, font-size computado da raiz no web). Capturada uma
-// única vez, antes de qualquer alteração, para multiplicar pelo fator escolhido.
-const BASE_REM = (() => {
-  try {
-    return rem.get() || 16;
-  } catch {
-    return 16;
-  }
-})();
+// Base fixa: 14px (default nativo do css-interop com inlineRem: false).
+// No web, rem.set() também atualiza document.documentElement.style.fontSize,
+// então o valor absoluto aqui só importa para o nativo.
+const BASE_REM = 14;
 
 export function setCurrentFontScale(scale: number) {
   try {
