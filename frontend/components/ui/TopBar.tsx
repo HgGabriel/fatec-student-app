@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
@@ -15,6 +15,8 @@ const ROW_TOP_HEIGHT = 56;
 
 export function TopBar() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
   const { config } = useTopBarState();
   const { colorScheme } = useColorScheme();
   const iconColor = colors[colorScheme ?? 'light'].foreground;
@@ -27,6 +29,7 @@ export function TopBar() {
       className="bg-card border-b border-border/40"
       style={{
         paddingTop: insets.top,
+        marginBottom: isDesktop ? 24 : 0,
         shadowColor: '#000000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: colorScheme === 'dark' ? 0.25 : 0.04,
