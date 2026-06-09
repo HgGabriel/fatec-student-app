@@ -1,33 +1,52 @@
 import { View, Text } from 'react-native';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react-native';
+import {
+  Award,
+  AlertTriangle,
+  CheckCircle2,
+  Circle,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { Student, SubjectData } from '@/types/student';
 import { subjectAverage, gradeStatus, PASSING_GRADE } from '@/lib/academicStatus';
+import { MetricRow, fmt1 } from '@/components/ui/MetricRow';
+import { colors } from '@/lib/colors';
 
 interface GradesSummaryProps {
   student: Student;
 }
 
-/** Métrica numérica de uma coluna do resumo. */
-function Metric({ label, value, valueClass }: { label: string; value: string; valueClass: string }) {
+const isActive = (s: SubjectData) => s.status === undefined || s.status === 'ativo';
+
+/** Stat compacto da faixa de distribuição: ícone colorido + contagem + rótulo. */
+function DistributionStat({
+  icon: Icon,
+  color,
+  count,
+  label,
+}: {
+  icon: LucideIcon;
+  color: string;
+  count: number;
+  label: string;
+}) {
   return (
-    <View className="flex-1 items-center">
-      <Text className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-        {label}
+    <View className="flex-row items-center gap-1.5">
+      <Icon size={14} color={color} />
+      <Text className="text-xs text-muted-foreground">
+        <Text className="font-bold text-foreground">{count}</Text> {label}
       </Text>
-      <Text className={`mt-1 text-2xl font-bold ${valueClass}`}>{value}</Text>
     </View>
   );
 }
 
-const isActive = (s: SubjectData) => s.status === undefined || s.status === 'ativo';
-
 /**
- * Cabeçalho-resumo enxuto da tela de Notas: média geral, disciplinas em risco e
- * concluídas, mais uma linha de destaque (pior se houver risco, senão melhor).
+ * Cabeçalho-resumo da tela de Notas: a Média Geral como métrica-herói (barra +
+ * marcador da linha de aprovação 6,0), a distribuição das disciplinas e uma
+ * linha de destaque acionável (pior se houver risco, senão melhor).
  *
- * Risco aqui é medido SÓ por nota (`gradeStatus`), de propósito, para casar com os
- * badges dos cards desta tela — diferente do StatsRow do dashboard, que considera
- * nota OU frequência via `summarizeStudent`.
+ * Reaproveita o `MetricRow` do Resumo Acadêmico (perfil) para manter o mesmo
+ * vocabulário visual. Risco aqui é medido SÓ por nota (`gradeStatus`), de
+ * propósito, para casar com os badges dos cards/tabela desta tela.
  */
 export function GradesSummary({ student }: GradesSummaryProps) {
   const subjects = student.subjects ?? [];
@@ -36,6 +55,7 @@ export function GradesSummary({ student }: GradesSummaryProps) {
 
   const atRisk = active.filter((s) => gradeStatus(subjectAverage(s.grades)).level === 'danger');
   const graded = active.filter((s) => subjectAverage(s.grades) > 0);
+  const inProgress = active.length - graded.length;
 
   const worst = atRisk.reduce<SubjectData | null>((acc, s) => {
     if (acc === null) return s;
@@ -47,34 +67,79 @@ export function GradesSummary({ student }: GradesSummaryProps) {
     return subjectAverage(s.grades) > subjectAverage(acc.grades) ? s : acc;
   }, null);
 
-  const gradeStyle = gradeStatus(student.averageGrade);
+  const avg = student.averageGrade;
+  const gradeStyle = gradeStatus(avg);
   const riskCount = atRisk.length;
   const highlight = riskCount > 0 ? worst : best;
 
+  // Microcópia acionável: o que a média realmente significa para o aluno.
+  const gradeCaption =
+    avg <= 0
+      ? 'Nenhuma nota lançada'
+      : gradeStyle.level === 'danger'
+        ? 'Abaixo da média mínima'
+        : gradeStyle.level === 'warning'
+          ? 'No limite da aprovação'
+          : `${fmt1(avg - PASSING_GRADE)} acima do mínimo`;
+
   return (
-    <View className="mb-5 rounded-2xl border border-border/40 bg-card p-4 shadow-sm">
-      <View className="flex-row items-center">
-        <Metric
-          label="Média Geral"
-          value={student.averageGrade.toFixed(1)}
-          valueClass={gradeStyle.textClass}
+    <View className="mb-5 rounded-3xl border border-border/40 bg-card p-6 shadow-sm">
+      {/* Cabeçalho com veredito da tela */}
+      <View className="mb-5 flex-row items-center justify-between">
+        <Text className="text-lg font-bold text-foreground">Visão Geral</Text>
+
+        <View
+          className={`flex-row items-center gap-1.5 rounded-full px-3 py-1 ${
+            riskCount === 0 ? 'bg-emerald-100' : 'bg-red-100'
+          }`}>
+          {riskCount === 0 ? (
+            <CheckCircle2 size={13} color="#10b981" />
+          ) : (
+            <AlertTriangle size={13} color={colors.light.destructive} />
+          )}
+          <Text className={`text-xs font-bold ${riskCount === 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+            {riskCount === 0 ? 'Tudo em dia' : `${riskCount} em risco`}
+          </Text>
+        </View>
+      </View>
+
+      {/* Métrica-herói: Média Geral contextualizada pela linha de aprovação (6,0) */}
+      <MetricRow
+        icon={Award}
+        label="Média Geral"
+        value={fmt1(avg)}
+        valueSuffix=" /10"
+        valueColor={gradeStyle.level === 'ok' ? colors.light.foreground : gradeStyle.colorHex}
+        barColor={gradeStyle.colorHex}
+        fillPercent={(avg / 10) * 100}
+        thresholdPercent={(PASSING_GRADE / 10) * 100}
+        thresholdLabel={`mín. ${fmt1(PASSING_GRADE)}`}
+        caption={gradeCaption}
+        captionClass={gradeStyle.textClass}
+      />
+
+      <View className="my-4 h-px bg-border/40" />
+
+      {/* Distribuição das disciplinas (casa 1:1 com os badges da tabela) */}
+      <View className="flex-row flex-wrap items-center gap-x-5 gap-y-2">
+        <DistributionStat
+          icon={AlertTriangle}
+          color={colors.light.destructive}
+          count={riskCount}
+          label="em risco"
         />
-        <View className="h-10 w-px bg-border/60" />
-        <Metric
-          label="Em Risco"
-          value={String(riskCount)}
-          valueClass={riskCount > 0 ? 'text-red-600' : 'text-emerald-600'}
-        />
-        <View className="h-10 w-px bg-border/60" />
-        <Metric
-          label="Acima da Média"
-          value={String(aboveAverage)}
-          valueClass={aboveAverage > 0 ? 'text-emerald-600' : 'text-foreground'}
+        <DistributionStat icon={CheckCircle2} color="#10b981" count={aboveAverage} label="acima da média" />
+        <DistributionStat
+          icon={Circle}
+          color={colors.light.mutedForeground}
+          count={inProgress}
+          label="em progresso"
         />
       </View>
 
+      {/* Destaque acionável: nomeia a disciplina foco */}
       {highlight ? (
-        <View className="mt-3 flex-row items-center gap-2 border-t border-border/40 pt-3">
+        <View className="mt-4 flex-row items-center gap-2 border-t border-border/40 pt-3">
           {riskCount > 0 ? (
             <AlertTriangle size={14} color="#ef4444" />
           ) : (
@@ -83,7 +148,7 @@ export function GradesSummary({ student }: GradesSummaryProps) {
           <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
             {riskCount > 0 ? 'Atenção: ' : 'Melhor desempenho: '}
             <Text className="font-semibold text-foreground">{highlight.subject.name}</Text>
-            {` · média ${subjectAverage(highlight.grades).toFixed(1)}`}
+            {` · média ${fmt1(subjectAverage(highlight.grades))}`}
           </Text>
         </View>
       ) : null}

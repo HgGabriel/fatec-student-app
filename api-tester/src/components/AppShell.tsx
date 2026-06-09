@@ -11,7 +11,8 @@ export type Module =
   | 'subjects'
   | 'activities'
   | 'student'
-  | 'upload';
+  | 'upload'
+  | 'messages';
 
 const NAV_ITEMS: { id: Module; label: string }[] = [
   { id: 'login', label: 'Login' },
@@ -21,6 +22,7 @@ const NAV_ITEMS: { id: Module; label: string }[] = [
   { id: 'activities', label: 'Atividades' },
   { id: 'student', label: 'Student' },
   { id: 'upload', label: 'Upload Avatar' },
+  { id: 'messages', label: 'Mensagens' },
 ];
 
 interface AppShellProps {

@@ -4,8 +4,10 @@ import { TOKEN_KEY } from '@/lib/api';
 const USER_KEY = 'siga_user_info';
 
 interface UserInfo {
+  id?: string;
   nome?: string;
   email?: string;
+  role?: string;
   [key: string]: unknown;
 }
 

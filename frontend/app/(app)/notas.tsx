@@ -4,10 +4,9 @@ import {
   RefreshControl,
   Pressable,
   useWindowDimensions,
-  type DimensionValue,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { AlertTriangle } from 'lucide-react-native';
+import { AlertTriangle, ChevronRight } from 'lucide-react-native';
 import { useStudent } from '@/hooks/useStudent';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { GradeCard } from '@/components/grades/GradeCard';
@@ -16,8 +15,73 @@ import { GradesSummary } from '@/components/grades/GradesSummary';
 import { GradesTable, GradesTableSkeleton } from '@/components/grades/GradesTable';
 import { BREAKPOINTS } from '@/constants/breakpoints';
 import { useTopBar, useTopBarScrollHandler } from '@/lib/topBarContext';
+import { subjectAverage, gradeStatus, gradePresentation } from '@/lib/academicStatus';
+import { fmt1 } from '@/components/ui/MetricRow';
+import { useRouter } from 'expo-router';
+import { useCallback, useMemo } from 'react';
 
-import { useCallback } from 'react';
+/** Linha compacta de disciplina para tablet/layout alternativo */
+function GradeLineItem({ subjectData }: { subjectData: any }) {
+  const router = useRouter();
+  const { subject, grades, professor } = subjectData;
+  const average = subjectAverage(grades);
+  const status = gradeStatus(average);
+  const pres = gradePresentation(subjectData);
+  const hasGrades = average > 0;
+
+  const goToDetail = () =>
+    router.push({ pathname: '/disciplina/[id]', params: { id: subject.code } });
+
+  return (
+    <Pressable
+      onPress={goToDetail}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      className="mb-2 flex-row items-center gap-3 rounded-xl border border-border/40 bg-card p-4 active:bg-muted/30">
+      {/* Faixa de status */}
+      <View className="h-10 w-1.5 rounded-full" style={{ backgroundColor: status.colorHex }} />
+
+      {/* Nome e professor */}
+      <View className="flex-1">
+        <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
+          {subject.name}
+        </Text>
+        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+          {professor}
+        </Text>
+      </View>
+
+      {/* Notas em linha horizontal */}
+      <View className="flex-row gap-1.5">
+        {Object.entries(grades)
+          .filter(([_, v]) => v !== null)
+          .slice(0, 3)
+          .map(([key, value]: [string, any]) => (
+            <View key={key} className="items-center rounded-md bg-muted/40 px-2 py-1">
+              <Text className="text-[10px] font-bold text-muted-foreground">{key}</Text>
+              <Text className={`text-xs font-bold ${gradeStatus(value).textClass}`}>
+                {fmt1(value)}
+              </Text>
+            </View>
+          ))}
+      </View>
+
+      {/* Média destacada */}
+      {hasGrades && (
+        <View className={`items-center rounded-lg px-2.5 py-1 ${status.bgClass}`}>
+          <Text className={`text-base font-bold ${status.textClass}`}>{fmt1(average)}</Text>
+        </View>
+      )}
+
+      {/* Situação badge */}
+      <View className={`rounded-full px-2 py-1 ${pres.bgClass}`}>
+        <Text className={`text-[10px] font-bold ${pres.textClass}`}>{pres.label}</Text>
+      </View>
+
+      {/* Chevron */}
+      <ChevronRight size={16} color="#9ca3af" />
+    </Pressable>
+  );
+}
 
 export default function NotasScreen() {
   const { isConnected } = useNetworkStatus();
@@ -31,12 +95,20 @@ export default function NotasScreen() {
     refetch();
   }, [refetch]);
 
-  // Grid responsivo: 1 col (mobile) / 2 (≥md) / 3 (≥lg). Mesma técnica JS do StatsRow.
-  const columns = width >= BREAKPOINTS.lg ? 3 : width >= BREAKPOINTS.md ? 2 : 1;
-  const cellWidth = `${100 / columns}%` as DimensionValue;
-  // Desktop (≥lg) troca o grid de cards pela Rich Data-Table; abaixo disso, cards.
+  const isTablet = width >= BREAKPOINTS.md && width < BREAKPOINTS.lg;
   const isDesktop = width >= BREAKPOINTS.lg;
   const subjects = student?.subjects ?? [];
+
+  // Ordenação: disciplinas em risco no topo
+  const sortedSubjects = useMemo(() => {
+    const copy = [...subjects];
+    copy.sort((a, b) => {
+      const avgA = subjectAverage(a.grades);
+      const avgB = subjectAverage(b.grades);
+      return avgA - avgB;
+    });
+    return copy;
+  }, [subjects]);
 
   if (loading && !student) {
     return (
@@ -45,11 +117,9 @@ export default function NotasScreen() {
           {isDesktop ? (
             <GradesTableSkeleton />
           ) : (
-            <View className="-mx-2 flex-row flex-wrap">
-              {Array.from({ length: columns * 2 }).map((_, i) => (
-                <View key={i} style={{ width: cellWidth }} className="mb-4 px-2">
-                  <GradeCardSkeleton />
-                </View>
+            <View className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <View key={i} className="mb-2 h-20 rounded-xl bg-muted/40" />
               ))}
             </View>
           )}
@@ -103,11 +173,17 @@ export default function NotasScreen() {
               <Text className="text-lg text-muted-foreground">Nenhuma disciplina encontrada.</Text>
             </View>
           ) : isDesktop ? (
-            <GradesTable subjects={subjects} />
+            <GradesTable subjects={sortedSubjects} />
+          ) : isTablet ? (
+            <View>
+              {sortedSubjects.map((item) => (
+                <GradeLineItem key={item.subject.code} subjectData={item} />
+              ))}
+            </View>
           ) : (
-            <View className="-mx-2 flex-row flex-wrap">
-              {subjects.map((item) => (
-                <View key={item.subject.code} style={{ width: cellWidth }} className="mb-4 px-2">
+            <View>
+              {sortedSubjects.map((item) => (
+                <View key={item.subject.code} className="mb-3">
                   <GradeCard subjectData={item} />
                 </View>
               ))}

@@ -9,10 +9,11 @@ import { DebugConsole } from '@/components/DebugConsole';
 
 interface LoginResponse {
   token?: string;
-  user?: { nome?: string; email?: string; role?: string };
+  user?: { id?: string; nome?: string; email?: string; role?: string };
   nome?: string;
   email?: string;
   role?: string;
+  id?: string;
 }
 
 export function Login() {
@@ -39,6 +40,7 @@ export function Login() {
 
       if (result.token) {
         const info = {
+          id: result.user?.id ?? (result as any).id,
           nome: result.user?.nome ?? result.nome ?? 'Usuário',
           email: result.user?.email ?? result.email ?? cpf,
           role: result.user?.role ?? result.role ?? 'aluno',

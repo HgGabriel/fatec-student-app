@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ResponsePanel } from '@/components/ResponsePanel';
 import { DebugConsole } from '@/components/DebugConsole';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api';
 
@@ -16,6 +18,7 @@ export function Upload() {
   const [data, setData] = useState<unknown>();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [fieldName, setFieldName] = useState<string>('avatar'); // Padrão 'avatar' para demonstrar o problema
   const inputRef = useRef<HTMLInputElement>(null);
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -40,48 +43,104 @@ export function Upload() {
     setUploadedUrl(null);
 
     const token = getToken();
+    console.log(`[API] === INICIANDO UPLOAD DE AVATAR ===`);
     console.log(`[API] POST ${BASE_URL}/upload/avatar`);
+    console.log(`[API] Detalhes do Arquivo: name="${file.name}", size=${file.size} bytes, type="${file.type}"`);
+    console.log(`[API] Parâmetro do FormData: key="${fieldName}"`);
+
     if (token) {
       console.log(`[AUTH] Token adicionado (${token.substring(0, 20)}...)`);
     } else {
-      console.warn('[AUTH] Requisição requer auth mas nenhum token encontrado');
+      console.warn('[AUTH] Alerta: Nenhum token de autenticação encontrado');
     }
 
     const formData = new FormData();
-    formData.append('avatar', file);
+    formData.append(fieldName, file);
+
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    console.log('[API] Cabeçalhos enviados:', headers);
 
     try {
       const response = await fetch(`${BASE_URL}/upload/avatar`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers,
         body: formData,
       });
 
-      console.log(`[API] Status: ${response.status} ${response.statusText}`);
-      const result = await response.json();
+      console.log(`[API] Status da Resposta: ${response.status} ${response.statusText}`);
+      
+      // Capturar e exibir todos os cabeçalhos de resposta para diagnóstico
+      const responseHeaders: Record<string, string> = {};
+      response.headers.forEach((val, key) => {
+        responseHeaders[key] = val;
+      });
+      console.log('[API] Cabeçalhos de resposta recebidos:', responseHeaders);
+
+      // Ler resposta bruta como texto primeiro para evitar falha no JSON parser (ex: se o Render retornar HTML de erro 500)
+      let bodyText = '';
+      try {
+        bodyText = await response.text();
+        console.log(`[API] Corpo bruto da resposta (${bodyText.length} bytes):`, bodyText);
+      } catch (readErr) {
+        console.error('[API] Falha ao ler corpo da resposta:', readErr);
+      }
+
+      let result: any = null;
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('application/json') && bodyText) {
+        try {
+          result = JSON.parse(bodyText);
+          console.log('[API] Corpo JSON parseado com sucesso:', result);
+        } catch (jsonErr) {
+          console.error('[API] Falha ao parsear JSON da resposta:', jsonErr);
+        }
+      } else {
+        console.warn(`[API] Tipo de conteúdo da resposta não é JSON (Content-Type: "${contentType}")`);
+      }
+
+      const displayData = result || { rawResponse: bodyText, status: response.status };
 
       if (!response.ok) {
-        console.error(`[API] Erro ${response.status}:`, result);
+        console.error(`[API] Erro no upload (Status ${response.status}):`, displayData);
         if (response.status === 401) {
           console.warn('[AUTH] Token inválido ou expirado — disparando authError');
           window.dispatchEvent(
             new CustomEvent('authError', {
-              detail: { message: result.message ?? 'Sessão expirada', status: 401 },
+              detail: { message: result?.message ?? 'Sessão expirada', status: 401 },
             })
           );
         }
-        throw new Error(result.message ?? 'Erro no upload.');
+
+        // Adicionar dica explícita sobre a possível causa do erro 500
+        if (response.status === 500) {
+          console.error(
+            `[API] DIAGNÓSTICO: Um erro 500 pode ocorrer se o backend esperar o campo "photo" (Multer upload.single("photo")) mas o frontend enviou "${fieldName}". Tente alterar o "Nome do Campo no FormData" no input acima para "photo" e enviar novamente.`
+          );
+        }
+
+        throw new Error(result?.message ?? `Erro interno do servidor (Status ${response.status}).`);
       }
 
-      console.log('[API] Sucesso:', result);
+      console.log('[API] Upload bem-sucedido:', result);
       const r = result as Record<string, unknown>;
-      const url = (r.url ?? r.avatarUrl ?? r.imageUrl ?? r.data) as string | undefined;
-      if (url) setUploadedUrl(url);
+      // Tratar r.fotoPerfil retornado pelo controller de upload do backend
+      const url = (r.url ?? r.avatarUrl ?? r.imageUrl ?? r.fotoPerfil ?? r.data) as string | undefined;
+      if (url) {
+        console.log(`[API] URL da imagem publicada: "${url}"`);
+        setUploadedUrl(url);
+      } else {
+        console.warn('[API] Aviso: Nenhuma URL de imagem foi encontrada nos dados de resposta.');
+      }
       setData({ ...result, status: response.status });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
+      console.log(`[API] === FIM DO FLUXO DE UPLOAD ===`);
     }
   }
 
@@ -99,8 +158,22 @@ export function Upload() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Envia imagem via <code>multipart/form-data</code> (campo <code>avatar</code>) para o Cloudflare R2.
+            Envia imagem via <code>multipart/form-data</code> para o Cloudflare R2.
           </p>
+
+          <div className="space-y-2 max-w-sm">
+            <Label htmlFor="fieldName">Nome do Campo no FormData (Key)</Label>
+            <Input
+              id="fieldName"
+              value={fieldName}
+              onChange={(e) => setFieldName(e.target.value)}
+              placeholder="Ex: photo ou avatar"
+              disabled={loading}
+            />
+            <p className="text-xs text-muted-foreground">
+              O backend espera o campo <code>photo</code> (configurado via Multer <code>upload.single("photo")</code>). O tester antigamente usava o campo <code>avatar</code> por padrão.
+            </p>
+          </div>
 
           <div className="flex items-center gap-3">
             <Button variant="outline" onClick={() => inputRef.current?.click()} disabled={loading}>

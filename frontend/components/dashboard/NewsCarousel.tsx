@@ -47,9 +47,13 @@ const FeaturedHighlightCard = memo(function FeaturedHighlightCard({
           {/* Imagem de Fundo Completa */}
           <Image
             source={{ uri: item.image }}
-            style={StyleSheet.absoluteFillObject}
+            style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={300}
+            // Sem recyclingKey o expo-image não recarrega quando o
+            // reanimated-carousel reaproveita a view (loop/autoPlay),
+            // deixando a imagem em branco no mobile.
+            recyclingKey={item.image}
             accessible={false}
             accessibilityIgnoresInvertColors
           />
@@ -62,7 +66,7 @@ const FeaturedHighlightCard = memo(function FeaturedHighlightCard({
                 : ['transparent', 'rgba(0, 0, 0, 0.35)', 'rgba(0, 0, 0, 0.85)']
             }
             locations={[0, 0.4, 1]}
-            style={StyleSheet.absoluteFillObject}
+            className="absolute inset-0 w-full h-full"
           />
 
           {/* Badges Flutuantes Superiores */}
@@ -170,7 +174,7 @@ const ListNewsCard = memo(function ListNewsCard({ item }: ListNewsCardProps) {
           <View className="w-20 h-20 md:w-24 md:h-24 rounded-xl overflow-hidden bg-muted border border-border/20 relative shadow-sm mr-4">
             <Image
               source={{ uri: item.image }}
-              style={StyleSheet.absoluteFillObject}
+              className="absolute inset-0 w-full h-full"
               contentFit="cover"
               transition={300}
               accessible={false}
@@ -316,8 +320,8 @@ export function NewsCarousel() {
               progress.value = absoluteProgress;
             }}
             renderItem={({ item }) => (
-              <View style={{ width: carouselWidth, marginHorizontal: 12, flex: 1 }}>
-                <FeaturedHighlightCard item={item} height="100%" isMobile={true} />
+              <View style={{ width: carouselWidth, marginHorizontal: 12, height: carouselMobileHeight }}>
+                <FeaturedHighlightCard item={item} height={carouselMobileHeight} isMobile={true} />
               </View>
             )}
           />

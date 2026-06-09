@@ -7,12 +7,31 @@
  * @module lib/notifications
  */
 
-import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { api } from './api';
+import { isRunningInExpoGo } from 'expo';
+
+// Conditional require for expo-notifications to prevent crash on Expo Go SDK 53+
+let Notifications: any;
+
+if (Platform.OS !== 'web' && !isRunningInExpoGo()) {
+  Notifications = require('expo-notifications');
+} else {
+  Notifications = {
+    AndroidImportance: {
+      HIGH: 4,
+    },
+    getPermissionsAsync: async () => ({ status: 'denied' }),
+    requestPermissionsAsync: async () => ({ status: 'denied' }),
+    getExpoPushTokenAsync: async () => ({ data: null }),
+    setNotificationChannelAsync: async () => {},
+    addNotificationReceivedListener: () => ({ remove: () => {} }),
+    addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
+  };
+}
 
 const PUSH_TOKEN_ID_KEY = '@appfatec:pushTokenId';
 
@@ -31,6 +50,12 @@ const PUSH_TOKEN_ID_KEY = '@appfatec:pushTokenId';
  */
 export async function registerForPushNotifications(): Promise<string | null> {
   try {
+    // Skip on web platform
+    if (Platform.OS === 'web') {
+      console.log('Push notifications: running on web, skipping');
+      return null;
+    }
+
     // Check if device is physical (push notifications require real device)
     if (!Device.isDevice) {
       console.log('Push notifications: running on simulator/emulator, skipping');
@@ -166,6 +191,11 @@ export async function deleteTokenFromBackend(tokenId: string): Promise<void> {
 export function setupNotificationListeners(
   navigateToScreen: (screen: string, params?: Record<string, any>) => void
 ): () => void {
+  // Skip on web platform
+  if (Platform.OS === 'web') {
+    return () => {};
+  }
+
   // Handle notification received while app is in foreground
   const foregroundSubscription = Notifications.addNotificationReceivedListener(
     (notification) => {

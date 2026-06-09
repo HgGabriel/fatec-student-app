@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, Text, Pressable, type GestureResponderEvent } from 'react-native';
-import { ChevronsUpDown } from 'lucide-react-native';
+import { View, Text, Pressable } from 'react-native';
+import { ChevronsUpDown, ChevronRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { SubjectData } from '@/types/student';
 import {
@@ -12,8 +12,6 @@ import {
   ATTENDANCE_TRACK_TONE,
 } from '@/lib/academicStatus';
 import { ProgressRing } from '@/components/ui/ProgressRing';
-import { Button } from '@/components/ui/button';
-import { Text as ButtonText } from '@/components/ui/text';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface AttendanceTableProps {
@@ -22,7 +20,7 @@ interface AttendanceTableProps {
 }
 
 /** Proporções de cada coluna (flexbox) — compartilhadas pelo header, linhas e skeleton. */
-const COL = { subject: 2.5, progress: 1, status: 1, budget: 2, action: 1.4 } as const;
+const COL = { subject: 2.5, progress: 1, status: 1, budget: 2, chevron: 0.4 } as const;
 
 const HEADER_CLASS = 'text-[11px] font-bold uppercase tracking-wider text-muted-foreground';
 
@@ -54,7 +52,7 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
   return (
     <View className="overflow-hidden rounded-2xl border border-border/40 bg-card px-4">
       {/* Cabeçalho */}
-      <View className="flex-row items-center border-b-2 border-border/60 pb-2 pt-3">
+      <View className="flex-row items-center border-b border-border/40 pb-2 pt-3">
         <Text style={{ flex: COL.subject }} className={HEADER_CLASS}>
           Disciplina
         </Text>
@@ -71,9 +69,7 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
           <Text className={HEADER_CLASS}>Gestão de Faltas</Text>
           <ChevronsUpDown size={12} color="#9ca3af" />
         </Pressable>
-        <Text style={{ flex: COL.action }} className={`${HEADER_CLASS} text-right`}>
-          Ação
-        </Text>
+        <View style={{ flex: COL.chevron }} />
       </View>
 
       {/* Linhas */}
@@ -87,17 +83,12 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
         const isDanger = status.level === 'danger';
         const isLast = i === rows.length - 1;
 
-        const openDetail = (e?: GestureResponderEvent) => {
-          e?.stopPropagation?.();
-          goToDetail(item.subject.code);
-        };
-
         return (
           <Pressable
             key={item.subject.code}
             onPress={() => goToDetail(item.subject.code)}
             className={`flex-row items-center py-4 ${isLast ? '' : 'border-b border-border/30'} ${
-              isDanger ? 'bg-red-500/5' : ''
+              isDanger ? 'bg-red-50' : ''
             } hover:bg-muted/30`}>
             {/* Disciplina */}
             <View style={{ flex: COL.subject }} className="pr-3">
@@ -145,11 +136,9 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
               </View>
             </View>
 
-            {/* Ação */}
-            <View style={{ flex: COL.action }} className="items-end">
-              <Button variant="outline" size="sm" onPress={openDetail}>
-                <ButtonText>Ver Detalhes</ButtonText>
-              </Button>
+            {/* Chevron de navegação (linha inteira é clicável) */}
+            <View style={{ flex: COL.chevron }} className="items-end">
+              <ChevronRight size={18} color="#9ca3af" />
             </View>
           </Pressable>
         );
@@ -162,7 +151,7 @@ export function AttendanceTable({ subjects }: AttendanceTableProps) {
 export function AttendanceTableSkeleton() {
   return (
     <View className="overflow-hidden rounded-2xl border border-border/40 bg-card px-4">
-      <View className="flex-row items-center border-b-2 border-border/60 pb-2 pt-3">
+      <View className="flex-row items-center border-b border-border/40 pb-2 pt-3">
         {Object.values(COL).map((flex, i) => (
           <View key={i} style={{ flex }} className="pr-3">
             <Skeleton className="h-3 w-16 rounded" />
@@ -185,8 +174,8 @@ export function AttendanceTableSkeleton() {
             <Skeleton className="h-3 w-full rounded" />
             <Skeleton className="h-2 w-full rounded-full" />
           </View>
-          <View style={{ flex: COL.action }} className="items-end">
-            <Skeleton className="h-9 w-24 rounded-md" />
+          <View style={{ flex: COL.chevron }} className="items-end">
+            <Skeleton className="h-4 w-4 rounded" />
           </View>
         </View>
       ))}

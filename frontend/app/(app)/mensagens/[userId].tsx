@@ -11,13 +11,13 @@ import {
   View,
   Text,
   Pressable,
-  SafeAreaView,
   ActivityIndicator,
   TextInput,
   KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';

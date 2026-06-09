@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
-import { View, Text, Pressable, type GestureResponderEvent } from 'react-native';
-import { ChevronsUpDown } from 'lucide-react-native';
+import { View, Text, Pressable } from 'react-native';
+import { ChevronsUpDown, ChevronRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { SubjectData } from '@/types/student';
 import { subjectAverage, gradeStatus, gradePresentation } from '@/lib/academicStatus';
-import { Button } from '@/components/ui/button';
-import { Text as ButtonText } from '@/components/ui/text';
+import { fmt1 } from '@/components/ui/MetricRow';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface GradesTableProps {
@@ -14,7 +13,7 @@ interface GradesTableProps {
 }
 
 /** Proporções de cada coluna (flexbox) — compartilhadas por header, linhas e skeleton. */
-const COL = { subject: 2.3, partials: 2.5, average: 0.9, status: 1.5, action: 1.3 } as const;
+const COL = { subject: 2.4, partials: 2.6, average: 1, status: 1.5, chevron: 0.4 } as const;
 
 const HEADER_CLASS = 'text-[11px] font-bold uppercase tracking-wider text-muted-foreground';
 
@@ -26,7 +25,8 @@ type SortDir = 'desc' | 'asc';
 /**
  * Rich Data-Table de notas (apenas desktop, ≥1024px). Espelha a AttendanceTable:
  * linhas borderless guiadas por espaço em branco, comparação por coluna e estado
- * crítico realçado. Mostra só as avaliações lançadas (sem P3 vazio forçado) e a
+ * crítico realçado. A linha inteira navega para o detalhe (chevron à direita),
+ * sem CTA redundante. Mostra só as avaliações lançadas (sem P3 vazio forçado) e a
  * situação humanizada — sem veredito prematuro de "Aprovado".
  */
 export function GradesTable({ subjects }: GradesTableProps) {
@@ -55,7 +55,7 @@ export function GradesTable({ subjects }: GradesTableProps) {
   return (
     <View className="overflow-hidden rounded-2xl border border-border/40 bg-card px-4">
       {/* Cabeçalho */}
-      <View className="flex-row items-center border-b-2 border-border/60 pb-2 pt-3">
+      <View className="flex-row items-center border-b border-border/40 pb-2 pt-3">
         <Text style={{ flex: COL.subject }} className={HEADER_CLASS}>
           Disciplina
         </Text>
@@ -72,9 +72,7 @@ export function GradesTable({ subjects }: GradesTableProps) {
         <Text style={{ flex: COL.status }} className={`${HEADER_CLASS} text-center`}>
           Situação
         </Text>
-        <Text style={{ flex: COL.action }} className={`${HEADER_CLASS} text-right`}>
-          Ação
-        </Text>
+        <View style={{ flex: COL.chevron }} />
       </View>
 
       {/* Linhas */}
@@ -88,17 +86,12 @@ export function GradesTable({ subjects }: GradesTableProps) {
         const isLast = i === rows.length - 1;
         const filled = GRADE_KEYS.filter((k) => grades[k] !== null);
 
-        const openDetail = (e?: GestureResponderEvent) => {
-          e?.stopPropagation?.();
-          goToDetail(item.subject.code);
-        };
-
         return (
           <Pressable
             key={item.subject.code}
             onPress={() => goToDetail(item.subject.code)}
-            className={`flex-row items-center py-4 ${isLast ? '' : 'border-b border-border/30'} ${
-              isDanger ? 'bg-red-500/5' : ''
+            className={`group flex-row items-center py-4 ${isLast ? '' : 'border-b border-border/30'} ${
+              isDanger ? 'bg-red-50' : ''
             } hover:bg-muted/30`}>
             {/* Disciplina */}
             <View style={{ flex: COL.subject }} className="pr-3">
@@ -110,33 +103,31 @@ export function GradesTable({ subjects }: GradesTableProps) {
               </Text>
             </View>
 
-            {/* Avaliações Parciais (só as lançadas) */}
-            <View style={{ flex: COL.partials }} className="pr-3">
+            {/* Avaliações Parciais (só as lançadas), em segmentos */}
+            <View style={{ flex: COL.partials }} className="flex-row flex-wrap items-center gap-1.5 pr-3">
               {filled.length === 0 ? (
                 <Text className="text-xs text-muted-foreground">Sem notas lançadas</Text>
               ) : (
-                <Text className="text-xs" numberOfLines={2}>
-                  {filled.map((k, idx) => (
-                    <Text key={k}>
-                      {idx > 0 ? <Text className="text-muted-foreground">{'   ·   '}</Text> : null}
-                      <Text className="text-muted-foreground">{k} </Text>
-                      <Text className={`font-bold ${gradeStatus(grades[k] as number).textClass}`}>
-                        {(grades[k] as number).toFixed(1)}
-                      </Text>
+                filled.map((k) => (
+                  <View key={k} className="flex-row items-center rounded-md bg-muted/40 px-2 py-0.5">
+                    <Text className="text-[11px] font-medium text-muted-foreground">{k} </Text>
+                    <Text className={`text-[11px] font-bold ${gradeStatus(grades[k] as number).textClass}`}>
+                      {fmt1(grades[k] as number)}
                     </Text>
-                  ))}
-                </Text>
+                  </View>
+                ))
               )}
             </View>
 
-            {/* Média */}
+            {/* Média (âncora visual: pill suave por status, igual ao card) */}
             <View style={{ flex: COL.average }} className="items-center">
-              <Text
-                className={`text-base font-bold ${
-                  hasGrades ? status.textClass : 'text-muted-foreground/50'
-                }`}>
-                {hasGrades ? average.toFixed(1) : '--'}
-              </Text>
+              {hasGrades ? (
+                <View className={`rounded-lg px-2.5 py-1 ${status.bgClass}`}>
+                  <Text className={`text-base font-bold ${status.textClass}`}>{fmt1(average)}</Text>
+                </View>
+              ) : (
+                <Text className="text-base font-bold text-muted-foreground/50">--</Text>
+              )}
             </View>
 
             {/* Situação */}
@@ -146,11 +137,9 @@ export function GradesTable({ subjects }: GradesTableProps) {
               </View>
             </View>
 
-            {/* Ação */}
-            <View style={{ flex: COL.action }} className="items-end">
-              <Button variant="outline" size="sm" onPress={openDetail}>
-                <ButtonText>Ver Detalhes</ButtonText>
-              </Button>
+            {/* Chevron de navegação (linha inteira é clicável) */}
+            <View style={{ flex: COL.chevron }} className="items-end">
+              <ChevronRight size={18} color="#9ca3af" />
             </View>
           </Pressable>
         );
@@ -163,7 +152,7 @@ export function GradesTable({ subjects }: GradesTableProps) {
 export function GradesTableSkeleton() {
   return (
     <View className="overflow-hidden rounded-2xl border border-border/40 bg-card px-4">
-      <View className="flex-row items-center border-b-2 border-border/60 pb-2 pt-3">
+      <View className="flex-row items-center border-b border-border/40 pb-2 pt-3">
         {Object.values(COL).map((flex, i) => (
           <View key={i} style={{ flex }} className="pr-3">
             <Skeleton className="h-3 w-16 rounded" />
@@ -176,17 +165,19 @@ export function GradesTableSkeleton() {
             <Skeleton className="h-4 w-3/4 rounded" />
             <Skeleton className="h-3 w-1/2 rounded" />
           </View>
-          <View style={{ flex: COL.partials }} className="pr-3">
-            <Skeleton className="h-3 w-5/6 rounded" />
+          <View style={{ flex: COL.partials }} className="flex-row gap-1.5 pr-3">
+            <Skeleton className="h-5 w-12 rounded-md" />
+            <Skeleton className="h-5 w-12 rounded-md" />
+            <Skeleton className="h-5 w-12 rounded-md" />
           </View>
           <View style={{ flex: COL.average }} className="items-center">
-            <Skeleton className="h-5 w-8 rounded" />
+            <Skeleton className="h-7 w-12 rounded-lg" />
           </View>
           <View style={{ flex: COL.status }} className="items-center">
             <Skeleton className="h-6 w-20 rounded-full" />
           </View>
-          <View style={{ flex: COL.action }} className="items-end">
-            <Skeleton className="h-9 w-24 rounded-md" />
+          <View style={{ flex: COL.chevron }} className="items-end">
+            <Skeleton className="h-4 w-4 rounded" />
           </View>
         </View>
       ))}

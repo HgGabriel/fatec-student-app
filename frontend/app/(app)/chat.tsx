@@ -248,8 +248,17 @@ export default function ChatScreen() {
   ];
 
   const renderEmptyState = () => (
-    <View className="flex-1 items-center justify-center gap-4 px-6 py-12" style={{ transform: [{ scaleY: -1 }] }}>
-      <View className="flex-row flex-wrap justify-center gap-2 mb-6">
+    <View className="flex-1 items-center justify-center gap-4 px-6 py-12">
+      <View className="h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+        <Sparkles size={32} color={inlineColors.primary} />
+      </View>
+      <Text className="text-center text-xl font-bold text-foreground">
+        Assistente Acadêmico
+      </Text>
+      <Text className="max-w-xs text-center text-muted-foreground mb-6">
+        Pergunte sobre notas, faltas, cronograma ou dúvidas institucionais. Direto ao ponto.
+      </Text>
+      <View className="flex-row flex-wrap justify-center gap-2">
         {promptChips.map((chip, index) => (
           <Pressable 
             key={index}
@@ -260,15 +269,6 @@ export default function ChatScreen() {
           </Pressable>
         ))}
       </View>
-      <View className="h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-        <Sparkles size={32} color={inlineColors.primary} />
-      </View>
-      <Text className="text-center text-xl font-bold text-foreground">
-        Assistente Acadêmico
-      </Text>
-      <Text className="max-w-xs text-center text-muted-foreground">
-        Pergunte sobre notas, faltas, cronograma ou dúvidas institucionais. Direto ao ponto.
-      </Text>
     </View>
   );
 
@@ -330,6 +330,7 @@ export default function ChatScreen() {
           {/* Messages list */}
           <FlatList
             ref={flatListRef}
+            key={messages.length > 0 ? 'inverted-list' : 'normal-list'}
             data={messages}
             renderItem={renderMessage}
             keyExtractor={(item) => item.id}
@@ -340,7 +341,7 @@ export default function ChatScreen() {
               paddingVertical: 8,
             }}
             showsVerticalScrollIndicator={false}
-            inverted={true}
+            inverted={messages.length > 0}
             keyboardShouldPersistTaps="handled"
           />
 

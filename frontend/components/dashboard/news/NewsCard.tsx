@@ -48,7 +48,7 @@ export const NewsCard = memo(function NewsCard({ item, isDesktop, cardWidth }: N
           card text already conveys all the relevant information. */}
       <Image
         source={{ uri: item.image }}
-        style={StyleSheet.absoluteFillObject}
+        className="absolute inset-0 w-full h-full"
         contentFit="cover"
         transition={300}
         accessible={false}

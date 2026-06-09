@@ -12,7 +12,7 @@ import {
   useAnimatedScrollHandler,
   type SharedValue,
 } from 'react-native-reanimated';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router/react-navigation';
 
 export interface TopBarConfig {
   title: string;

@@ -8,6 +8,7 @@ import { Subjects } from '@/modules/Subjects';
 import { Activities } from '@/modules/Activities';
 import { Student } from '@/modules/Student';
 import { Upload } from '@/modules/Upload';
+import { Messages } from '@/modules/Messages';
 
 function renderModule(module: Module) {
   switch (module) {
@@ -18,6 +19,7 @@ function renderModule(module: Module) {
     case 'activities': return <Activities />;
     case 'student': return <Student />;
     case 'upload': return <Upload />;
+    case 'messages': return <Messages />;
   }
 }
 

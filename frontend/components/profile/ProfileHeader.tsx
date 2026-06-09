@@ -23,7 +23,7 @@ export function ProfileHeader({ student, onEditPhoto }: ProfileHeaderProps) {
             {student.profilePhoto ? (
               <Image
                 source={{ uri: student.profilePhoto }}
-                className="h-full w-full"
+                className="absolute inset-0 w-full h-full"
                 contentFit="cover"
               />
             ) : (
