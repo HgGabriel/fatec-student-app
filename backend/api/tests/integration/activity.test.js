@@ -95,7 +95,7 @@ describe('Activity Integration Tests', () => {
 
     testStudent2 = tracker.track('User', await User.create({
       role: 'aluno',
-      cpf: '52998224725', // CPF válido matematicamente (calculado pelo algoritmo)
+      cpf: '15350946056', // CPF válido matematicamente (calculado pelo algoritmo)
       senha: 'senha123',
       ra: '0050482311002',
       nome: 'Maria Oliveira',

@@ -290,7 +290,7 @@ describe('Student Integration Tests', () => {
       // Create student with no grades
       const studentNoGrades = tracker.track('User', await User.create({
         role: 'aluno',
-        cpf: '52998224725', // Valid CPF for testing
+        cpf: '39053344705', // Valid CPF for testing
         senha: 'senha123',
         ra: '0050482311002',
         nome: 'Maria Oliveira',

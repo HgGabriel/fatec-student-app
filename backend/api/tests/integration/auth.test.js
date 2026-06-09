@@ -288,6 +288,7 @@ describe('Authentication Integration Tests', () => {
         nome: 'Prof. Maria Silva',
         email: 'maria.silva@fatec.sp.gov.br',
         curso: testCourse._id,
+        departamento: 'Computação',
         materias: [],
       }));
 
