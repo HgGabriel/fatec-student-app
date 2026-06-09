@@ -82,4 +82,12 @@
     --chart-4: 357 80% 37%;
     --chart-5: 357 80% 27%;
   }
+
+  /* Acessibilidade (web): indicador de foco de teclado sempre visível.
+     Ativado pela classe `a11y-focus-visible` no <html> (AccessibilityProvider). */
+  .a11y-focus-visible *:focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }

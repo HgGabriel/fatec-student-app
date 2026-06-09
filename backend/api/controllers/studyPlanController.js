@@ -12,7 +12,7 @@ const StudyPlan = require("../models/StudyPlan");
 const User = require("../models/User");
 const { computeSubjectDiagnostic } = require("../utils/diagnostic");
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
 
 /**
  * GET /api/study-plans

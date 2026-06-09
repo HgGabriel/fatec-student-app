@@ -1,5 +1,6 @@
 import '@/global.css';
 import '@/lib/nativewindInterop';
+import '@/lib/textScaling';
 import React, { useMemo } from 'react';
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
 
@@ -21,6 +22,9 @@ import {
   ThemePreferenceProvider,
   useThemePreference,
 } from '@/lib/themePreferenceContext';
+import { AccessibilityProvider, useAccessibility } from '@/lib/accessibilityContext';
+import { HighContrastView } from '@/components/accessibility/HighContrastView';
+import VLibrasWidget from '@/components/accessibility/VLibrasWidget';
 import * as SplashScreen from 'expo-splash-screen';
 import {
   useFonts,
@@ -46,6 +50,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 function RootLayoutInner() {
   const { colorScheme } = useColorScheme();
   const { loading } = useThemePreference();
+  const { libras } = useAccessibility();
 
   const [fontsLoaded] = useFonts({
     Raleway_400Regular,
@@ -76,14 +81,17 @@ function RootLayoutInner() {
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: persistor }}>
       <SafeAreaProvider>
-        <ThemeProvider value={navTheme}>
-          <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-          <Stack>
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="(app)" options={{ headerShown: false }} />
-          </Stack>
-          <PortalHost />
-        </ThemeProvider>
+        <HighContrastView>
+          <ThemeProvider value={navTheme}>
+            <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+            <Stack>
+              <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="(app)" options={{ headerShown: false }} />
+            </Stack>
+            <PortalHost />
+            <VLibrasWidget enabled={libras} />
+          </ThemeProvider>
+        </HighContrastView>
       </SafeAreaProvider>
     </PersistQueryClientProvider>
   );
@@ -92,7 +100,9 @@ function RootLayoutInner() {
 export default function RootLayout() {
   return (
     <ThemePreferenceProvider>
-      <RootLayoutInner />
+      <AccessibilityProvider>
+        <RootLayoutInner />
+      </AccessibilityProvider>
     </ThemePreferenceProvider>
   );
 }

@@ -133,7 +133,7 @@ const formatChatHistory = (messages: ChatMessage[], systemPrompt: string) => {
 /**
  * Send message to Gemini AI and stream response
  */
-const GEMINI_MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-2.5-flash-lite';
+const GEMINI_MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash';
 
 export const sendMessageToGeminiStream = async function* (
   message: string,
