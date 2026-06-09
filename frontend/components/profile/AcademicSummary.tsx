@@ -63,7 +63,7 @@ export function AcademicSummary({ student }: AcademicSummaryProps) {
           : 'Limite de faltas excedido';
 
   return (
-    <View className="rounded-3xl border border-border/40 bg-card p-6 shadow-sm">
+    <View className="rounded-3xl border border-border/40 bg-card p-6 shadow-sm md:flex-1">
       {/* Cabeçalho com veredito acadêmico */}
       <View className="mb-6 flex-row items-center justify-between">
         <Text className="text-lg font-bold text-foreground">Resumo Acadêmico</Text>

@@ -29,7 +29,6 @@ import { router } from 'expo-router';
 import { useStudent } from '@/hooks/useStudent';
 import { useTopBar } from '@/lib/topBarContext';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
-import { CourseProgress } from '@/components/profile/CourseProgress';
 import { AcademicSummary } from '@/components/profile/AcademicSummary';
 import { InstitutionalInfo } from '@/components/profile/InstitutionalInfo';
 import { useCallback, useState, useEffect } from 'react';
@@ -310,43 +309,53 @@ export default function PerfilScreen() {
           {/* Cabeçalho do Perfil */}
           <ProfileHeader student={student} onEditPhoto={handleEditPhoto} />
 
-          {/* Grid Responsivo: Coluna Única no Mobile / Duas Colunas no Desktop */}
-          <View className="mt-2 flex-col gap-6 md:flex-row">
-            {/* Coluna Esquerda - Informações Institucionais & Preferências */}
-            <View className="w-full flex-col gap-6 md:w-[38%]">
-              <InstitutionalInfo student={student} />
+          {/* ── Seção: Informações ───────────────────────────────── */}
+          <Text className="mb-3 mt-6 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Informações
+          </Text>
+          <View className="flex-col gap-6 md:flex-row">
+            <View className="w-full md:w-[38%]">
+              <InstitutionalInfo student={student} courseProgress={student.courseProgress} />
+            </View>
+            <View className="w-full flex-col gap-6 md:w-[62%]">
+              <AcademicSummary student={student} />
+            </View>
+          </View>
 
-              {/* Preferências e Segurança */}
+          {/* ── Seção: Configurações ─────────────────────────────── */}
+          <Text className="mb-3 mt-6 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Configurações
+          </Text>
+          <View className="flex-col gap-6 md:flex-row">
+            {/* Preferências e Segurança */}
+            <View className="w-full md:w-1/2">
               <View className="rounded-3xl border border-border/40 bg-card p-6 shadow-sm">
                 <Text className="mb-5 text-lg font-bold text-foreground">
                   Preferências e Segurança
                 </Text>
-
                 <View className="gap-6">
-                  {/* Biometria (se suportado pelo hardware) */}
                   {bioSupported && (
-                    <View className="flex-row items-center justify-between">
-                      <View className="mr-4 flex-1 flex-row items-start">
-                        <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
-                          <Fingerprint size={16} color={colors[scheme].mutedForeground} />
+                    <>
+                      <View className="flex-row items-center justify-between">
+                        <View className="mr-4 flex-1 flex-row items-start">
+                          <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
+                            <Fingerprint size={16} color={colors[scheme].mutedForeground} />
+                          </View>
+                          <View className="flex-1">
+                            <Text className="text-base font-semibold leading-tight text-foreground">
+                              Login Biométrico
+                            </Text>
+                            <Text className="mt-0.5 text-xs text-muted-foreground">
+                              Acessar o aplicativo usando Face ID ou impressão digital.
+                            </Text>
+                          </View>
                         </View>
-                        <View className="flex-1">
-                          <Text className="text-base font-semibold leading-tight text-foreground">
-                            Login Biométrico
-                          </Text>
-                          <Text className="mt-0.5 text-xs text-muted-foreground">
-                            Acessar o aplicativo usando Face ID ou impressão digital.
-                          </Text>
-                        </View>
+                        <Switch checked={bioActive} onCheckedChange={handleBioToggle} />
                       </View>
-                      <Switch checked={bioActive} onCheckedChange={handleBioToggle} />
-                    </View>
+                      <View className="h-px w-full bg-border/40" />
+                    </>
                   )}
 
-                  {/* Separador se biometria for suportada */}
-                  {bioSupported && <View className="h-px w-full bg-border/40" />}
-
-                  {/* Preferência de Tema */}
                   <View className="gap-3">
                     <View className="flex-row items-start">
                       <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
@@ -368,7 +377,6 @@ export default function PerfilScreen() {
                       </View>
                     </View>
 
-                    {/* Segmented Control para seleção do tema */}
                     <View className="w-full flex-row rounded-xl bg-muted/60 p-1">
                       <Pressable
                         onPress={() => setThemePreference('light')}
@@ -442,13 +450,13 @@ export default function PerfilScreen() {
                   </View>
                 </View>
               </View>
+            </View>
 
-              {/* Acessibilidade */}
+            {/* Acessibilidade */}
+            <View className="w-full md:w-1/2">
               <View className="rounded-3xl border border-border/40 bg-card p-6 shadow-sm">
                 <Text className="mb-5 text-lg font-bold text-foreground">Acessibilidade</Text>
-
                 <View className="gap-6">
-                  {/* Tamanho do texto */}
                   <View className="gap-3">
                     <View className="flex-row items-start">
                       <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
@@ -464,7 +472,6 @@ export default function PerfilScreen() {
                       </View>
                     </View>
 
-                    {/* Segmented Control para a escala de fonte */}
                     <View className="w-full flex-row rounded-xl bg-muted/60 p-1">
                       {FONT_SCALE_OPTIONS.map(({ value, label, Icon }) => {
                         const active = a11y.fontScale === value;
@@ -480,7 +487,9 @@ export default function PerfilScreen() {
                             }`}>
                             <Icon
                               size={14}
-                              color={active ? colors[scheme].primary : colors[scheme].mutedForeground}
+                              color={
+                                active ? colors[scheme].primary : colors[scheme].mutedForeground
+                              }
                             />
                             <Text
                               className={`text-xs font-bold ${
@@ -496,7 +505,6 @@ export default function PerfilScreen() {
 
                   <View className="h-px w-full bg-border/40" />
 
-                  {/* Alto contraste */}
                   <ToggleRow
                     Icon={Contrast}
                     title="Alto contraste"
@@ -509,7 +517,6 @@ export default function PerfilScreen() {
                     mutedColor={colors[scheme].mutedForeground}
                   />
 
-                  {/* Opções específicas do web */}
                   {Platform.OS === 'web' && (
                     <>
                       <View className="h-px w-full bg-border/40" />
@@ -533,7 +540,6 @@ export default function PerfilScreen() {
                     </>
                   )}
 
-                  {/* Opções específicas do mobile */}
                   {Platform.OS !== 'web' && (
                     <>
                       <View className="h-px w-full bg-border/40" />
@@ -553,30 +559,25 @@ export default function PerfilScreen() {
                 </View>
               </View>
             </View>
-
-            {/* Coluna Direita - Visão Geral Acadêmica & Progresso */}
-            <View className="w-full flex-col gap-6 md:w-[62%]">
-              <AcademicSummary student={student} />
-              <CourseProgress progress={student.courseProgress} />
-            </View>
           </View>
+
+          {/* ── Logout ───────────────────────────────────────────── */}
+          {Platform.OS !== 'web' && (
+            <Pressable
+              onPress={async () => {
+                const pushTokenId = await getSavedPushTokenId();
+                if (pushTokenId) {
+                  await deleteTokenFromBackend(pushTokenId);
+                }
+                await removeToken();
+                router.replace('/');
+              }}
+              className="mt-6 min-h-[44px] w-full flex-row items-center justify-center rounded-2xl bg-destructive/10 p-4">
+              <LogOut size={20} color={colors[scheme].destructive} />
+              <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
+            </Pressable>
+          )}
         </View>
-        {/* Botão Sair */}
-        {Platform.OS !== 'web' && (
-          <Pressable
-            onPress={async () => {
-              const pushTokenId = await getSavedPushTokenId();
-              if (pushTokenId) {
-                await deleteTokenFromBackend(pushTokenId);
-              }
-              await removeToken();
-              router.replace('/');
-            }}
-            className="mb-8 min-h-[44px] w-full flex-row items-center justify-center rounded-2xl bg-destructive/10 p-4 md:mb-0">
-            <LogOut size={20} color={colors[scheme].destructive} />
-            <Text className="ml-2 font-bold text-destructive">Sair do Aplicativo</Text>
-          </Pressable>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
