@@ -265,6 +265,12 @@ export default function AppLayout() {
 
       {/* Hidden Tabs */}
       <Tabs.Screen
+        name="noticia/[id]"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
         name="calendario"
         options={{
           href: null,
