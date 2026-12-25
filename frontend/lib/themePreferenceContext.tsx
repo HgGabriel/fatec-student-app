@@ -56,12 +56,8 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
 
   // 2. Apply color scheme whenever preference or system scheme changes
   useEffect(() => {
-    console.log('[ThemePreferenceContext] Applying color scheme:', themePreference, 'system:', systemScheme);
-    if (themePreference === 'system') {
-      setColorScheme(systemScheme === 'dark' ? 'dark' : 'light');
-    } else {
-      setColorScheme(themePreference);
-    }
+    // O app usa apenas o tema claro: o tema escuro foi removido.
+    setColorScheme('light');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [themePreference, systemScheme]);
 

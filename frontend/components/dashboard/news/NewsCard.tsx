@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { ArrowRight } from 'lucide-react-native';
-import type { NewsItem } from '@/mocks/newsItems';
+import { newsImage, type NewsItem } from '@/mocks/newsItems';
 
 /**
  * Fatec Red — the single vibrant primary colour allowed by the design guidelines.
@@ -47,7 +47,7 @@ export const NewsCard = memo(function NewsCard({ item, isDesktop, cardWidth }: N
       {/* Background image — marked as decorative (accessible=false) since the
           card text already conveys all the relevant information. */}
       <Image
-        source={{ uri: item.image }}
+        source={newsImage(item.image)}
         className="absolute inset-0 w-full h-full"
         contentFit="cover"
         transition={300}

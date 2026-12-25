@@ -41,6 +41,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Text as UiText } from '@/components/ui/text';
+import { DEMO_MODE, DEMO_QUESTIONS } from '@/lib/demo';
 
 const STUDY_PLAN_CHIP = 'Gere um plano de estudos';
 
@@ -335,7 +336,7 @@ export default function ChatScreen() {
     );
   };
 
-  const promptChips = [
+  const promptChips = DEMO_MODE ? DEMO_QUESTIONS.map((q) => q.question) : [
     STUDY_PLAN_CHIP,
     "Resuma os Avisos Oficiais",
     "Quantas faltas posso ter?",
@@ -362,6 +363,7 @@ export default function ChatScreen() {
       <Text className="max-w-xs text-center text-muted-foreground mb-6">
         Pergunte sobre notas, faltas, cronograma ou dúvidas institucionais. Direto ao ponto.
       </Text>
+      {!DEMO_MODE && (
       <View className="flex-row flex-wrap justify-center gap-2">
         {promptChips.map((chip, index) => {
           const isPlanChip = chip === STUDY_PLAN_CHIP;
@@ -385,6 +387,7 @@ export default function ChatScreen() {
           );
         })}
       </View>
+      )}
     </View>
   );
 
@@ -461,7 +464,28 @@ export default function ChatScreen() {
             keyboardShouldPersistTaps="handled"
           />
 
-          {/* Input area */}
+          {/* Input area (na demonstração, perguntas prontas no lugar do campo de texto) */}
+          {DEMO_MODE ? (
+            <View
+              className="border-t border-border pt-3 px-2 gap-2"
+              style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+              <Text className="text-xs text-muted-foreground">
+                Demonstração: escolha uma pergunta para ver como a IA Fatec responde.
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {promptChips.map((chip) => (
+                  <Pressable
+                    key={chip}
+                    onPress={() => handleChipPress(chip)}
+                    disabled={isLoading}
+                    accessibilityRole="button"
+                    className={`rounded-full border border-border bg-secondary/50 px-4 py-2 ${isLoading ? 'opacity-50' : ''}`}>
+                    <Text className="text-sm font-medium text-foreground">{chip}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : (
           <View
             className="border-t border-border pt-3 px-2 flex-row items-center gap-2"
             style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
@@ -506,6 +530,7 @@ export default function ChatScreen() {
               )}
             </Pressable>
           </View>
+          )}
         </View>
       </KeyboardAvoidingView>
 

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react-native';
 
 import { useTopBar } from '@/lib/topBarContext';
-import { NEWS_ITEMS } from '@/mocks/newsItems';
+import { NEWS_ITEMS, newsImage } from '@/mocks/newsItems';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -88,7 +88,7 @@ export default function NewsDetailScreen() {
           {/* Hero Image Section */}
           <View className="relative w-full overflow-hidden" style={{ height: isDesktop ? 400 : 260 }}>
             <Image
-              source={{ uri: newsItem.image }}
+              source={newsImage(newsItem.image)}
               style={StyleSheet.absoluteFill}
               contentFit="cover"
               transition={300}
@@ -190,7 +190,7 @@ export default function NewsDetailScreen() {
                       className="w-64 h-40 rounded-xl overflow-hidden bg-muted border border-border/30 shadow-sm"
                     >
                       <Image
-                        source={{ uri: imgUrl }}
+                        source={newsImage(imgUrl)}
                         className="w-full h-full"
                         contentFit="cover"
                         transition={200}

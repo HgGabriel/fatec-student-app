@@ -10,6 +10,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DEMO_MODE, DEMO_USER_ID } from './demo';
 
 const USER_ID_KEY = '@appfatec:userId';
 
@@ -33,6 +34,7 @@ export const storeUserId = async (id: string): Promise<void> => {
  * @returns User ID string or null if not stored
  */
 export const getUserId = async (): Promise<string | null> => {
+  if (DEMO_MODE) return DEMO_USER_ID;
   try {
     return await AsyncStorage.getItem(USER_ID_KEY);
   } catch (error) {

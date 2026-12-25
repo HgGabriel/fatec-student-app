@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { Student, Activity } from '@/types/student';
 import { StudyPlan } from '@/types/studyPlan';
+import { DEMO_MODE, demoAdapter } from './demo';
 
 // API Configuration
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
@@ -41,10 +42,16 @@ const apiClient: AxiosInstance = axios.create({
   },
 });
 
+// Na demonstração as chamadas são respondidas localmente, sem back-end.
+if (DEMO_MODE) {
+  apiClient.defaults.adapter = demoAdapter;
+}
+
 export const api = apiClient;
 
 // Check for Mixed Content issues on Web
 if (
+  !DEMO_MODE &&
   typeof window !== 'undefined' &&
   window.location &&
   window.location.protocol === 'https:' &&

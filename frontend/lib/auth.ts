@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setAuthToken } from './api';
 import { removeUserId } from './userSession';
+import { DEMO_MODE } from './demo';
 
 // Storage key for JWT token
 const TOKEN_KEY = '@appfatec:token';
@@ -70,6 +71,7 @@ export const removeToken = async (): Promise<void> => {
  * @returns true if a token string is stored, false otherwise
  */
 export const isAuthenticated = async (): Promise<boolean> => {
+  if (DEMO_MODE) return true;
   try {
     const token = await getToken();
     return token !== null && token.length > 0;

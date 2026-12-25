@@ -1,5 +1,6 @@
 import { Student } from '@/types/student';
 import { GoogleGenAI, Type } from '@google/genai';
+import { DEMO_MODE, demoAnswer } from './demo';
 
 // Gemini API Configuration
 const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
@@ -141,6 +142,16 @@ export const sendMessageToGeminiStream = async function* (
   history: ChatMessage[] = [],
   systemPromptOverride?: string
 ): AsyncGenerator<string, void, unknown> {
+  if (DEMO_MODE) {
+    // Demonstração: resposta fixa, entregue aos poucos como se fosse digitada.
+    const words = demoAnswer(message).split(/(?<= )/);
+    await new Promise((r) => setTimeout(r, 600));
+    for (let i = 0; i < words.length; i += 3) {
+      await new Promise((r) => setTimeout(r, 45));
+      yield words.slice(i, i + 3).join('');
+    }
+    return;
+  }
   if (!GEMINI_API_KEY) {
     throw { message: 'A chave da API do Gemini não está configurada.', code: 'NO_API_KEY', status: 0 } as GeminiError;
   }

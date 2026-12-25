@@ -5,25 +5,38 @@
  * by the component with the project's primary colour token, following the
  * "Foco Monocromático de Ação" design guideline.
  */
+import type { ImageSourcePropType } from 'react-native';
+import { DEMO_MODE } from '@/lib/demo';
+
+/**
+ * Imagem de notícia: URL remota ou imagem local (resultado do require, que é um
+ * número no nativo e um objeto { uri, width, height } no web).
+ */
+export type NewsImage = string | ImageSourcePropType;
+
+export function newsImage(img: NewsImage): ImageSourcePropType {
+  return typeof img === 'string' ? { uri: img } : img;
+}
+
 export interface NewsItem {
   id: number;
   title: string;
   subtitle: string;
   description: string;
   date: string;
-  image: string;
+  image: NewsImage;
   author?: string;
   readTime?: string;
   body: string;
   tags?: string[];
   sourceUrl?: string;
-  gallery?: string[];
+  gallery?: NewsImage[];
 }
 
 /**
  * @todo Replace with real API call (e.g. useNewsItems hook backed by /api/news)
  */
-export const NEWS_ITEMS: NewsItem[] = [
+const ITEMS: NewsItem[] = [
   {
     id: 1,
     title: 'Semana de Tecnologia 2024',
@@ -96,3 +109,26 @@ export const NEWS_ITEMS: NewsItem[] = [
     body: 'Estão abertas as inscrições para o programa de Bolsas de Iniciação Científica (PIBIC/CNPq) para o ciclo acadêmico vigente. O programa visa incentivar a pesquisa científica e tecnológica entre estudantes de graduação, sob a orientação de professores pesquisadores da instituição.\n\nOs bolsistas selecionados receberão um auxílio financeiro mensal e deverão dedicar horas semanais ao desenvolvimento do plano de trabalho de pesquisa aprovado pelo comitê. As áreas temáticas deste edital cobrem sustentabilidade, cidades inteligentes, automação e otimização de sistemas.\n\nOs interessados devem ler atentamente o edital completo disponível no mural eletrônico do Núcleo de Pesquisa e Extensão da Fatec.',
   }
 ];
+
+/**
+ * Na demonstração as imagens são ilustrações locais, para funcionar mesmo onde
+ * imagens externas são bloqueadas.
+ */
+const DEMO_IMAGES: Record<number, { image: NewsImage; gallery?: NewsImage[] }> = {
+  1: {
+    image: require('@/assets/demo/news-tecnologia.webp'),
+    gallery: [require('@/assets/demo/news-tecnologia-2.webp'), require('@/assets/demo/news-tecnologia-3.webp')],
+  },
+  2: { image: require('@/assets/demo/news-matricula.webp') },
+  3: { image: require('@/assets/demo/news-estagio.webp') },
+  4: { image: require('@/assets/demo/news-feira.webp') },
+  5: { image: require('@/assets/demo/news-bolsas.webp') },
+};
+
+export const NEWS_ITEMS: NewsItem[] = DEMO_MODE
+  ? ITEMS.map((item) => {
+      const demo = DEMO_IMAGES[item.id];
+      if (!demo) return item;
+      return { ...item, image: demo.image, gallery: item.gallery ? demo.gallery ?? item.gallery : undefined };
+    })
+  : ITEMS;

@@ -13,9 +13,6 @@ import {
   AlertCircle,
   LogOut,
   Fingerprint,
-  Sun,
-  Moon,
-  Smartphone,
   Contrast,
   Type,
   AArrowDown,
@@ -39,12 +36,12 @@ import { Student } from '@/types/student';
 import { getToken, removeToken } from '@/lib/auth';
 import { getSavedPushTokenId, deleteTokenFromBackend } from '@/lib/notifications';
 import { Switch } from '@/components/ui/switch';
-import { useThemePreference } from '@/lib/themePreferenceContext';
 import { useColorScheme } from 'nativewind';
 import { isBiometricAvailable, isEnabled, setEnabled, authenticate } from '@/lib/biometric';
 import { colors } from '@/lib/colors';
 import { useAccessibility, type FontScale } from '@/lib/accessibilityContext';
 import { triggerHaptic } from '@/lib/haptics';
+import { DEMO_MODE } from '@/lib/demo';
 
 const FONT_SCALE_OPTIONS: { value: FontScale; label: string; Icon: typeof Type }[] = [
   { value: 'small', label: 'Pequeno', Icon: AArrowDown },
@@ -93,7 +90,6 @@ export default function PerfilScreen() {
 
   const { colorScheme } = useColorScheme();
   const scheme = colorScheme ?? 'light';
-  const { themePreference, setThemePreference } = useThemePreference();
   const a11y = useAccessibility();
   const [bioSupported, setBioSupported] = useState(false);
   const [bioActive, setBioActive] = useState(false);
@@ -193,6 +189,10 @@ export default function PerfilScreen() {
 
   const uploadImage = async (asset: ImagePicker.ImagePickerAsset) => {
     if (!asset.uri) return;
+    if (DEMO_MODE) {
+      Alert.alert('Demonstração', 'A troca de foto fica desligada na demonstração.');
+      return;
+    }
 
     setUploading(true);
     try {
@@ -327,7 +327,8 @@ export default function PerfilScreen() {
             Configurações
           </Text>
           <View className="flex-col gap-6 md:flex-row">
-            {/* Preferências e Segurança */}
+            {/* Preferências e Segurança (só a biometria; o app usa apenas o tema claro) */}
+            {bioSupported && (
             <View className="w-full md:w-1/2">
               <View className="rounded-3xl border border-border/40 bg-card p-6 shadow-sm">
                 <Text className="mb-5 text-lg font-bold text-foreground">
@@ -352,105 +353,12 @@ export default function PerfilScreen() {
                         </View>
                         <Switch checked={bioActive} onCheckedChange={handleBioToggle} />
                       </View>
-                      <View className="h-px w-full bg-border/40" />
                     </>
                   )}
-
-                  <View className="gap-3">
-                    <View className="flex-row items-start">
-                      <View className="mr-3 mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-muted">
-                        {themePreference === 'light' ? (
-                          <Sun size={16} color={colors[scheme].mutedForeground} />
-                        ) : themePreference === 'dark' ? (
-                          <Moon size={16} color={colors[scheme].mutedForeground} />
-                        ) : (
-                          <Smartphone size={16} color={colors[scheme].mutedForeground} />
-                        )}
-                      </View>
-                      <View className="flex-1">
-                        <Text className="text-base font-semibold leading-tight text-foreground">
-                          Tema do Aplicativo
-                        </Text>
-                        <Text className="mt-0.5 text-xs text-muted-foreground">
-                          Escolha como o aplicativo deve ser exibido.
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View className="w-full flex-row rounded-xl bg-muted/60 p-1">
-                      <Pressable
-                        onPress={() => setThemePreference('light')}
-                        className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-lg py-2.5 active:opacity-75 ${
-                          themePreference === 'light'
-                            ? 'border border-border/10 bg-card shadow-sm'
-                            : ''
-                        }`}>
-                        <Sun
-                          size={14}
-                          color={
-                            themePreference === 'light'
-                              ? colors[scheme].primary
-                              : colors[scheme].mutedForeground
-                          }
-                        />
-                        <Text
-                          className={`text-xs font-bold ${
-                            themePreference === 'light' ? 'text-primary' : 'text-muted-foreground'
-                          }`}>
-                          Claro
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        onPress={() => setThemePreference('dark')}
-                        className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-lg py-2.5 active:opacity-75 ${
-                          themePreference === 'dark'
-                            ? 'border border-border/10 bg-card shadow-sm'
-                            : ''
-                        }`}>
-                        <Moon
-                          size={14}
-                          color={
-                            themePreference === 'dark'
-                              ? colors[scheme].primary
-                              : colors[scheme].mutedForeground
-                          }
-                        />
-                        <Text
-                          className={`text-xs font-bold ${
-                            themePreference === 'dark' ? 'text-primary' : 'text-muted-foreground'
-                          }`}>
-                          Escuro
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        onPress={() => setThemePreference('system')}
-                        className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-lg py-2.5 active:opacity-75 ${
-                          themePreference === 'system'
-                            ? 'border border-border/10 bg-card shadow-sm'
-                            : ''
-                        }`}>
-                        <Smartphone
-                          size={14}
-                          color={
-                            themePreference === 'system'
-                              ? colors[scheme].primary
-                              : colors[scheme].mutedForeground
-                          }
-                        />
-                        <Text
-                          className={`text-xs font-bold ${
-                            themePreference === 'system' ? 'text-primary' : 'text-muted-foreground'
-                          }`}>
-                          Automático
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
                 </View>
               </View>
             </View>
+            )}
 
             {/* Acessibilidade */}
             <View className="w-full md:w-1/2">

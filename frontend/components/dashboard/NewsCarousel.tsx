@@ -15,7 +15,8 @@ import { useSharedValue } from 'react-native-reanimated';
 import Carousel, { Pagination } from 'react-native-reanimated-carousel';
 import { router } from 'expo-router';
 import { BREAKPOINTS } from '@/constants/breakpoints';
-import { NEWS_ITEMS } from '@/mocks/newsItems';
+import { NEWS_ITEMS, newsImage } from '@/mocks/newsItems';
+import { uiScale } from '@/lib/textScaling';
 import type { NewsItem } from '@/mocks/newsItems';
 
 const PRIMARY_COLOR = '#B20000';
@@ -55,14 +56,14 @@ const FeaturedHighlightCard = memo(function FeaturedHighlightCard({
         >
           {/* Imagem de Fundo Completa */}
           <Image
-            source={{ uri: item.image }}
+            source={newsImage(item.image)}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={300}
             // Sem recyclingKey o expo-image não recarrega quando o
             // reanimated-carousel reaproveita a view (loop/autoPlay),
             // deixando a imagem em branco no mobile.
-            recyclingKey={item.image}
+            recyclingKey={`news-${item.id}`}
             accessible={false}
             accessibilityIgnoresInvertColors
           />
@@ -190,7 +191,7 @@ const ListNewsCard = memo(function ListNewsCard({ item }: ListNewsCardProps) {
           {/* Miniatura Quadrada */}
           <View className="w-20 h-20 md:w-24 md:h-24 rounded-xl overflow-hidden bg-muted border border-border/20 relative shadow-sm mr-4">
             <Image
-              source={{ uri: item.image }}
+              source={newsImage(item.image)}
               className="absolute inset-0 w-full h-full"
               contentFit="cover"
               transition={300}
@@ -310,11 +311,11 @@ export function NewsCarousel() {
           <View className="flex-row gap-6 lg:gap-8">
             {/* Destaque Principal (Esquerda - 58%) */}
             <View className="w-[55%] lg:w-[58%]">
-              <FeaturedHighlightCard item={NEWS_ITEMS[0]} height={460} isMobile={false} />
+              <FeaturedHighlightCard item={NEWS_ITEMS[0]} height={Math.round(460 * uiScale())} isMobile={false} />
             </View>
 
             {/* Outras Notícias (Direita - 42%) */}
-            <View className="w-[45%] lg:w-[42%] flex-col gap-3 justify-between" style={{ height: 460 }}>
+            <View className="w-[45%] lg:w-[42%] flex-col gap-3 justify-between" style={{ minHeight: Math.round(460 * uiScale()) }}>
               {NEWS_ITEMS.slice(1, 5).map((item) => (
                 <ListNewsCard key={item.id} item={item} />
               ))}

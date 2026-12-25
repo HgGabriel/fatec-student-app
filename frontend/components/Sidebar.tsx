@@ -38,7 +38,7 @@ export function Sidebar() {
   };
 
   return (
-    <View className={`bg-card border-r border-border/40 h-full flex-col hidden md:flex transition-all duration-300 ${isOpen ? 'w-64 p-4' : 'w-20 p-4 items-center'}`}>
+    <View className={`bg-card border-r border-border/40 h-full flex flex-col transition-all duration-300 ${isOpen ? 'w-64 p-4' : 'w-20 p-4 items-center'}`}>
       <View className={`mb-8 flex-row items-center border-b border-border/20 pb-6 ${isOpen ? 'justify-between w-full' : 'justify-center w-full'}`}>
         {isOpen && (
           <View className="py-1">

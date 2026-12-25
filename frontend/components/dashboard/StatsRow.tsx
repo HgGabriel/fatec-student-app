@@ -98,8 +98,8 @@ function StatCard({
             <ProgressRing percent={ring.percent} color={ring.color} size={46} strokeWidth={5} />
           ) : (
             <Text
-              className="text-xl font-bold tracking-tight"
-              style={{ color: status ? status.colorHex : colors.light.foreground }}>
+              className="text-xl font-bold tracking-tight text-foreground"
+              style={status ? { color: status.colorHex } : undefined}>
               {value}
             </Text>
           )}
@@ -126,8 +126,8 @@ function StatCard({
           <ProgressRing percent={ring.percent} color={ring.color} />
         ) : (
           <Text
-            className="text-2xl font-light tracking-tight md:text-3xl"
-            style={{ color: status ? status.colorHex : colors.light.foreground }}>
+            className="text-2xl font-light tracking-tight text-foreground md:text-3xl"
+            style={status ? { color: status.colorHex } : undefined}>
             {value}
           </Text>
         )}
