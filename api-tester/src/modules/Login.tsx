@@ -24,8 +24,6 @@ export function Login() {
   const [data, setData] = useState<unknown>();
   const [error, setError] = useState<string | null>(null);
 
-  const [bootstrapLoading, setBootstrapLoading] = useState(false);
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -61,30 +59,6 @@ export function Login() {
       setError(msg);
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleBootstrapAdmin() {
-    setBootstrapLoading(true);
-    setError(null);
-    setData(undefined);
-    try {
-      const payload = {
-        nome: 'Admin de Teste',
-        cpf: '11144477735',
-        senha: 'admin',
-        email: 'admin.teste@fatec.sp.gov.br'
-      };
-      const result = await apiFetch('/admin', 'POST', payload, false);
-      setData(result);
-      setCpf('11144477735');
-      setSenha('admin');
-      alert('Admin de teste criado com sucesso! CPF e senha preenchidos. Clique em Entrar.');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Erro ao inicializar admin';
-      setError(msg);
-    } finally {
-      setBootstrapLoading(false);
     }
   }
 
@@ -136,21 +110,11 @@ export function Login() {
       <div className="mt-6 p-3 border rounded bg-muted/40 space-y-2">
         <p className="text-xs font-semibold text-muted-foreground">Banco de dados vazio?</p>
         <p className="text-xs text-muted-foreground">
-          O endpoint público <code>POST /api/admin</code> permite criar um administrador sem autenticação prévia.
+          Rode <code>npm run create-admin</code> em <code>backend/api</code> para criar o primeiro administrador.
         </p>
-        <Button 
-          type="button" 
-          variant="outline" 
-          size="sm" 
-          className="w-full text-xs"
-          onClick={handleBootstrapAdmin}
-          disabled={bootstrapLoading}
-        >
-          {bootstrapLoading ? 'Criando...' : 'Criar Admin de Teste (CPF: 11144477735)'}
-        </Button>
       </div>
 
-      <ResponsePanel data={data} error={error} loading={loading || bootstrapLoading} />
+      <ResponsePanel data={data} error={error} loading={loading} />
       <DebugConsole />
     </div>
   );

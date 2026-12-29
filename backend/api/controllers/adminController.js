@@ -24,14 +24,14 @@ const bcrypt = require("bcryptjs");
 exports.createAdmin = async (req, res) => {
   const { nome, cpf, senha, email } = req.body;
 
-  if (!nome || !cpf || !senha) {
+  if (!nome || !cpf || !senha || !email) {
     return res
       .status(400)
       .json({ message: "Todos os campos são obrigatórios." });
   }
 
   // Remove caracteres não numéricos do CPF
-  const cpfLimpo = cpf.replace(/\D/g, "");
+  const cpfLimpo = String(cpf).replace(/\D/g, "");
 
   try {
     let admin = await User.findOne({ cpf: cpfLimpo });
@@ -55,13 +55,12 @@ exports.createAdmin = async (req, res) => {
 };
 
 exports.deleteAdmin = async (req, res) => {
-  const { cpf } = req.body;
+  const cpfLimpo = String(req.body.cpf ?? "").replace(/\D/g, "");
 
   try {
-    const admin = await User.findOne({ cpf });
-    console.log(admin);
+    // O filtro por role impede que esta rota apague um aluno ou professor
+    const admin = await User.findOne({ cpf: cpfLimpo, role: "admin" });
     if (!admin) {
-      console.log(cpf);
       return res.status(404).json({ message: "Administrador não encontrado." });
     }
 
