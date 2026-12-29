@@ -1,23 +1,26 @@
 # API — Estudante
 
 **Escopo:** Backend
-**Arquivos primários:** [`routes/studentRoutes.js`](../../backend/api/routes/studentRoutes.js), [`controllers/studentController.js`](../../backend/api/controllers/studentController.js), [`middlewares/studentCheck.js`](../../backend/api/middlewares/studentCheck.js)
+**Arquivos primários:** [`routes/studentRoutes.js`](../../backend/api/routes/studentRoutes.js), [`controllers/studentController.js`](../../backend/api/controllers/studentController.js), [`middlewares/requireRole.js`](../../backend/api/middlewares/requireRole.js)
 
 ## Resumo
 
-Endpoints CRUD em torno do model `User` (que armazena alunos, professores e admins). O único endpoint realmente consumido pelo app é `GET /` — retorna o perfil do aluno autenticado com agregações pré-calculadas. As demais rotas existem para administração/seed e **não têm autenticação**.
+Endpoints CRUD em torno do model `User` (que armazena alunos, professores e admins). O único endpoint realmente consumido pelo app é `GET /` — retorna o perfil do aluno autenticado com agregações pré-calculadas. As demais rotas existem para administração. Todas exigem login; criar, alterar e excluir usuários exige também o papel `admin`.
 
 ## Endpoints
 
 | Método | Path | Auth | Controller | Status codes |
 |---|---|---|---|---|
-| GET | `/api/student/` | JWT | [`getStudentData`](../../backend/api/controllers/studentController.js#L27) | 200, 401, 404, 500 |
-| GET | `/api/student/all` | JWT | [`getAllStudents`](../../backend/api/controllers/studentController.js#L173) | 200, 500 |
-| POST | `/api/student/` | **— (público)** | [`createStudent`](../../backend/api/controllers/studentController.js#L190) | 201, 400, 500 |
-| PUT | `/api/student/:id` | **— (público)** | [`updateStudent`](../../backend/api/controllers/studentController.js#L229) | 200, 404, 500 |
-| DELETE | `/api/student/:id` | **— (público)** | [`deleteStudent`](../../backend/api/controllers/studentController.js#L273) | 200, 404, 500 |
+| GET | `/api/student/` | JWT | [`getStudentData`](../../backend/api/controllers/studentController.js#L34) | 200, 401, 404, 500 |
+| GET | `/api/student/all` | JWT | [`getAllStudents`](../../backend/api/controllers/studentController.js#L173) | 200, 401, 500 |
+| GET | `/api/student/:id` | JWT | [`getStudentById`](../../backend/api/controllers/studentController.js#L332) | 200, 401, 404, 500 |
+| POST | `/api/student/` | JWT + `admin` | [`createStudent`](../../backend/api/controllers/studentController.js#L202) | 201, 400, 401, 403, 500 |
+| PUT | `/api/student/:id` | JWT + `admin` | [`updateStudent`](../../backend/api/controllers/studentController.js#L258) | 200, 401, 403, 404, 500 |
+| DELETE | `/api/student/:id` | JWT + `admin` | [`deleteStudent`](../../backend/api/controllers/studentController.js#L315) | 200, 401, 403, 404, 500 |
 
-> 🚨 **As 4 últimas rotas estão abertas na internet.** Os comentários no [`studentRoutes.js`](../../backend/api/routes/studentRoutes.js#L10-L19) admitem "sem autenticação para testes".
+O papel é conferido no banco a cada requisição por [`requireRole`](../../backend/api/middlewares/requireRole.js). Sem token a resposta é 401; com o login de um aluno ou professor, 403.
+
+`GET /all` e `GET /:id` pedem só o login. Qualquer usuário autenticado lista os demais, e a resposta de `/all` inclui o CPF.
 
 ## Response — `GET /api/student/`
 
@@ -69,11 +72,10 @@ Usa `Promise.all([User.find({role: 'aluno'}).skip().limit().lean(), User.countDo
 ## Pegadinhas conhecidas
 
 - **`GET /api/student/all` retorna envelope `{data, pagination}` (PRD 05).** Clientes que esperavam array direto quebram; o `api-tester/Users.tsx` já trata ambos via `r.data ?? r`.
-- **`studentCheck` é importado mas nunca aplicado.** [`studentRoutes.js:5`](../../backend/api/routes/studentRoutes.js#L5) faz `require` do middleware mas nenhuma rota o usa. O controller depende só de `auth.js` + checks manuais de `req.user`. Removível.
-- **Rotas admin sem autenticação.** Qualquer cliente pode `POST /api/student` e criar usuários com `role: 'aluno'`. Risco crítico se for para produção.
-- **`createStudent` não valida formato de CPF** (só normaliza dígitos) — diferente do login. Aceita CPF inválido (ex: `"00000000000"`).
-- **`updateStudent` pula campo `senha` se vazio** ([`studentController.js:243-250`](../../backend/api/controllers/studentController.js#L243-L250)) para não hashear string vazia. Hash real fica no pre-save do model `User` (ver [database/user.md](../database/user.md)).
-- **30+ linhas de `console.log` por request em `getStudentData`.** Custo de IO em produção; remover/silenciar.
+- **`GET /all` e `GET /:id` não conferem o papel.** Falta decidir quem pode ler dados de outros usuários e tirar o CPF da resposta de `/all`.
+- **`POST` e `PUT` aceitam `role` no corpo.** É assim que um admin cadastra professores. Se a checagem de papel sair dessas rotas, um aluno consegue se promover a admin.
+- **CPF inválido vira 500 em `createStudent`.** O controller só remove a pontuação; quem recusa o CPF é a validação do model `User`, e o erro cai no `catch` genérico.
+- **`updateStudent` pula campo `senha` se vazio** ([`studentController.js:274-281`](../../backend/api/controllers/studentController.js#L274-L281)) para não hashear string vazia. Hash real fica no pre-save do model `User` (ver [database/user.md](../database/user.md)).
 
 ## Não coberto
 
@@ -81,5 +83,5 @@ Usa `Promise.all([User.find({role: 'aluno'}).skip().limit().lean(), User.countDo
 - Como o frontend consome via `useStudent` → [architecture/data-flow.md](../architecture/data-flow.md).
 
 ---
-**Verificado contra:** `29e387f` em 2026-05-24
-**Arquivos cobertos:** backend/api/routes/studentRoutes.js, backend/api/controllers/studentController.js, backend/api/middlewares/studentCheck.js
+**Verificado contra:** código em 2026-12-29
+**Arquivos cobertos:** backend/api/routes/studentRoutes.js, backend/api/controllers/studentController.js, backend/api/middlewares/requireRole.js

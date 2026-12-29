@@ -84,7 +84,7 @@ A tabela abaixo resume os principais endpoints disponíveis na API.
 | Método HTTP | Endpoint               | Descrição                                    | Autenticação? |
 | :---------- | :--------------------- | :------------------------------------------- | :------------ |
 | `POST`      | `/api/auth/login`      | Realiza o login de um usuário (aluno/admin). | Não           |
-| `POST`      | `/api/students`        | Cadastra um novo aluno.                      | Não           |
+| `POST`      | `/api/student`         | Cadastra um novo aluno.                      | Sim (Admin)   |
 | `GET`       | `/api/students`        | Lista todos os alunos cadastrados.           | Sim (Admin)   |
 | `GET`       | `/api/profile/student` | Busca os dados do aluno autenticado.         | Sim (Aluno)   |
 | `POST`      | `/api/courses`         | Cria um novo curso.                          | Sim (Admin)   |

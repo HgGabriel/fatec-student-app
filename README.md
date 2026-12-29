@@ -208,6 +208,26 @@ backend_app | MongoDB conectado com sucesso
 - Backend API: `http://localhost:3000`
 - MongoDB: `localhost:27017`
 
+#### 2.4. Crie o primeiro administrador
+
+As rotas de admin exigem o login de outro admin, então o primeiro é criado por script. Adicione ao `.env`:
+
+```env
+ADMIN_NOME=<nome>
+ADMIN_CPF=<cpf>
+ADMIN_EMAIL=<email>
+ADMIN_SENHA=<senha com 8 caracteres ou mais>
+```
+
+E rode, em `backend/api`:
+
+```bash
+npm install
+npm run create-admin
+```
+
+Depois apague `ADMIN_SENHA` do `.env`.
+
 ### 3. Configuração do Frontend (Mobile)
 
 #### 3.1. Abra um novo terminal e navegue até a pasta do frontend
@@ -745,7 +765,7 @@ Requer o backend rodando em `http://localhost:3000`.
   - Cálculos automáticos de agregação
   - Mapeamento de campos para formato frontend
 
-- `GET /api/student/all` - Listar todos os estudantes (admin)
+- `GET /api/student/all` - Listar todos os estudantes (requer login)
 - `POST /api/student` - Criar novo estudante (admin)
 - `PUT /api/student/:id` - Atualizar estudante (admin)
 - `DELETE /api/student/:id` - Deletar estudante (admin)
@@ -806,7 +826,7 @@ Requer o backend rodando em `http://localhost:3000`.
 
 - `GET /api/courses` - Listar todos os cursos
   - Retorna: Array de cursos com nome, código, duração
-- `POST /api/courses` - Criar novo curso (admin)
+- `POST /api/courses` - Criar novo curso (requer login)
   - Body: `{ nome, codigo, duracao, descricao }`
 
 #### 📖 Disciplinas
@@ -815,7 +835,7 @@ Requer o backend rodando em `http://localhost:3000`.
 
 - `GET /api/subjects` - Listar todas as disciplinas
   - Retorna: Array de disciplinas com nome, código, CH
-- `POST /api/subjects` - Criar nova disciplina (admin)
+- `POST /api/subjects` - Criar nova disciplina (requer login)
   - Body: `{ nome, codigo, cargaHoraria, curso }`
 
 #### 👨‍💼 Administração
@@ -826,7 +846,9 @@ Requer o backend rodando em `http://localhost:3000`.
   - Body: `{ cpf, senha, nome, email }`
   - Cria usuário com role "admin"
 - `DELETE /api/admin` - Deletar conta de administrador
-  - Requer autenticação
+  - Body: `{ cpf }`
+
+As duas rotas exigem o login de um admin: sem token a resposta é 401, e com o login de um aluno ou professor, 403.
 
 #### 🛡️ Middlewares
 

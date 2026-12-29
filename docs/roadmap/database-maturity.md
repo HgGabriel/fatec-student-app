@@ -17,6 +17,8 @@ Esta doc é o **índice** do roadmap. Detalhes por prioridade:
 
 ## Top 5 críticos (P0)
 
+> Os cinco foram resolvidos depois desta análise. A situação atual de cada um está em [database-p0-blockers.md](./database-p0-blockers.md).
+
 1. **Rotas CRUD sem JWT** — [`studentRoutes.js:10-20`](../../backend/api/routes/studentRoutes.js#L10-L20) expõe POST/PUT/DELETE de alunos sem autenticação.
 2. **Sem validação de Foreign Keys** — [`Course.js:49-52`](../../backend/api/models/Course.js#L49-L52) referencia Subject sem validar existência; [`User.js:120-124`](../../backend/api/models/User.js#L120-L124) idem.
 3. **Sem rate limit + backdoor CPF** — [`authController.js:39`](../../backend/api/controllers/authController.js#L39) permite login com CPF `"11111111111"`; sem limite de tentativas.
@@ -33,7 +35,7 @@ Esta doc é o **índice** do roadmap. Detalhes por prioridade:
 
 ## Backlog priorizado (sem estimativas em horas)
 
-### P0 — Bloqueadores de Segurança (deve ser feito antes de qualquer demo)
+### P0 — Bloqueadores de Segurança (concluído)
 
 | Item | Dependências | Doc |
 |------|---|---|
