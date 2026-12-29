@@ -9,14 +9,14 @@ CRUD de atividades escopado ao usuário autenticado. Todas as rotas exigem JWT �
 
 Uma atividade tem **dois escopos** conforme o campo `student`:
 - **pessoal** (`student` = um aluno): visível só a esse aluno.
-- **da turma** (`student: null`): visível a **todos os alunos com matrícula ativa** na disciplina (`subject`). Criada por professor/admin. Não há fan-out — é **um único documento** entregue na leitura. Ver [database/activity.md](../database/activity.md#escopo-atividade-pessoal-vs-atividade-da-turma).
+- **da turma** (`student: null`): visível a **todos os alunos com matrícula ativa** na disciplina (`subject`). Criada pelo professor da disciplina ou por um admin. Não há fan-out — é **um único documento** entregue na leitura. Ver [database/activity.md](../database/activity.md#escopo-atividade-pessoal-vs-atividade-da-turma).
 
 ## Endpoints
 
 | Método | Path | Auth | Controller | Status codes |
 |---|---|---|---|---|
 | GET | `/api/activities/` | JWT | [`getStudentActivities`](../../backend/api/controllers/activityController.js#L26) | 200, 500 |
-| POST | `/api/activities/` | JWT | [`createActivity`](../../backend/api/controllers/activityController.js#L64) | 201, 400, 500 |
+| POST | `/api/activities/` | JWT | [`createActivity`](../../backend/api/controllers/activityController.js#L64) | 201, 400, 401, 403, 500 |
 | PUT | `/api/activities/:id` | JWT | [`updateActivity`](../../backend/api/controllers/activityController.js#L129) | 200, 400, 403, 404, 500 |
 | DELETE | `/api/activities/:id` | JWT | [`deleteActivity`](../../backend/api/controllers/activityController.js#L201) | 200, 403, 404, 500 |
 
@@ -36,7 +36,7 @@ Auth global em [`activityRoutes.js:24`](../../backend/api/routes/activityRoutes.
 
 PUT aceita parcial — apenas campos presentes são atualizados ([`activityController.js:158-163`](../../backend/api/controllers/activityController.js#L158-L163)).
 
-> ⚠️ **`student` não é lido do body.** No POST, o escopo é definido pelo **papel do autor** (consultado no banco, pois o JWT só carrega `id`): professor/admin → atividade **da turma** (`student: null`); aluno → atividade **pessoal** (`student = req.user.id`).
+> ⚠️ **`student` não é lido do body.** No POST, o escopo é definido pelo **papel do autor** (consultado no banco, pois o JWT só carrega `id`): professor da disciplina ou admin → atividade **da turma** (`student: null`), e **403** para professor que não leciona a disciplina; aluno → atividade **pessoal** (`student = req.user.id`).
 
 ## Response shape
 
@@ -68,7 +68,7 @@ $or: [
 
 - **`subject` na resposta é a string `nome` da disciplina**, não o ObjectId. Vem de `populate('subject', 'nome codigo')` + fallback `'Disciplina não encontrada'` se a disciplina referenciada foi deletada ([`activityController.js:30,37`](../../backend/api/controllers/activityController.js#L30-L37)).
 - **`date` é serializada para `YYYY-MM-DD`** via `toISOString().split('T')[0]` ([`activityController.js:38`](../../backend/api/controllers/activityController.js#L38)). Hora e timezone perdidos na resposta — se a feature exigir horário, é necessário expor outro campo.
-- **Ownership delegada a `canManageActivity`** ([`activityController.js`](../../backend/api/controllers/activityController.js)) em PUT/DELETE: atividade **pessoal** → só o dono (`activity.student === req.user.id`); atividade **da turma** (`student: null`) → só professor/admin (papel buscado no banco). Caso contrário, **403**.
+- **Ownership delegada a `canManageActivity`** ([`activityController.js`](../../backend/api/controllers/activityController.js)) em PUT/DELETE: atividade **pessoal** → só o dono (`activity.student === req.user.id`); atividade **da turma** (`student: null`) → só o professor da disciplina ou um admin (papel buscado no banco). Trocar a `subject` de uma atividade da turma exige lecionar também a nova disciplina. Caso contrário, **403**.
 - **`subject` é validada como FK no model** ([`Activity.js`](../../backend/api/models/Activity.js) pre-save) → POST/PUT com disciplina inexistente retorna **400 "Disciplina não existe"**. O fallback `'Disciplina não encontrada'` na resposta GET cobre apenas documentos órfãos (disciplina deletada após a criação).
 
 ## Pegadinhas conhecidas

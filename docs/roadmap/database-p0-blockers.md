@@ -3,17 +3,16 @@
 **Escopo:** Backend — segurança crítica
 **Origem:** [database-maturity.md](./database-maturity.md)
 
-Os oito itens que precisavam ser resolvidos antes da apresentação foram concluídos. Cada seção diz qual era o problema, como está hoje e onde conferir. O que ainda falta em autorização está no fim.
-
+Os oito itens que precisavam ser resolvidos antes da apresentação foram concluídos. Cada seção diz qual era o problema, como está hoje e onde conferir.
 ---
 
 ## 1. Rotas CRUD expostas sem JWT
 
 **Era:** qualquer requisição anônima criava e excluía alunos, cursos, disciplinas e admins.
 
-**Hoje:** todas as rotas de `student`, `courses`, `subjects` e `admin` passam por [`auth`](../../backend/api/middlewares/auth.js). Criar, alterar e excluir usuários, e tudo em `/api/admin`, exige também o papel `admin`, conferido no banco por [`requireRole`](../../backend/api/middlewares/requireRole.js).
+**Hoje:** todas as rotas de `student`, `courses`, `subjects` e `admin` passam por [`auth`](../../backend/api/middlewares/auth.js). Ler, criar, alterar e excluir outros usuários, criar cursos e disciplinas e tudo em `/api/admin` exigem também o papel `admin`, conferido no banco por [`requireRole`](../../backend/api/middlewares/requireRole.js).
 
-**Onde conferir:** [`admin.test.js`](../../backend/api/tests/integration/admin.test.js) chama cada rota sem token (401), como aluno e professor (403) e como admin. [`auth-security.test.js`](../../backend/api/tests/integration/auth-security.test.js) cobre o login.
+**Onde conferir:** [`access-matrix.test.js`](../../backend/api/tests/integration/access-matrix.test.js) chama todas as rotas da API como anônimo, aluno, professor e admin, e falha se uma rota nova ficar fora da tabela.
 
 O primeiro admin é criado por script: ver [Primeiro admin](../api/courses-subjects-admin.md#primeiro-admin).
 
@@ -33,7 +32,7 @@ O primeiro admin é criado por script: ver [Primeiro admin](../api/courses-subje
 
 **Era:** o login aceitava tentativas sem limite.
 
-**Hoje:** [`authRoutes.js`](../../backend/api/routes/authRoutes.js) aceita 5 tentativas a cada 15 minutos. A contagem é por CPF, e por IP quando o corpo não traz CPF, para não bloquear todos os alunos na mesma rede. A partir da 6ª a resposta é 429.
+**Hoje:** [`authRoutes.js`](../../backend/api/routes/authRoutes.js) aceita 5 tentativas a cada 15 minutos. A contagem é pelos dígitos do CPF, e por IP quando o corpo não traz CPF, para não bloquear todos os alunos na mesma rede. A partir da 6ª a resposta é 429.
 
 **Limitação:** o contador fica na memória do processo. Com mais de uma instância, cada uma conta em separado.
 
@@ -88,7 +87,8 @@ O primeiro admin é criado por script: ver [Primeiro admin](../api/courses-subje
 ## Checklist de saída do P0
 
 - [x] Middleware `auth` em todas as rotas de student, courses, subjects e admin.
-- [x] Papel `admin` exigido em `/api/admin` e em POST/PUT/DELETE de student.
+- [x] Papel `admin` exigido em `/api/admin`, nos dados de outros usuários e na criação de cursos e disciplinas.
+- [x] Toda rota testada com cada papel.
 - [x] Validação de FKs em `pre('save')` de Course, User, Subject e Activity.
 - [x] `express-rate-limit` aplicado em `/api/auth/login`.
 - [x] CPF de teste recusado com `NODE_ENV=production`.
@@ -96,12 +96,6 @@ O primeiro admin é criado por script: ver [Primeiro admin](../api/courses-subje
 - [x] Professor unificado em `User`; `Subject.professor` e `Course.coordenador` como ObjectId.
 - [x] Campo `faltas` raiz removido de `User.materias[]`.
 - [x] Activity com `status`, `grade` e `dueDate`.
-
-## Em aberto
-
-- [ ] Restringir `GET /api/student/all` e `GET /api/student/:id`: hoje qualquer usuário autenticado lê, e a lista inclui o CPF.
-- [ ] Exigir o papel `admin` em `POST /api/courses` e `POST /api/subjects`.
-- [ ] Remover `/api/profile/photo`, a rota antiga de foto que ficou sem `auth`. O app usa `/api/upload/avatar`.
 
 ---
 **Verificado contra:** código em 2026-12-29

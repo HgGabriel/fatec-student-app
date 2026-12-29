@@ -28,6 +28,8 @@ O **AppFatec** é um sistema completo de gestão acadêmica desenvolvido para al
 - **Aplicativo Mobile** (`frontend`): Aplicativo React Native com Expo para estudantes acessarem suas informações acadêmicas
 - **Backend API** (`backend`): API RESTful Node.js/Express com MongoDB para gerenciar dados acadêmicos e integração com serviços externos
 
+Projeto feito em grupo na Fatec, com todo o código escrito por Hiago Gabriel.
+
 ### Objetivo
 
 Fornecer aos estudantes da FATEC uma experiência mobile moderna e intuitiva para:
@@ -765,7 +767,7 @@ Requer o backend rodando em `http://localhost:3000`.
   - Cálculos automáticos de agregação
   - Mapeamento de campos para formato frontend
 
-- `GET /api/student/all` - Listar todos os estudantes (requer login)
+- `GET /api/student/all` - Listar todos os estudantes, sem CPF (admin)
 - `POST /api/student` - Criar novo estudante (admin)
 - `PUT /api/student/:id` - Atualizar estudante (admin)
 - `DELETE /api/student/:id` - Deletar estudante (admin)
@@ -826,7 +828,7 @@ Requer o backend rodando em `http://localhost:3000`.
 
 - `GET /api/courses` - Listar todos os cursos
   - Retorna: Array de cursos com nome, código, duração
-- `POST /api/courses` - Criar novo curso (requer login)
+- `POST /api/courses` - Criar novo curso (admin)
   - Body: `{ nome, codigo, duracao, descricao }`
 
 #### 📖 Disciplinas
@@ -835,7 +837,7 @@ Requer o backend rodando em `http://localhost:3000`.
 
 - `GET /api/subjects` - Listar todas as disciplinas
   - Retorna: Array de disciplinas com nome, código, CH
-- `POST /api/subjects` - Criar nova disciplina (requer login)
+- `POST /api/subjects` - Criar nova disciplina (admin)
   - Body: `{ nome, codigo, cargaHoraria, curso }`
 
 #### 👨‍💼 Administração
@@ -856,11 +858,12 @@ As duas rotas exigem o login de um admin: sem token a resposta é 401, e com o l
 
   - Verifica token no header Authorization
   - Extrai userId do token
-  - Anexa ao `req.userId` para uso nas rotas
+  - Anexa em `req.user.id` para uso nas rotas
 
-- **studentCheck.js**: Verifica se o usuário é estudante
+- **requireRole.js**: Restringe a rota a um ou mais papéis
 
-  - Valida role === "aluno"
+  - Lê o papel do banco a cada requisição
+  - Responde 403 quando o papel não é aceito
 
 - **errorHandler.js**: Tratamento centralizado de erros
   - Captura erros de validação do Mongoose
@@ -1051,7 +1054,7 @@ MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/database
 
 - ✅ Senhas hasheadas com bcrypt
 - ✅ Autenticação JWT com expiração
-- ✅ Middleware de autorização por role (aluno/admin)
+- ✅ Autorização por papel (aluno, professor, admin), com um teste que chama cada rota com cada papel
 - ✅ Validação de entrada de dados
 - ✅ CORS configurado
 - ✅ Variáveis de ambiente para segredos
@@ -1059,7 +1062,7 @@ MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/database
 ### Recomendações para Produção
 
 - [ ] Usar HTTPS obrigatório
-- [ ] Implementar rate limiting
+- [ ] Contador de tentativas de login compartilhado entre instâncias (hoje fica na memória)
 - [ ] Adicionar refresh tokens
 - [ ] Configurar helmet.js para headers de segurança
 - [ ] Implementar logging de auditoria

@@ -23,7 +23,7 @@ Algumas features dependem de remediação prévia. Linkar antes de planejar impl
 | Feature | Bloqueio | Doc |
 |---|---|---|
 | Biometric auth, dark mode, qualquer feature pós-login | `isAuthenticated()`/`initializeAuth()` precisam ser efetivamente chamados — hoje a sessão não persiste | [architecture/data-flow.md](../architecture/data-flow.md) |
-| Student-teacher messaging | Resolvido: as rotas de admin e a escrita em student exigem login e papel `admin` | — |
+| Student-teacher messaging | Resolvido: dados de outros usuários exigem papel `admin`, e mensagens só passam entre o professor e os alunos da disciplina | — |
 | Dark mode activation | Infraestrutura existe (CSS vars + `THEME.dark` + `darkMode: 'class'`), mas `setColorScheme('light')` força light em runtime. Remover sem refatorar componentes que assumem light quebra UI. | [conventions/styling.md](../conventions/styling.md) |
 | Push notifications | Requer backend para registrar tokens — não há tabela/endpoint hoje | — |
 | Official SIGA integration | API/contrato SIGA não está acessível neste repo | — |

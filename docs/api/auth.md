@@ -5,13 +5,13 @@
 
 ## Resumo
 
-Único endpoint público da API. Recebe CPF + senha, valida com bcrypt, retorna JWT HS256 com expiração de 24h. Não há refresh token, não há logout server-side, não há rate limit.
+Único endpoint público da API. Recebe CPF + senha, valida com bcrypt, retorna JWT HS256 com expiração de 24h. Não há refresh token nem logout server-side. São 5 tentativas a cada 15 minutos por CPF.
 
 ## Endpoints
 
 | Método | Path | Auth | Controller | Status codes |
 |---|---|---|---|---|
-| POST | `/api/auth/login` | — (público) | [`authController.login`](../../backend/api/controllers/authController.js#L32) | 200, 400, 401, 500 |
+| POST | `/api/auth/login` | — (público) | [`authController.login`](../../backend/api/controllers/authController.js#L32) | 200, 400, 401, 429, 500 |
 
 ## Request
 
@@ -40,6 +40,8 @@ Aceita CPF com ou sem máscara — o controller normaliza via `cpf.replace(/\D/g
 |---|---|---|
 | 400 | falta CPF ou senha | `"CPF e senha são obrigatórios."` |
 | 400 | CPF mal formatado | `"Formato de CPF inválido."` |
+| 400 | CPF ou senha que não é texto | `"CPF e senha devem ser texto."` |
+| 429 | 6ª tentativa em 15 minutos para o mesmo CPF | `"Muitas tentativas de login. Tente novamente em 15 minutos."` |
 | 401 | usuário inexistente OU senha errada | `"CPF ou senha inválidos."` |
 | 500 | erro interno | `"Erro no servidor"` |
 
@@ -56,8 +58,8 @@ Middleware `auth.js` decoda e seta `req.user = decoded.user`, deixando o ID disp
 ## Invariantes e decisões
 
 - **Mesmo 401 para "usuário não existe" e "senha errada"** ([`authController.js:50-58`](../../backend/api/controllers/authController.js#L50-L58)). Decisão de segurança — previne enumeração de usuários.
-- **Backdoor: CPF `"11111111111"` pula validação de checksum** ([`authController.js:39`](../../backend/api/controllers/authController.js#L39)). Provavelmente para seed/testes. Não usar em produção. Ainda exige user real no Mongo com esse CPF.
-- **Sem rate limit.** Endpoint exposto a brute force; mitigar com middleware antes de produção.
+- **CPF `"11111111111"` só passa fora de produção.** Com `NODE_ENV=production` a resposta é 400. Nos outros ambientes ele pula a validação de checksum, mas ainda precisa existir no banco.
+- **O limite de tentativas conta os dígitos do CPF**, então mudar a pontuação não zera o contador ([`authRoutes.js`](../../backend/api/routes/authRoutes.js)).
 - **`jwtSecret` sem fallback de fato.** Comentário em [`config/auth.js:14`](../../backend/api/config/auth.js#L14) diz "Fallback para um segredo padrão", mas o código não tem fallback — se `JWT_SECRET` estiver vazio, `jwt.sign` falha. Aviso enganoso no comentário.
 
 ## Pegadinhas conhecidas

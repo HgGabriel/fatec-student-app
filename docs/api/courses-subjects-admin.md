@@ -5,20 +5,20 @@
 
 ## Resumo
 
-Três grupos auxiliares para cursos, disciplinas e usuários admin. Cursos e disciplinas exigem login; as rotas de admin exigem login e o papel `admin`.
+Três grupos auxiliares para cursos, disciplinas e usuários admin. Listar cursos e disciplinas exige login. Criar, e tudo em `/api/admin`, exige também o papel `admin`.
 
 ## Endpoints
 
 | Método | Path | Auth | Controller | Status codes |
 |---|---|---|---|---|
 | GET | `/api/courses/` | JWT | [`getAllCourses`](../../backend/api/controllers/courseController.js#L28) | 200, 401, 500 |
-| POST | `/api/courses/` | JWT | [`createCourse`](../../backend/api/controllers/courseController.js#L50) | 201, 400, 401, 500 |
+| POST | `/api/courses/` | JWT + `admin` | [`createCourse`](../../backend/api/controllers/courseController.js#L50) | 201, 400, 401, 403, 500 |
 | GET | `/api/subjects/` | JWT | [`getAllSubjects`](../../backend/api/controllers/subjectController.js#L89) | 200, 401, 500 |
-| POST | `/api/subjects/` | JWT | [`createSubject`](../../backend/api/controllers/subjectController.js#L24) | 201, 400, 401, 500 |
+| POST | `/api/subjects/` | JWT + `admin` | [`createSubject`](../../backend/api/controllers/subjectController.js#L24) | 201, 400, 401, 403, 500 |
 | POST | `/api/admin/` | JWT + `admin` | [`createAdmin`](../../backend/api/controllers/adminController.js#L24) | 201, 400, 401, 403, 500 |
 | DELETE | `/api/admin/` | JWT + `admin` | [`deleteAdmin`](../../backend/api/controllers/adminController.js#L57) | 200, 401, 403, 404, 500 |
 
-Sem token, as rotas de admin respondem 401; com o login de um aluno ou professor, 403. O papel é lido do banco a cada requisição por [`requireRole`](../../backend/api/middlewares/requireRole.js), e não do token, então um admin excluído ou rebaixado perde o acesso na hora.
+Sem token, as rotas só de admin respondem 401; com o login de um aluno ou professor, 403. O papel é lido do banco a cada requisição por [`requireRole`](../../backend/api/middlewares/requireRole.js), e não do token, então um admin excluído ou rebaixado perde o acesso na hora.
 
 ## Primeiro admin
 
@@ -95,7 +95,6 @@ Implementação usa `Promise.all([find().skip().limit().lean(), countDocuments()
 ## Pegadinhas conhecidas
 
 - **Resposta de listagem mudou de array para envelope `{data, pagination}` (PRD 05).** Clientes legados que tratavam o corpo como array direto quebram. O `api-tester/` já faz fallback (`r.data ?? r`).
-- **`POST` de cursos e disciplinas não confere o papel.** Qualquer usuário autenticado, inclusive aluno, consegue criar.
 - **Nada impede excluir o último admin.** Se acontecer, crie outro com `npm run create-admin`.
 - **`createCourse` exige `materias` no body**, um array de ObjectIds de disciplinas. Se alguma não existir, a resposta é 400.
 - **Sem PUT/DELETE para courses e subjects.** Criou errado, só dá pra deletar via Mongo Compass.

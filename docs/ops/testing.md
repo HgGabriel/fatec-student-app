@@ -5,7 +5,7 @@
 
 ## Resumo
 
-Jest dos dois lados. Backend tem 11 suites de integração; frontend tem 3 suites unitárias (api, useStudent, useActivities). **Sem CI configurado** — os testes só rodam localmente quando alguém invoca o script.
+Jest dos dois lados. Backend tem 12 suites de integração; frontend tem 3 suites unitárias (api, useStudent, useActivities). **Sem CI configurado** — os testes só rodam localmente quando alguém invoca o script.
 
 ## Comandos
 
@@ -26,10 +26,11 @@ Não duplicar aqui — fonte canônica em [`backend/api/package.json`](../../bac
 - `student.test.js`
 - `activity.test.js`
 - `course.test.js`
-- `admin.test.js`: 401 e 403 nas rotas de admin e na escrita de student, e a criação do primeiro admin
+- `access-matrix.test.js`: todas as rotas chamadas como anônimo, aluno, professor e admin, com o status esperado de cada uma. Rota nova em `server.js` sem linha na tabela quebra a suite.
+- `admin.test.js`: papel lido do banco, exclusão só de admins e a criação do primeiro admin
 - `auth-security.test.js`, `professor.test.js`, `messages.test.js`, `conversations.test.js`, `notifications.test.js`, `study-plan.test.js`
 
-> Não cobertos por testes hoje: `upload`, `profile`, `subject`.
+> `upload`, `profile` e `subject` só têm o teste de acesso; o resto do comportamento não está coberto.
 
 ### Frontend ([`frontend/lib/__tests__/`](../../frontend/lib/__tests__/), [`frontend/hooks/__tests__/`](../../frontend/hooks/__tests__/))
 - `api.test.ts`

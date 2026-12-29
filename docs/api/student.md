@@ -5,22 +5,24 @@
 
 ## Resumo
 
-Endpoints CRUD em torno do model `User` (que armazena alunos, professores e admins). O único endpoint realmente consumido pelo app é `GET /` — retorna o perfil do aluno autenticado com agregações pré-calculadas. As demais rotas existem para administração. Todas exigem login; criar, alterar e excluir usuários exige também o papel `admin`.
+Endpoints CRUD em torno do model `User` (que armazena alunos, professores e admins). O único endpoint realmente consumido pelo app é `GET /` — retorna o perfil do aluno autenticado com agregações pré-calculadas. As demais rotas existem para administração. Todas exigem login e o papel `admin`.
 
 ## Endpoints
 
 | Método | Path | Auth | Controller | Status codes |
 |---|---|---|---|---|
-| GET | `/api/student/` | JWT | [`getStudentData`](../../backend/api/controllers/studentController.js#L34) | 200, 401, 404, 500 |
-| GET | `/api/student/all` | JWT | [`getAllStudents`](../../backend/api/controllers/studentController.js#L173) | 200, 401, 500 |
-| GET | `/api/student/:id` | JWT | [`getStudentById`](../../backend/api/controllers/studentController.js#L332) | 200, 401, 404, 500 |
-| POST | `/api/student/` | JWT + `admin` | [`createStudent`](../../backend/api/controllers/studentController.js#L202) | 201, 400, 401, 403, 500 |
-| PUT | `/api/student/:id` | JWT + `admin` | [`updateStudent`](../../backend/api/controllers/studentController.js#L258) | 200, 401, 403, 404, 500 |
-| DELETE | `/api/student/:id` | JWT + `admin` | [`deleteStudent`](../../backend/api/controllers/studentController.js#L315) | 200, 401, 403, 404, 500 |
+| GET | `/api/student/` | JWT | [`getStudentData`](../../backend/api/controllers/studentController.js#L32) | 200, 401, 404, 500 |
+| GET | `/api/student/all` | JWT + `admin` | [`getAllStudents`](../../backend/api/controllers/studentController.js#L170) | 200, 401, 403, 500 |
+| GET | `/api/student/:id` | JWT + `admin` | [`getStudentById`](../../backend/api/controllers/studentController.js#L329) | 200, 401, 403, 404, 500 |
+| POST | `/api/student/` | JWT + `admin` | [`createStudent`](../../backend/api/controllers/studentController.js#L199) | 201, 400, 401, 403, 500 |
+| PUT | `/api/student/:id` | JWT + `admin` | [`updateStudent`](../../backend/api/controllers/studentController.js#L255) | 200, 401, 403, 404, 500 |
+| DELETE | `/api/student/:id` | JWT + `admin` | [`deleteStudent`](../../backend/api/controllers/studentController.js#L312) | 200, 401, 403, 404, 500 |
 
 O papel é conferido no banco a cada requisição por [`requireRole`](../../backend/api/middlewares/requireRole.js). Sem token a resposta é 401; com o login de um aluno ou professor, 403.
 
-`GET /all` e `GET /:id` pedem só o login. Qualquer usuário autenticado lista os demais, e a resposta de `/all` inclui o CPF.
+O CPF só aparece em `GET /:id`, porque a tela de edição de usuário precisa dele. `GET /all` não devolve.
+
+Um professor que quer escrever para um aluno usa `GET /api/professors/me/students`, que devolve nome, email e RA dos alunos matriculados nas disciplinas dele.
 
 ## Response — `GET /api/student/`
 
@@ -55,7 +57,7 @@ Resposta:
 
 ```json
 {
-  "data": [ /* alunos sem senha, com curso populado (nome) */ ],
+  "data": [ /* alunos sem senha e sem CPF, com curso populado (nome) */ ],
   "pagination": { "page": 1, "limit": 20, "total": 137, "totalPages": 7 }
 }
 ```
@@ -72,10 +74,9 @@ Usa `Promise.all([User.find({role: 'aluno'}).skip().limit().lean(), User.countDo
 ## Pegadinhas conhecidas
 
 - **`GET /api/student/all` retorna envelope `{data, pagination}` (PRD 05).** Clientes que esperavam array direto quebram; o `api-tester/Users.tsx` já trata ambos via `r.data ?? r`.
-- **`GET /all` e `GET /:id` não conferem o papel.** Falta decidir quem pode ler dados de outros usuários e tirar o CPF da resposta de `/all`.
 - **`POST` e `PUT` aceitam `role` no corpo.** É assim que um admin cadastra professores. Se a checagem de papel sair dessas rotas, um aluno consegue se promover a admin.
 - **CPF inválido vira 500 em `createStudent`.** O controller só remove a pontuação; quem recusa o CPF é a validação do model `User`, e o erro cai no `catch` genérico.
-- **`updateStudent` pula campo `senha` se vazio** ([`studentController.js:274-281`](../../backend/api/controllers/studentController.js#L274-L281)) para não hashear string vazia. Hash real fica no pre-save do model `User` (ver [database/user.md](../database/user.md)).
+- **`updateStudent` pula campo `senha` se vazio** ([`studentController.js:271-278`](../../backend/api/controllers/studentController.js#L271-L278)) para não hashear string vazia. Hash real fica no pre-save do model `User` (ver [database/user.md](../database/user.md)).
 
 ## Não coberto
 

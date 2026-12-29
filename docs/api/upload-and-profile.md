@@ -7,7 +7,7 @@
 
 **Duas implementações paralelas** para foto de perfil:
 - `/api/upload/avatar` — moderno, sobe para Cloudflare R2. **Único consumido pelo app.**
-- `/api/profile/photo` — legado, salva em disco local em `backend/api/uploads/`. **Auth comentado** — abertura grave.
+- `/api/profile/photo` — legado, salva em disco local em `backend/api/uploads/`.
 
 Consolidar é dívida técnica conhecida.
 
@@ -16,11 +16,11 @@ Consolidar é dívida técnica conhecida.
 | Método | Path | Auth | Storage | Controller |
 |---|---|---|---|---|
 | POST | `/api/upload/avatar` | JWT | Cloudflare R2 | [`uploadProfilePhoto`](../../backend/api/controllers/uploadController.js#L6) |
-| POST | `/api/profile/photo` | **— (auth comentado)** | Disco local | [`uploadPhoto`](../../backend/api/controllers/profileController.js#L36) |
-| GET | `/api/profile/photo` | **— (auth comentado)** | Disco local | [`getPhoto`](../../backend/api/controllers/profileController.js#L113) |
-| DELETE | `/api/profile/photo` | **— (auth comentado)** | Disco local | [`deletePhoto`](../../backend/api/controllers/profileController.js#L82) |
+| POST | `/api/profile/photo` | JWT | Disco local | [`uploadPhoto`](../../backend/api/controllers/profileController.js#L36) |
+| GET | `/api/profile/photo` | JWT | Disco local | [`getPhoto`](../../backend/api/controllers/profileController.js#L113) |
+| DELETE | `/api/profile/photo` | JWT | Disco local | [`deletePhoto`](../../backend/api/controllers/profileController.js#L82) |
 
-`profileRoutes.js` tem `router.use(auth)` e `router.use(studentCheck)` ambos **comentados** em [`profileRoutes.js:9-10`](../../backend/api/routes/profileRoutes.js#L9-L10). Os controllers acessam `req.user.id` — sem auth, isso é `undefined`, e a query `findById(undefined)` cai no `404`. Endpoint funciona como denial-by-bug, não por design.
+O login vem antes do multer em [`profileRoutes.js`](../../backend/api/routes/profileRoutes.js), então um anônimo recebe 401 sem gravar arquivo. Os controllers só leem e alteram a foto do usuário do token.
 
 ## POST /api/upload/avatar (caminho ativo)
 
@@ -59,7 +59,6 @@ Configurado em [`config/r2.js`](../../backend/api/config/r2.js) — `S3Client` a
 ## Pegadinhas conhecidas
 
 - **Sem cleanup do R2.** [`uploadProfilePhoto`](../../backend/api/controllers/uploadController.js#L6) sobe novo arquivo e atualiza `fotoPerfil`, mas nunca deleta o arquivo antigo do R2. Cada upload deixa um órfão no bucket. README raiz afirma o contrário — **falso**.
-- **`/api/profile/*` referencia `req.user.id` sem auth.** Resultado em runtime: `findById(undefined)` retorna `null` → 404. Inofensivo hoje mas reativar o middleware sem refatorar quebra nada — só corrige o paradoxo.
 - **`/uploads` é servido como estático** ([`server.js:47`](../../backend/api/server.js#L47)) — apenas o caminho legado. R2 não passa por aqui.
 - **Multer em disco vs memória.** [`config/multer.js`](../../backend/api/config/multer.js) usa diskStorage; [`uploadRoutes.js:8`](../../backend/api/routes/uploadRoutes.js#L8) instancia outro multer em memória. Não compartilham config — duas pegadinhas diferentes para erros do mesmo tipo.
 
