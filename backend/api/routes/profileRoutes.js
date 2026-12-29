@@ -2,12 +2,11 @@ const express = require('express');
 const router = express.Router();
 const profileController = require('../controllers/profileController');
 const auth = require('../middlewares/auth');
-const studentCheck = require('../middlewares/studentCheck');
 const upload = require('../config/multer');
 
-// Todas as rotas aqui requerem autenticação e verificação de aluno
-//router.use(auth);
-//router.use(studentCheck);
+// O login vem antes do multer, para que um anônimo não grave arquivo no disco.
+// Os controllers só leem e alteram a foto do próprio usuário do token.
+router.use(auth);
 
 // Rotas para gerenciamento de foto de perfil
 router.post('/photo', upload.single('photo'), profileController.uploadPhoto);

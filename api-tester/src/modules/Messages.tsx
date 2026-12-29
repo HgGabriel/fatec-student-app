@@ -194,7 +194,13 @@ export function Messages() {
     try {
       const [subjectsRes, studentsRes] = await Promise.all([
         apiFetch('/subjects', 'GET', undefined, true),
-        apiFetch('/student/all?role=aluno&limit=100', 'GET', undefined, true)
+        // Admin vê todos os alunos; professor, só os das disciplinas que leciona
+        apiFetch(
+          userInfo?.role === 'admin' ? '/student/all?role=aluno&limit=100' : '/professors/me/students',
+          'GET',
+          undefined,
+          true,
+        )
       ]) as any[];
 
       const subList = subjectsRes?.data ?? (Array.isArray(subjectsRes) ? subjectsRes : []);

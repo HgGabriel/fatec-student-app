@@ -9,6 +9,7 @@
 const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const User = require('../models/User');
+const Subject = require('../models/Subject');
 const { sendPushTo } = require('./notificationController');
 
 /**
@@ -325,6 +326,29 @@ exports.getConversations = async (req, res) => {
 };
 
 /**
+ * Checks whether a user may message another one about a subject:
+ * - an admin may message anyone;
+ * - the subject's professor and a student enrolled in it may message each other;
+ * - anyone may reply to a person who already wrote to them about that subject.
+ *
+ * @param {string} senderId - Authenticated user's id
+ * @param {string} recipientId - Recipient user id
+ * @param {Object} subject - Subject document with `_id` and `professor`
+ * @returns {Promise<boolean>}
+ */
+async function canMessage(senderId, recipientId, subject) {
+  const professorId = subject.professor?.toString();
+  const studentId = { [senderId]: recipientId, [recipientId]: senderId }[professorId];
+
+  if (studentId && (await User.exists({ _id: studentId, role: 'aluno', 'materias.materia': subject._id }))) {
+    return true;
+  }
+  if (await User.exists({ _id: senderId, role: 'admin' })) return true;
+
+  return !!(await Message.exists({ sender: recipientId, recipient: senderId, subject: subject._id }));
+}
+
+/**
  * Creates a new message from the authenticated user to a recipient.
  * Triggers push notification to recipient after successful save.
  *
@@ -351,10 +375,25 @@ exports.createMessage = async (req, res) => {
       });
     }
 
+    if (![recipient, subject].every((id) => typeof id === 'string' && mongoose.isObjectIdOrHexString(id))) {
+      return res.status(400).json({ message: 'recipient e subject devem ser IDs válidos' });
+    }
+
     // Prevent self-messaging
-    if (recipient === currentUserId) {
+    if (recipient.toLowerCase() === currentUserId) {
       return res.status(400).json({
         message: 'Você não pode enviar mensagens para si mesmo',
+      });
+    }
+
+    const subjectDoc = await Subject.findById(subject).select('professor');
+    if (!subjectDoc) {
+      return res.status(400).json({ message: 'Disciplina não existe' });
+    }
+
+    if (!(await canMessage(currentUserId, recipient.toLowerCase(), subjectDoc))) {
+      return res.status(403).json({
+        message: 'Acesso negado. Mensagens são entre o professor e os alunos da disciplina',
       });
     }
 

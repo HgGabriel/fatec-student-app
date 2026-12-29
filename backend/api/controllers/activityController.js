@@ -9,11 +9,12 @@
 
 const Activity = require('../models/Activity');
 const User = require('../models/User');
+const Subject = require('../models/Subject');
 
 /**
  * Verifica se o usuário pode gerenciar (editar/deletar) uma atividade.
  * - Atividade pessoal (student preenchido): apenas o próprio dono.
- * - Atividade da turma (student null): apenas professor ou admin.
+ * - Atividade da turma (student null): admin ou o professor da disciplina.
  *
  * @param {Object} activity - Documento da atividade.
  * @param {string} userId - ID do usuário autenticado (req.user.id).
@@ -24,7 +25,20 @@ async function canManageActivity(activity, userId) {
     return activity.student.toString() === userId;
   }
   const caller = await User.findById(userId).select('role');
-  return !!caller && (caller.role === 'professor' || caller.role === 'admin');
+  return !!caller && canPostToClass(caller, activity.subject);
+}
+
+/**
+ * Verifica se o usuário pode publicar para a turma de uma disciplina.
+ *
+ * @param {Object} caller - Usuário com `_id` e `role`.
+ * @param {string|Object} subjectId - ID da disciplina.
+ * @returns {Promise<boolean>} true para admin e para o professor da disciplina.
+ */
+async function canPostToClass(caller, subjectId) {
+  if (caller.role === 'admin') return true;
+  if (caller.role !== 'professor') return false;
+  return !!(await Subject.exists({ _id: subjectId, professor: caller._id }));
 }
 
 /**
@@ -120,6 +134,10 @@ exports.createActivity = async (req, res) => {
     }
     const isStaff = caller.role === 'professor' || caller.role === 'admin';
 
+    if (isStaff && !(await canPostToClass(caller, subject))) {
+      return res.status(403).json({ message: 'Acesso negado. Você não leciona esta disciplina' });
+    }
+
     const activity = new Activity({
       title,
       type,
@@ -185,6 +203,11 @@ exports.updateActivity = async (req, res) => {
       return res.status(403).json({
         message: 'Acesso negado. Você só pode atualizar suas próprias atividades'
       });
+    }
+
+    // Ao trocar a disciplina de uma atividade da turma, vale a regra da nova disciplina
+    if (subject !== undefined && !(await canManageActivity({ student: activity.student, subject }, req.user.id))) {
+      return res.status(403).json({ message: 'Acesso negado. Você não leciona esta disciplina' });
     }
 
     // Validação do tipo se fornecido

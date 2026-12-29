@@ -36,6 +36,11 @@ exports.login = async (req, res) => {
     return res.status(400).json({ message: "CPF e senha são obrigatórios." });
   }
 
+  // Um objeto no lugar do texto quebraria a validação fora do try e derrubaria o processo
+  if (typeof cpf !== "string" || typeof senha !== "string") {
+    return res.status(400).json({ message: "CPF e senha devem ser texto." });
+  }
+
   const isTestCpf = process.env.NODE_ENV !== 'production' && cpf === '11111111111';
   if (!cpfValidator.isValidCpf(cpf) && !isTestCpf) {
     return res.status(400).json({ message: "Formato de CPF inválido." });

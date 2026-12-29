@@ -20,15 +20,16 @@ describe('Course API Tests', () => {
       await mongoose.connect(process.env.MONGODB_URI);
     }
 
-    // Criar usuário admin e gerar JWT para rotas protegidas
+    // Criar usuário admin e gerar JWT para rotas protegidas. Fica fora do tracker,
+    // que apaga tudo antes de cada teste; o afterAll remove pelo CPF.
     await User.deleteMany({ cpf: '11144477735' });
-    const admin = tracker.track('User', await User.create({
+    const admin = await User.create({
       role: 'admin',
       cpf: '11144477735',
       senha: 'senha123',
       nome: 'Admin Teste',
       email: 'admin.teste@fatec.sp.gov.br',
-    }));
+    });
     authToken = jwt.sign(
       { user: { id: admin._id.toString(), role: 'admin' } },
       jwtSecret,

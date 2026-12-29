@@ -5,7 +5,8 @@
  * (a) GET /api/student/all sem Authorization → 401
  * (b) 6ª tentativa de login inválida → 429 (rate limit)
  * (c) Login com CPF 11111111111 em NODE_ENV=production → 400
- * (d) Login válido → token → GET /api/student/all → 200 (caminho positivo)
+ * (d) Login de admin → token → GET /api/student/all → 200 (caminho positivo)
+ * (e) Limite de login vale para o CPF, qualquer que seja a pontuação
  */
 
 const request = require('supertest');
@@ -144,6 +145,18 @@ describe('Auth Security Tests', () => {
         .expect(429);
       expect(res.body).toHaveProperty('message');
     });
+
+    test('(e) trocar a pontuação do CPF não zera o contador', async () => {
+      const app = express();
+      app.use(express.json());
+      app.post('/api/auth/login', authRoutes.createLoginLimiter(), authController.login);
+
+      const formatos = ['11144477735', '111.444.777-35', '111 444 777 35', '111-444-777-35', '111.44477735'];
+      for (const cpf of formatos) {
+        await request(app).post('/api/auth/login').send({ cpf, senha: 'senhaErrada' }).expect(401);
+      }
+      await request(app).post('/api/auth/login').send({ cpf: '11144477.735', senha: 'senhaErrada' }).expect(429);
+    });
   });
 
   describe('(d) Rota autenticada — caminho positivo', () => {
@@ -156,12 +169,11 @@ describe('Auth Security Tests', () => {
 
       // Cria usuário; o pre-save hook do User model faz o hash da senha automaticamente
       tracker.track('User', await User.create({
-        nome: 'Aluno Positivo',
+        nome: 'Admin Positivo',
         cpf: validCPF,
         senha: senhaPlana,
-        email: 'aluno.positivo@fatec.sp.gov.br',
-        ra: '0001234567001',
-        role: 'aluno',
+        email: 'admin.positivo@fatec.sp.gov.br',
+        role: 'admin',
       }));
 
       // Login — authApp não recebeu requisições com validCPF nesta suite, contador zerado

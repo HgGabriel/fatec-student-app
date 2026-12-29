@@ -16,7 +16,8 @@ const createLoginLimiter = () =>
     standardHeaders: true,
     legacyHeaders: false,
     validate: { keyGeneratorIpFallback: false },
-    keyGenerator: (req) => req.body?.cpf || req.ip,
+    // Só os dígitos: senão cada pontuação do mesmo CPF ganharia 5 tentativas novas
+    keyGenerator: (req) => String(req.body?.cpf ?? '').replace(/\D/g, '') || req.ip,
     handler: (req, res) => {
       res.status(429).json({ message: 'Muitas tentativas de login. Tente novamente em 15 minutos.' });
     },

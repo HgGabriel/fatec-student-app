@@ -333,10 +333,23 @@ describe('Student Integration Tests', () => {
   });
 
   describe('GET /api/student/:id', () => {
+    let adminToken;
+
+    beforeEach(async () => {
+      const admin = tracker.track('User', await User.create({
+        role: 'admin',
+        cpf: '86288366757',
+        senha: 'password123',
+        nome: 'Admin Teste',
+        email: 'admin.teste@fatec.sp.gov.br',
+      }));
+      adminToken = jwt.sign({ user: { id: admin._id.toString() } }, jwtSecret, { expiresIn: '1h' });
+    });
+
     test('should return student details by ID', async () => {
       const response = await request(app)
         .get(`/api/student/${testStudent._id}`)
-        .set('Authorization', `Bearer ${authToken}`)
+        .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
       expect(response.body._id).toBe(testStudent._id.toString());
@@ -368,7 +381,7 @@ describe('Student Integration Tests', () => {
 
       const response = await request(app)
         .get(`/api/student/${profUser._id}`)
-        .set('Authorization', `Bearer ${authToken}`)
+        .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
       expect(response.body._id).toBe(profUser._id.toString());
@@ -384,7 +397,7 @@ describe('Student Integration Tests', () => {
       const nonExistingId = new mongoose.Types.ObjectId();
       await request(app)
         .get(`/api/student/${nonExistingId}`)
-        .set('Authorization', `Bearer ${authToken}`)
+        .set('Authorization', `Bearer ${adminToken}`)
         .expect(404);
     });
   });

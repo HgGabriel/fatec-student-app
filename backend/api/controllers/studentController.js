@@ -1,8 +1,6 @@
 /**
  * Recupera os dados do aluno autenticado.
- * O ID do usuário é extraído do token JWT pelo middleware de autenticação
- * e está disponível em req.user.id. O middleware studentCheck garante que
- * o usuário só pode acessar seus próprios dados.
+ * O ID vem do token JWT (req.user.id), então o usuário só acessa os próprios dados.
  *
  * @async
  * @function getStudentData
@@ -49,7 +47,6 @@ exports.getStudentData = async (req, res) => {
 
     // O ID do usuário é extraído do token JWT pelo middleware de autenticação
     // e está disponível em req.user.id
-    // O middleware studentCheck garante que o usuário só pode acessar seus próprios dados.
     const student = await User.findById(req.user.id)
       .select("-senha -cpf") // Exclui campos sensíveis
       .populate("curso") // Popula o campo curso (referência)
@@ -184,7 +181,7 @@ exports.getAllStudents = async (req, res) => {
 
     const [students, total] = await Promise.all([
       User.find(filter)
-        .select("-senha")
+        .select("-senha -cpf") // a listagem não mostra CPF; o detalhe em /:id mostra
         .populate("curso", "nome")
         .skip(skip)
         .limit(limit)

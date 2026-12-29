@@ -32,6 +32,7 @@ const tracker = new TestTracker();
 describe('Message Integration Tests', () => {
   let testStudent1;
   let testStudent2;
+  let testProfessor;
   let testSubject;
   let authToken1;
   let authToken2;
@@ -54,7 +55,7 @@ describe('Message Integration Tests', () => {
     await tracker.cleanup();
 
     // Unificação role-based: professor é User com role="professor"
-    const professor = tracker.track('User', await User.create({
+    testProfessor = tracker.track('User', await User.create({
       role: 'professor',
       cpf: '15350946056',
       senha: 'senha123',
@@ -69,7 +70,7 @@ describe('Message Integration Tests', () => {
       descricao: 'Disciplina sobre desenvolvimento web',
       cargaHoraria: 80,
       semestre: 4,
-      professor: professor._id,
+      professor: testProfessor._id,
     }));
 
     testStudent1 = tracker.track('User', await User.create({
@@ -79,6 +80,7 @@ describe('Message Integration Tests', () => {
       ra: '0050482311001',
       nome: 'João Silva Santos',
       email: 'joao.santos@fatec.sp.gov.br',
+      materias: [{ materia: testSubject._id, presenca: { aulasTotais: 80 } }],
     }));
 
     testStudent2 = tracker.track('User', await User.create({
@@ -109,7 +111,7 @@ describe('Message Integration Tests', () => {
         .post('/api/messages')
         .set('Authorization', `Bearer ${authToken1}`)
         .send({
-          recipient: testStudent2._id.toString(),
+          recipient: testProfessor._id.toString(),
           subject: testSubject._id.toString(),
           content: 'Olá professora!',
         })
@@ -120,7 +122,7 @@ describe('Message Integration Tests', () => {
       expect(response.body.data).toHaveProperty('id');
       expect(response.body.data.content).toBe('Olá professora!');
       expect(response.body.data.sender.id).toBe(testStudent1._id.toString());
-      expect(response.body.data.recipient.id).toBe(testStudent2._id.toString());
+      expect(response.body.data.recipient.id).toBe(testProfessor._id.toString());
     });
 
     test('should return 400 with missing fields', async () => {
