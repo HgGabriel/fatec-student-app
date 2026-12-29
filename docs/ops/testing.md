@@ -59,7 +59,7 @@ Não duplicar aqui — fonte canônica em [`backend/api/package.json`](../../bac
 ## Pegadinhas conhecidas
 
 - **Sem CI.** Tests não rodam automaticamente em push/PR. Nada impede merge de código que quebra suite. Crítico para qualquer reintrodução de regressão.
-- **Sem env `.env.test`.** Backend test usa as mesmas env vars do dev/prod — fácil rodar contra Mongo real por acidente.
+- **`.env.test` fica fora do git.** Copie `backend/api/.env.test.example` e aponte para um banco só de testes.
 - **Cobertura não é monitorada.** `test:coverage` gera relatório local mas não há gate.
 - **`detectOpenHandles`** no backend reporta vazamentos mas não falha o run.
 

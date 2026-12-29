@@ -427,8 +427,11 @@ O build será feito na nuvem e o download do APK/AAB estará disponível no pain
 
 ### Testes do Backend
 
+Os testes usam um MongoDB de verdade. Copie o arquivo de exemplo e preencha com um banco só de testes:
+
 ```bash
 cd backend/api
+cp .env.test.example .env.test
 npm test
 ```
 

@@ -29,7 +29,7 @@ npm run deploy   # = gcloud app deploy app.yaml --quiet
 
 ### Env vars
 
-Definidas inline em `env_variables` do [`app.yaml`](../../backend/api/app.yaml). **🚨 secrets em texto puro comitados.**
+Definidas inline em `env_variables` do [`app.yaml`](../../backend/api/app.yaml). O arquivo fica fora do git; use [`app.yaml.example`](../../backend/api/app.yaml.example) como modelo.
 
 ### Pré-requisitos
 

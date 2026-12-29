@@ -2,6 +2,7 @@ temp_files/
 node_modules/
 .env
 backend/api/app.yaml
+backend/api/.env.test
 .DS_Store
 android/
 .expo/
