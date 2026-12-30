@@ -1,5 +1,7 @@
 # AppFatec - Sistema de Gestão Acadêmica Mobile
 
+**[Abrir a demo](https://appfatec-demo.vercel.app)**: roda no navegador, sem login e com dados de exemplo.
+
 ## 📋 Índice
 
 - [Sobre o Projeto](#sobre-o-projeto)
