@@ -1115,9 +1115,8 @@ Para dúvidas ou problemas:
 ## 📊 Status do Projeto
 
 **Versão**: 1.0.0  
-**Status**: ✅ Em Produção
+**Status**: Concluído. O backend está fora do ar, e a demo web roda com dados de exemplo.
 
-**Backend**: Deployed no Google App Engine  
 **Frontend**: Build Android disponível via EAS
 
 ### Estatísticas

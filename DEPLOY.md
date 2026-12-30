@@ -68,7 +68,7 @@ R2_PUBLIC_URL=https://pub-xxxx.r2.dev
 2. Acesse o [Dashboard do Render](https://dashboard.render.com) e clique em **New +** → **Web Service**.
 3. Conecte o repositório do GitHub do **AppFatec**.
 4. Configure os seguintes campos na criação do serviço:
-   * **Name:** `appfatec-backend` (ou o nome que preferir)
+   * **Name:** `seu-app-backend` (ou o nome que preferir)
    * **Region:** Escolha a mais próxima (ex: `Oregon (US West)` ou `Ohio (US East)`)
    * **Branch:** `development` (ou a branch principal que estiver usando)
    * **Root Directory:** `backend/api` *(CRÍTICO: aponta exatamente para a pasta da API)*
@@ -80,7 +80,7 @@ R2_PUBLIC_URL=https://pub-xxxx.r2.dev
 6. Clique em **Create Web Service**.
 
 O Render fará o build e o deploy do seu backend automaticamente. A URL gerada será parecida com:
-`https://appfatec-backend.onrender.com`
+`https://seu-app-backend.onrender.com`
 
 ### Testar a API publicada
 Execute o seguinte comando no terminal (ou abra no navegador):
